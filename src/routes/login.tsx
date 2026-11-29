@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
@@ -17,6 +18,10 @@ export const Route = createFileRoute("/login")({
     meta: [
       { title: "Acceso socios — KLEFF" },
       { name: "description", content: "Acceso a la zona privada de socios de KLEFF." },
+      { property: "og:title", content: "Acceso socios — KLEFF" },
+      { property: "og:description", content: "Acceso a la zona privada de socios de KLEFF." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -89,9 +94,8 @@ function LoginPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}

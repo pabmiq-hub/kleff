@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Shield } from "lucide-react";
@@ -20,6 +21,11 @@ export const Route = createFileRoute("/super-admin")({
   head: () => ({
     meta: [
       { title: "Super Admin — KLEFF" },
+      { name: "description", content: "Acceso reservado al equipo de administración de KLEFF." },
+      { property: "og:title", content: "Super Admin — KLEFF" },
+      { property: "og:description", content: "Acceso reservado al equipo de administración de KLEFF." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -148,9 +154,8 @@ function SuperAdminLoginPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}
