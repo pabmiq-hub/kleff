@@ -108,7 +108,7 @@ export const slowCopy: Record<SlowLocale, SlowCopy> = {
     ],
     venuesEyebrow: "Sedes",
     venuesTitle: "Dónde pasa",
-    venuesSubtitle: "Dos espacios con personalidad propia en Barcelona.",
+    venuesSubtitle: "Tres espacios con personalidad propia en Barcelona.",
     venues: [
       {
         name: "L'Estació · Espai Gastronòmic",
@@ -117,8 +117,13 @@ export const slowCopy: Record<SlowLocale, SlowCopy> = {
       },
       {
         name: "Hugo's Diner",
-        tag: "Sede principal",
-        body: "Sede principal de Slow Friending Lúdico: amistades & lo que surja jugando a juegos de mesa y retrogaming.",
+        tag: "Sede gaming",
+        body: "Sede gaming de Slow Friending Lúdico: amistades & lo que surja jugando a juegos de mesa y retrogaming.",
+      },
+      {
+        name: "Time Out Market Barcelona",
+        tag: "Sede social",
+        body: "Aquí organizamos Slow Friending - Social Edition con juegos de mesa: la versión del evento orientada a conectar personas, con dinámicas rompehielos, juegos de mesa y la mejor gastronomía de Barcelona.",
       },
     ],
     finalTitle: "¿Te apuntas a la próxima edición?",
@@ -201,7 +206,7 @@ export const slowCopy: Record<SlowLocale, SlowCopy> = {
     ],
     venuesEyebrow: "Venues",
     venuesTitle: "Where it happens",
-    venuesSubtitle: "Two spaces with their own personality in Barcelona.",
+    venuesSubtitle: "Three spaces with their own personality in Barcelona.",
     venues: [
       {
         name: "L'Estació · Espai Gastronòmic",
@@ -210,8 +215,13 @@ export const slowCopy: Record<SlowLocale, SlowCopy> = {
       },
       {
         name: "Hugo's Diner",
-        tag: "Main venue",
-        body: "Main venue for Slow Friending Lúdico: friendship & whatever comes up, playing board games and retrogaming.",
+        tag: "Gaming venue",
+        body: "Gaming venue for Slow Friending Lúdico: friendship & whatever comes up, playing board games and retrogaming.",
+      },
+      {
+        name: "Time Out Market Barcelona",
+        tag: "Social venue",
+        body: "This is where we host Slow Friending - Social Edition with board games: the version of the event built to connect people, with icebreaker activities, board games and the best food in Barcelona.",
       },
     ],
     finalTitle: "Ready for the next edition?",
@@ -294,7 +304,7 @@ export const slowCopy: Record<SlowLocale, SlowCopy> = {
     ],
     venuesEyebrow: "Seus",
     venuesTitle: "On passa",
-    venuesSubtitle: "Dos espais amb personalitat pròpia a Barcelona.",
+    venuesSubtitle: "Tres espais amb personalitat pròpia a Barcelona.",
     venues: [
       {
         name: "L'Estació · Espai Gastronòmic",
@@ -303,8 +313,13 @@ export const slowCopy: Record<SlowLocale, SlowCopy> = {
       },
       {
         name: "Hugo's Diner",
-        tag: "Seu principal",
-        body: "Seu principal de Slow Friending Lúdic: amistats & el que surti jugant a jocs de taula i retrogaming.",
+        tag: "Seu gaming",
+        body: "Seu gaming de Slow Friending Lúdic: amistats & el que surti jugant a jocs de taula i retrogaming.",
+      },
+      {
+        name: "Time Out Market Barcelona",
+        tag: "Seu social",
+        body: "Aquí organitzem Slow Friending - Social Edition amb jocs de taula: la versió de l'esdeveniment pensada per connectar persones, amb dinàmiques per trencar el gel, jocs de taula i la millor gastronomia de Barcelona.",
       },
     ],
     finalTitle: "T'apuntes a la pròxima edició?",
@@ -464,7 +479,7 @@ export const slowFriendingSections: SectionSchema[] = [
   {
     key: "slowfriending.venues",
     label: "Sedes",
-    description: "La primera sede usa la foto de L'Estació y la segunda la de Hugo's Diner.",
+    description: "Cada sede usa su foto según el nombre (L'Estació, Hugo's Diner, Time Out Market); si no coincide, según su posición.",
     fields: {
       eyebrow: text("Etiqueta superior"),
       title: text("Título"),

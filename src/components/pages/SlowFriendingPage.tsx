@@ -21,10 +21,21 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import logoAsset from "@/assets/slow-friending-ludico-logo.png.asset.json";
 import estacioAsset from "@/assets/slf-estacio.jpg.asset.json";
 import hugosAsset from "@/assets/slf-hugos-diner.webp.asset.json";
+import timeOutAsset from "@/assets/slf-time-out-market.jpg.asset.json";
 import { useSectionContent } from "@/cms/useSectionContent";
 import { slowCopy, slowCopyFromSections, type SlowLocale } from "@/cms/slowFriendingCopy";
 
 const MEETUP_URL = "https://www.meetup.com/es-ES/kleff-bcn/events/?type=upcoming";
+
+const venuePhotos = [estacioAsset.url, hugosAsset.url, timeOutAsset.url];
+/** Photo by venue name so reordering in the CMS keeps the right picture; position is the fallback. */
+function venuePhoto(name: string, index: number): string {
+  const n = name.toLowerCase();
+  if (n.includes("time out")) return timeOutAsset.url;
+  if (n.includes("hugo")) return hugosAsset.url;
+  if (n.includes("estaci")) return estacioAsset.url;
+  return venuePhotos[index % venuePhotos.length] ?? estacioAsset.url;
+}
 
 const stepIcons = [Smartphone, Users, Timer, Heart];
 const extraIcons = [Repeat, Star, Zap];
@@ -251,7 +262,7 @@ export function SlowFriendingPage() {
             <h2 className="text-4xl sm:text-5xl font-display font-semibold leading-tight">{c.venuesTitle}</h2>
             <p className="mt-4 text-lg text-foreground/70">{c.venuesSubtitle}</p>
           </div>
-          <div className="mt-12 grid md:grid-cols-2 gap-8">
+          <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {c.venues.map((v, i) => (
               <article
                 key={v.name}
@@ -259,7 +270,7 @@ export function SlowFriendingPage() {
               >
                 <div className="relative aspect-[16/10] overflow-hidden border-b-2 border-ink">
                   <img
-                    src={i === 0 ? estacioAsset.url : hugosAsset.url}
+                    src={venuePhoto(v.name, i)}
                     alt={v.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
