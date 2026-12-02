@@ -7,7 +7,7 @@ import type { TeamMemberRow } from "@/lib/team.functions";
 const HERO_IMAGE_DEFAULT =
   "https://vkxogcfrbphhwdwzcnmt.supabase.co/storage/v1/object/public/media/cms/kleff-estacio-espai-juegos-de-mesa-2-estacio-nk0knd.jpg";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { HistoryTimeline } from "@/components/about/HistoryTimeline";
+import { HistoryTimeline, TIMELINE_HEADER } from "@/components/about/HistoryTimeline";
 import { EditableText, EditableImage } from "@/editor/Editable";
 import { useSectionContent } from "@/cms/useSectionContent";
 import { or } from "@/cms/or";
@@ -132,6 +132,8 @@ export function AboutPage() {
   const mission = useSectionContent("about.mission");
   const manifesto = useSectionContent("about.manifesto");
   const cta = useSectionContent("about.cta");
+  const timeline = useSectionContent("about.timeline");
+  const th = TIMELINE_HEADER[locale];
   // Team rows arrive with the page from the server so photos start loading immediately.
   const dbTeam = useRouterState({
     select: (s) => {
@@ -274,28 +276,18 @@ export function AboutPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
             <span className="inline-block stamp-ink text-xs font-bold uppercase tracking-widest mb-4">
-              {locale === "en" ? "The thread" : locale === "ca" ? "El fil" : "El hilo"}
+              {or(timeline.eyebrow, th.eyebrow)}
             </span>
             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-display font-semibold text-foreground leading-[1.05]">
-              {locale === "en" ? (
-                <>De 2018 a <span className="marker-coral">hoy</span>, hito a hito.</>
-              ) : locale === "ca" ? (
-                <>De 2018 a <span className="marker-coral">avui</span>, fita a fita.</>
-              ) : (
-                <>De 2018 a <span className="marker-coral">hoy</span>, hito a hito.</>
-              )}
+              {or(timeline.titlePrefix, th.titlePrefix)}{" "}
+              <span className="marker-coral">{or(timeline.titleHighlight, th.titleHighlight)}</span>
+              {or(timeline.titleSuffix, th.titleSuffix)}
             </h2>
-            <p className="mt-4 text-lg text-foreground/70">
-              {locale === "en"
-                ? "Follow the numbers to walk through KLEFF's story →"
-                : locale === "ca"
-                  ? "Segueix els números per recórrer la història de KLEFF →"
-                  : "Sigue los números para recorrer la historia de KLEFF →"}
-            </p>
+            <p className="mt-4 text-lg text-foreground/70">{or(timeline.intro, th.intro)}</p>
           </div>
         </div>
         <div className="mx-auto max-w-7xl mt-10 px-4 sm:px-6 lg:px-8">
-          <HistoryTimeline locale={locale} />
+          <HistoryTimeline locale={locale} items={timeline.items} />
         </div>
       </section>
 

@@ -21,318 +21,10 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import logoAsset from "@/assets/slow-friending-ludico-logo.png.asset.json";
 import estacioAsset from "@/assets/slf-estacio.jpg.asset.json";
 import hugosAsset from "@/assets/slf-hugos-diner.webp.asset.json";
+import { useSectionContent } from "@/cms/useSectionContent";
+import { slowCopy, slowCopyFromSections, type SlowLocale } from "@/cms/slowFriendingCopy";
 
 const MEETUP_URL = "https://www.meetup.com/es-ES/kleff-bcn/events/?type=upcoming";
-
-type Locale = "es" | "en" | "ca";
-
-type Copy = {
-  eyebrow: string;
-  title: string;
-  intro: string;
-  ctaQuestion: string;
-  bullets: string[];
-  ctaYes: string;
-  ctaJoin: string;
-  howEyebrow: string;
-  howTitle: string;
-  howSubtitle: string;
-  steps: { title: string; body: string }[];
-  extrasEyebrow: string;
-  extras: { title: string; body: string }[];
-  formatsEyebrow: string;
-  formatsTitle: string;
-  formatsSubtitle: string;
-  formats: { title: string; body: string; tag: string }[];
-  venuesEyebrow: string;
-  venuesTitle: string;
-  venuesSubtitle: string;
-  venues: { name: string; body: string; tag: string }[];
-  finalTitle: string;
-  finalBody: string;
-};
-
-const copy: Record<Locale, Copy> = {
-  es: {
-    eyebrow: "Slow Friending Lúdico",
-    title: "Más que juegos, son conexiones",
-    intro:
-      "Conoce gente nueva en Barcelona jugando a juegos de mesa. Rotación de mesas, conversaciones reales y una plataforma propia (KONEKTUM) para que nada se pierda al terminar la noche.",
-    ctaQuestion: "¿Acabas de llegar a Barcelona? ¿Quieres ampliar tu círculo de amistades o conocer a alguien especial? ¿Quieres probar juegos nuevos?",
-    bullets: [
-      "Mesas con personas de tu franja de edad",
-      "Géneros mezclados, dinámica respetuosa",
-      "Juegos fáciles, partidas cortas",
-      "App propia para conexiones reales",
-    ],
-    ctaYes: "Si la respuesta es SÍ, esta actividad es para ti.",
-    ctaJoin: "Apúntate al próximo evento",
-    howEyebrow: "Cómo funciona",
-    howTitle: "Cuatro pasos, una experiencia",
-    howSubtitle: "Dinámica similar a un speed dating: rotación de mesas y participantes en cada ronda (≈ 35 min) y selección de afinidad con quien has coincidido.",
-    steps: [
-      {
-        title: "Te inscribes en el evento",
-        body: "Recibes tu código de acceso a KONEKTUM, nuestra plataforma para gestionar todo el proceso.",
-      },
-      {
-        title: "Te asignamos una mesa",
-        body: "Personas de tu misma franja de edad y distintos géneros, listas para jugar.",
-      },
-      {
-        title: "Juegas, conectas y rotas",
-        body: "Rondas de ~35 minutos. Cada ronda, nuevos compañeros de mesa y nuevos juegos.",
-      },
-      {
-        title: "Entras en KONEKTUM",
-        body: "Desde tu panel ves tus mesas, marcas afinidades (amistad o romance) y usas las funciones extra.",
-      },
-    ],
-    extrasEyebrow: "Funcionalidades extra",
-    extras: [
-      {
-        title: "Repetir",
-        body: "Pide volver a coincidir con alguien en una mesa futura. Requiere aprobación de la otra persona.",
-      },
-      {
-        title: "Super Like",
-        body: "Hazle saber a alguien que ha habido un interés real en seguir conociéndoos.",
-      },
-      {
-        title: "Flechazo",
-        body: "Interés romántico: coincidid en la misma mesa en la próxima ronda y recibe sus datos de contacto.",
-      },
-    ],
-    formatsEyebrow: "Formatos",
-    formatsTitle: "Elige tu forma de conectar",
-    formatsSubtitle: "Mismo espíritu, distintos sabores. Cada edición tiene un foco diferente.",
-    formats: [
-      {
-        tag: "Lúdico",
-        title: "Probar juegos",
-        body: "Editoriales y autores muestran sus juegos. Los pruebas durante la rotación, en vivo.",
-      },
-      {
-        tag: "Amistades",
-        title: "Conocer gente",
-        body: "Orientado a hacer nuevas amistades reales jugando, sin presión.",
-      },
-      {
-        tag: "Romántico",
-        title: "Conexiones románticas",
-        body: "Conoce a alguien especial mientras juegas. Sin postureo, con propósito.",
-      },
-      {
-        tag: "Retrogaming",
-        title: "Conexión + retro",
-        body: "Combinamos juegos de mesa con retrogaming. La nostalgia que rompe el hielo.",
-      },
-    ],
-    venuesEyebrow: "Sedes",
-    venuesTitle: "Dónde pasa",
-    venuesSubtitle: "Dos espacios con personalidad propia en Barcelona.",
-    venues: [
-      {
-        name: "L'Estació · Espai Gastronòmic",
-        tag: "Dentro de la Noche de Juegos",
-        body: "Dentro de la noche de juegos regular damos espacio a que se creen conexiones reales en un entorno único.",
-      },
-      {
-        name: "Hugo's Diner",
-        tag: "Sede principal",
-        body: "Sede principal de Slow Friending Lúdico: amistades & lo que surja jugando a juegos de mesa y retrogaming.",
-      },
-    ],
-    finalTitle: "¿Te apuntas a la próxima edición?",
-    finalBody: "Plazas limitadas. Encuentra la fecha que mejor te encaje en nuestro Meetup.",
-  },
-  en: {
-    eyebrow: "Slow Friending Lúdico",
-    title: "More than games — real connections",
-    intro:
-      "Meet new people in Barcelona while playing board games. Rotating tables, real conversations and our own platform (KONEKTUM) so nothing gets lost when the night ends.",
-    ctaQuestion: "Just moved to Barcelona? Looking to grow your circle of friends or meet someone special? Want to try new board games?",
-    bullets: [
-      "Tables matched by age range",
-      "Mixed genders, respectful dynamic",
-      "Easy games, short rounds",
-      "Our own app for real follow-ups",
-    ],
-    ctaYes: "If the answer is YES, this activity is for you.",
-    ctaJoin: "Sign up for the next event",
-    howEyebrow: "How it works",
-    howTitle: "Four steps, one experience",
-    howSubtitle: "Similar to speed dating: tables and players rotate each round (~35 min) and you mark affinity with the people you met.",
-    steps: [
-      {
-        title: "You sign up",
-        body: "You receive your access code to KONEKTUM, our platform that runs the whole experience.",
-      },
-      {
-        title: "We assign you a table",
-        body: "People in your same age range and mixed genders, ready to play.",
-      },
-      {
-        title: "Play, connect, rotate",
-        body: "~35-minute rounds. Each round, new tablemates and new games.",
-      },
-      {
-        title: "Open KONEKTUM",
-        body: "From your panel you see your tables, mark affinities (friendship or romance) and use the extra features.",
-      },
-    ],
-    extrasEyebrow: "Extra features",
-    extras: [
-      {
-        title: "Repeat",
-        body: "Ask to share a table again in a future round. The other person needs to approve.",
-      },
-      {
-        title: "Super Like",
-        body: "Let someone know there was real interest in getting to know them more.",
-      },
-      {
-        title: "Flechazo",
-        body: "Romantic interest: share a table in the next round and receive their contact details.",
-      },
-    ],
-    formatsEyebrow: "Formats",
-    formatsTitle: "Pick your way to connect",
-    formatsSubtitle: "Same spirit, different flavours. Each edition has a focus.",
-    formats: [
-      {
-        tag: "Lúdico",
-        title: "Try new games",
-        body: "Publishers and designers showcase their games. You try them live during the rotation.",
-      },
-      {
-        tag: "Friendship",
-        title: "Meet people",
-        body: "Focused on making real new friends while playing — zero pressure.",
-      },
-      {
-        tag: "Romantic",
-        title: "Romantic connections",
-        body: "Meet someone special while playing. No posing, just purpose.",
-      },
-      {
-        tag: "Retrogaming",
-        title: "Connect + retro",
-        body: "Board games meet retrogaming. The nostalgia that breaks the ice.",
-      },
-    ],
-    venuesEyebrow: "Venues",
-    venuesTitle: "Where it happens",
-    venuesSubtitle: "Two spaces with their own personality in Barcelona.",
-    venues: [
-      {
-        name: "L'Estació · Espai Gastronòmic",
-        tag: "Inside Game Night",
-        body: "Within the regular Game Night we make room for real connections in a one-of-a-kind venue.",
-      },
-      {
-        name: "Hugo's Diner",
-        tag: "Main venue",
-        body: "Main venue for Slow Friending Lúdico: friendship & whatever comes up, playing board games and retrogaming.",
-      },
-    ],
-    finalTitle: "Ready for the next edition?",
-    finalBody: "Limited seats. Find the date that fits you best on our Meetup.",
-  },
-  ca: {
-    eyebrow: "Slow Friending Lúdic",
-    title: "Més que jocs, són connexions",
-    intro:
-      "Coneix gent nova a Barcelona jugant a jocs de taula. Rotació de taules, converses reals i una plataforma pròpia (KONEKTUM) perquè res no es perdi quan acabi la nit.",
-    ctaQuestion: "Acabes d'arribar a Barcelona? Vols ampliar el teu cercle d'amistats o conèixer algú especial? Vols provar jocs nous?",
-    bullets: [
-      "Taules amb persones de la teva franja d'edat",
-      "Gèneres barrejats, dinàmica respectuosa",
-      "Jocs fàcils, partides curtes",
-      "App pròpia per a connexions reals",
-    ],
-    ctaYes: "Si la resposta és SÍ, aquesta activitat és per a tu.",
-    ctaJoin: "Apunta't al pròxim esdeveniment",
-    howEyebrow: "Com funciona",
-    howTitle: "Quatre passos, una experiència",
-    howSubtitle: "Dinàmica similar a un speed dating: rotació de taules i participants a cada ronda (~35 min) i selecció d'afinitat amb qui has coincidit.",
-    steps: [
-      {
-        title: "T'inscrius a l'esdeveniment",
-        body: "Reps el teu codi d'accés a KONEKTUM, la nostra plataforma que ho gestiona tot.",
-      },
-      {
-        title: "T'assignem una taula",
-        body: "Persones de la teva mateixa franja d'edat i gèneres diferents, llestes per jugar.",
-      },
-      {
-        title: "Jugues, connectes i rotes",
-        body: "Rondes d'uns 35 minuts. A cada ronda, nous companys de taula i nous jocs.",
-      },
-      {
-        title: "Entres a KONEKTUM",
-        body: "Des del teu panell veus les taules, marques afinitats (amistat o romanç) i fas servir les funcions extra.",
-      },
-    ],
-    extrasEyebrow: "Funcionalitats extra",
-    extras: [
-      {
-        title: "Repetir",
-        body: "Demana tornar a coincidir amb algú en una taula futura. Cal l'aprovació de l'altra persona.",
-      },
-      {
-        title: "Super Like",
-        body: "Fes saber a algú que hi ha hagut un interès real per continuar coneixent-vos.",
-      },
-      {
-        title: "Flechazo",
-        body: "Interès romàntic: coincidiu a la mateixa taula a la pròxima ronda i en reps les dades de contacte.",
-      },
-    ],
-    formatsEyebrow: "Formats",
-    formatsTitle: "Tria la teva manera de connectar",
-    formatsSubtitle: "Mateix esperit, sabors diferents. Cada edició té un focus.",
-    formats: [
-      {
-        tag: "Lúdic",
-        title: "Provar jocs",
-        body: "Editorials i autors mostren els seus jocs. Els proves en directe durant la rotació.",
-      },
-      {
-        tag: "Amistats",
-        title: "Conèixer gent",
-        body: "Orientat a fer noves amistats reals jugant, sense pressió.",
-      },
-      {
-        tag: "Romàntic",
-        title: "Connexions romàntiques",
-        body: "Coneix algú especial mentre jugues. Sense posats, amb propòsit.",
-      },
-      {
-        tag: "Retrogaming",
-        title: "Connexió + retro",
-        body: "Combinem jocs de taula amb retrogaming. La nostàlgia que trenca el gel.",
-      },
-    ],
-    venuesEyebrow: "Seus",
-    venuesTitle: "On passa",
-    venuesSubtitle: "Dos espais amb personalitat pròpia a Barcelona.",
-    venues: [
-      {
-        name: "L'Estació · Espai Gastronòmic",
-        tag: "Dins la Nit de Jocs",
-        body: "Dins la nit de jocs regular obrim espai perquè es creïn connexions reals en un entorn únic.",
-      },
-      {
-        name: "Hugo's Diner",
-        tag: "Seu principal",
-        body: "Seu principal de Slow Friending Lúdic: amistats & el que surti jugant a jocs de taula i retrogaming.",
-      },
-    ],
-    finalTitle: "T'apuntes a la pròxima edició?",
-    finalBody: "Places limitades. Troba la data que millor t'encaixi al nostre Meetup.",
-  },
-};
 
 const stepIcons = [Smartphone, Users, Timer, Heart];
 const extraIcons = [Repeat, Star, Zap];
@@ -340,9 +32,20 @@ const formatIcons = [Dices, HeartHandshake, Heart, Gamepad2];
 
 export function SlowFriendingPage() {
   const { locale } = useI18n();
-  const l = (locale as Locale) in copy ? (locale as Locale) : "es";
-  const c = copy[l];
-  const [activeStep, setActiveStep] = useState(0);
+  const l = (locale as SlowLocale) in slowCopy ? (locale as SlowLocale) : "es";
+  const c = slowCopyFromSections(
+    {
+      hero: useSectionContent("slowfriending.hero"),
+      how: useSectionContent("slowfriending.how"),
+      extras: useSectionContent("slowfriending.extras"),
+      formats: useSectionContent("slowfriending.formats"),
+      venues: useSectionContent("slowfriending.venues"),
+      final: useSectionContent("slowfriending.final"),
+    },
+    slowCopy[l],
+  );
+  const [activeStepRaw, setActiveStep] = useState(0);
+  const activeStep = Math.min(activeStepRaw, Math.max(0, c.steps.length - 1));
 
   return (
     <SiteLayout>
@@ -417,7 +120,7 @@ export function SlowFriendingPage() {
           <div className="mt-12 grid lg:grid-cols-12 gap-8">
             <div className="lg:col-span-5 space-y-3">
               {c.steps.map((s, i) => {
-                const Icon = stepIcons[i];
+                const Icon = stepIcons[i % stepIcons.length]!;
                 const active = activeStep === i;
                 return (
                   <button
@@ -483,7 +186,7 @@ export function SlowFriendingPage() {
             </span>
             <div className="grid md:grid-cols-3 gap-6">
               {c.extras.map((e, i) => {
-                const Icon = extraIcons[i];
+                const Icon = extraIcons[i % extraIcons.length]!;
                 return (
                   <article
                     key={e.title}
@@ -514,7 +217,7 @@ export function SlowFriendingPage() {
           </div>
           <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {c.formats.map((f, i) => {
-              const Icon = formatIcons[i];
+              const Icon = formatIcons[i % formatIcons.length]!;
               const dark = i % 2 === 1;
               return (
                 <article

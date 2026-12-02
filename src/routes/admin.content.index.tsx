@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { FileText, Plus, Pencil, Trash2, Eye } from "lucide-react";
+import { FileText, Plus, Pencil, Trash2, Eye, MousePointerClick, ListChecks } from "lucide-react";
+import { PAGE_SCHEMAS } from "@/cms/schemas";
+import { builtinCatalog } from "@/cms/catalog";
 import { toast } from "sonner";
 import { listContentPages, adminCreatePage, type PageRow } from "@/lib/overrides.functions";
 import { adminDeletePage } from "@/lib/pages.functions";
@@ -69,8 +71,9 @@ function ContentIndex() {
         <div>
           <h1 className="font-display text-4xl font-bold">Contenido de la web</h1>
           <p className="text-ink/60 mt-1 max-w-2xl">
-            Haz clic en cualquier página para abrirla con el editor visual: podrás cambiar
-            textos, colores, tipografía, imágenes y espaciado directamente sobre la web real.
+            Cada página tiene dos formas de edición: <strong>Visual</strong>, para cambiar textos,
+            colores e imágenes directamente sobre la web real, y <strong>Por secciones</strong>, un
+            formulario con todos los bloques y listas de la página (pasos, tarjetas, hitos, SEO…).
           </p>
           <div className="mt-3 flex gap-3 text-sm">
             <Link to="/admin/content/urls" className="text-coral hover:underline">
@@ -129,7 +132,51 @@ function ContentIndex() {
       </header>
 
       <div className="grid gap-3">
-        {pages.map((page) => (
+        {builtinCatalog(PAGE_SCHEMAS).map((page) => (
+          <div
+            key={page.key}
+            className="bg-ink/5 border border-ink/15 rounded-2xl p-5 hover:border-coral/50 transition-colors"
+          >
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex gap-4 items-start min-w-0 flex-1">
+                <div className="h-10 w-10 rounded-xl bg-coral/15 text-coral flex items-center justify-center shrink-0">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl font-semibold text-ink">{page.label}</h2>
+                  <p className="text-xs text-ink/50 font-mono mt-0.5">{page.path}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <a
+                  href={page.path}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Ver"
+                  className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-ink/5 hover:bg-ink/10 text-ink"
+                >
+                  <Eye className="h-4 w-4" />
+                </a>
+                {page.visual && (
+                  <a
+                    href={`${page.path}?edit=1`}
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-ink/5 hover:bg-ink/10 text-ink text-sm font-medium"
+                  >
+                    <MousePointerClick className="h-4 w-4" /> Visual
+                  </a>
+                )}
+                <Link
+                  to="/admin/content/$pageKey"
+                  params={{ pageKey: page.key }}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-coral hover:bg-coral-deep text-ink text-sm font-medium"
+                >
+                  <ListChecks className="h-4 w-4" /> Por secciones
+                </Link>
+              </div>
+            </div>
+          </div>
+        ))}
+        {pages.filter((page) => !page.is_builtin).map((page) => (
           <div
             key={page.id}
             className="bg-ink/5 border border-ink/15 rounded-2xl p-5 hover:border-coral/50 transition-colors"

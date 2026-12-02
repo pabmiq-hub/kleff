@@ -887,6 +887,8 @@ const aboutSchema: PageSchema = {
 
 // ---------------- HOW IT WORKS ----------------
 
+import { HOW_DEFAULTS } from "./howContent";
+
 const howSchema: PageSchema = {
   key: "how",
   label: "Cómo funciona",
@@ -903,7 +905,7 @@ const howSchema: PageSchema = {
         nonProfitTitle: { kind: "text", label: "Badge ONG" },
         consumptionBadge: { kind: "text", label: "Badge consumición" },
       },
-      defaults: { eyebrow: "", title: "", intro: "", nonProfitTitle: "Asociación sin ánimo de lucro", consumptionBadge: "Consumición 4 €" },
+      defaults: { eyebrow: "", title: "", intro: "", ...HOW_DEFAULTS["how.hero"] },
     },
     {
       key: "how.steps",
@@ -923,16 +925,7 @@ const howSchema: PageSchema = {
           },
         },
       },
-      defaults: {
-        eyebrow: "Paso a paso",
-        title: "Vienes solo, en pareja o con amigos. Da igual.",
-        body: "No necesitas reservar mesa ni traer a nadie. Si vienes solo, te emparejan con gente buscando mesa, te recomiendan un juego según tus ganas y te lo explican si no lo conoces. En 10 minutos estás riéndote con desconocidos.",
-        items: [
-          { title: "Llegas", body: "Entras en l'Estació Espai Gastronòmic. Pides una bebida (esa es la consumición de 4 €) o algo de picar. Un miembro del #TeamKLEFF te recibe en la recepción." },
-          { title: "Encuentras mesa", body: "Si vienes sin compañía, te emparejamos con gente buscando mesa, recomendamos un juego según tus preferencias y te lo explicamos si no lo conoces." },
-          { title: "Juegas y vuelves", body: "Más de 500 juegos disponibles. Cuando termines una partida, prueba otra mesa o quédate en la tuya. La noche dura 4 horas y nadie tiene prisa." },
-        ],
-      },
+      defaults: HOW_DEFAULTS["how.steps"] ?? {},
     },
     {
       key: "how.activities",
@@ -954,20 +947,7 @@ const howSchema: PageSchema = {
           },
         },
       },
-      defaults: {
-        eyebrow: "Actividades",
-        title: "Qué puedes encontrar",
-        subtitle: "Desde la noche de juegos semanal hasta torneos, citas lúdicas y eventos solidarios.",
-        items: [
-          { cadence: "Semanal", title: "Noche de Juegos", body: "Evento regular con ludoteca abierta y partidas programadas de Blood on the Clocktower, Catan y otros muchos.", emoji: "🎲" },
-          { cadence: "Mensual", title: "Torneos", body: "Actividad competitiva de los juegos más populares de la comunidad.", emoji: "🏆" },
-          { cadence: "Mensual", title: "Demostraciones de editoriales y autores", body: "Jornadas para aprender juegos nuevos directamente con quienes los han creado y publicado.", emoji: "📦" },
-          { cadence: "Puntual", title: "Slow Dating Lúdico", body: "Concepto similar al speed dating, pero con juegos sociales como excusa para conectar a personas.", emoji: "💘" },
-          { cadence: "Anual", title: "Game Night: Carnival", body: "Noche de juegos especial con concurso de disfraces de carnaval.", emoji: "🎭" },
-          { cadence: "Anual", title: "Game Night: Halloween", body: "Noche de juegos especial con concurso de disfraces de temática Halloween.", emoji: "🎃" },
-          { cadence: "Anual", title: "X-Mas Game Night", body: "Evento solidario para recaudar fondos para el Hospital Sant Joan de Déu, especializado en cáncer infantil.", emoji: "🎄" },
-        ],
-      },
+      defaults: HOW_DEFAULTS["how.activities"] ?? {},
     },
     {
       key: "how.communities",
@@ -985,23 +965,12 @@ const howSchema: PageSchema = {
             title: { kind: "text", label: "Título" },
             body: { kind: "textarea", label: "Descripción", rows: 3 },
             tag: { kind: "text", label: "Etiqueta (chip)" },
-            emoji: { kind: "text", label: "Emoji" },
             href: { kind: "url", label: "Enlace (opcional, ej: /blood-on-the-clocktower)" },
             ctaLabel: { kind: "text", label: "Texto del enlace (si hay href)" },
           },
         },
       },
-      defaults: {
-        eyebrow: "Comunidades",
-        title: "Comunidades dentro de KLEFF",
-        intro: "Más allá de las noches de juegos, hay grupos vivos alrededor de juegos concretos.",
-        items: [
-          { title: "Blood on the Clocktower", body: "Comunidad activa que se reúne cada semana. Hasta 3 partidas simultáneas con diferentes niveles.", tag: "Semanal", emoji: "💀", href: "/blood-on-the-clocktower", ctaLabel: "Ver página" },
-          { title: "Catan", body: "Grupo de jugadores de Catan que se reúnen para partidas regulares y torneos.", tag: "Mensual", emoji: "⬢", href: "", ctaLabel: "" },
-          { title: "Wargames", body: "Comunidad para amantes de los juegos de estrategia y guerra: desde Risk hasta wargames de miniaturas.", tag: "Puntual", emoji: "⚔️", href: "", ctaLabel: "" },
-          { title: "Juegos ocultos", body: "Grupo de juegos de información oculta y deducción: roles secretos, traidores, deducción social.", tag: "Mensual", emoji: "👁️", href: "", ctaLabel: "" },
-        ],
-      },
+      defaults: HOW_DEFAULTS["how.communities"] ?? {},
     },
     {
       key: "how.member",
@@ -1022,25 +991,10 @@ const howSchema: PageSchema = {
           fields: {
             title: { kind: "text", label: "Título" },
             body: { kind: "textarea", label: "Descripción (parte trasera)", rows: 3 },
-            emoji: { kind: "text", label: "Emoji" },
           },
         },
       },
-      defaults: {
-        eyebrow: "Hazte socio",
-        title: "Beneficios de ser #kleffer",
-        subtitle: "Apoya la asociación, accede a beneficios y forma parte del núcleo de la comunidad.",
-        flipHint: "Toca cada tarjeta para descubrir el beneficio",
-        ctaTitle: "¿Listo para unirte?",
-        ctaBody: "Escríbenos un email y te explicamos cómo darte de alta como socio.",
-        ctaLabel: "Quiero ser socio",
-        items: [
-          { title: "Ludoteca para llevar", body: "Llévate juegos a casa para probar entre semana, gratis para socios.", emoji: "📚" },
-          { title: "Eventos exclusivos", body: "Acceso prioritario a torneos, demos cerradas y noches especiales.", emoji: "⚡" },
-          { title: "Descuentos", body: "Descuentos en colaboraciones con tiendas y editoriales.", emoji: "🏷️" },
-          { title: "Apoyas la causa", body: "Tu cuota ayuda a que KLEFF siga organizando eventos solidarios y abiertos a todos.", emoji: "❤️" },
-        ],
-      },
+      defaults: HOW_DEFAULTS["how.member"] ?? {},
     },
   ],
 };
@@ -1559,6 +1513,15 @@ const activitiesSchema: PageSchema = {
 // ---------------- REGISTRY ----------------
 
 import { LEGAL_SCHEMAS } from "./legalSchemas";
+import { slowFriendingSections } from "./slowFriendingCopy";
+
+const slowFriendingSchema: PageSchema = {
+  key: "slowfriending",
+  label: "Slow Friending Lúdico",
+  path: "/slow-friending-ludico",
+  description: "Página de Slow Friending Lúdico: cabecera, pasos, extras, formatos y sedes.",
+  sections: slowFriendingSections,
+};
 
 const BASE_PAGE_SCHEMAS: PageSchema[] = [
   homeSchema,
@@ -1573,6 +1536,7 @@ const BASE_PAGE_SCHEMAS: PageSchema[] = [
   blogSchema,
   ludotecaSchema,
   activitiesSchema,
+  slowFriendingSchema,
   ...LEGAL_SCHEMAS,
 ];
 

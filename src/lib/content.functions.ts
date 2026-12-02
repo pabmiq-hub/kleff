@@ -130,7 +130,7 @@ async function ensureSpanishSections(pageSchema: PageSchema) {
   const payload = missing.map((section) => ({
     section_key: section.key,
     locale: "es" as const,
-    content: section.defaults as Json,
+    content: section.defaults as NonNullable<Json>,
     schema_version: 1,
     updated_by: null,
   }));
@@ -170,7 +170,7 @@ async function ensureLocaleSections(pageSchema: PageSchema, locale: Exclude<Loca
   const payload: Array<{
     section_key: string;
     locale: Exclude<Locale, "es">;
-    content: Json;
+    content: NonNullable<Json>;
     schema_version: number;
     updated_by: null;
   }> = [];
@@ -185,7 +185,7 @@ async function ensureLocaleSections(pageSchema: PageSchema, locale: Exclude<Loca
     payload.push({
       section_key: section.key,
       locale,
-      content: translated as Json,
+      content: translated as NonNullable<Json>,
       schema_version: 1,
       updated_by: null,
     });

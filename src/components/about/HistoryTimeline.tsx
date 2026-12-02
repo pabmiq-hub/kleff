@@ -137,7 +137,34 @@ const MILESTONES: Milestone[] = [
   },
 ];
 
-export function HistoryTimeline({ locale }: { locale: Locale }) {
+/** Heading of the timeline block per language (fallback and seed for the CMS). */
+export const TIMELINE_HEADER: Record<Locale, { eyebrow: string; titlePrefix: string; titleHighlight: string; titleSuffix: string; intro: string }> = {
+  es: { eyebrow: "El hilo", titlePrefix: "De 2018 a", titleHighlight: "hoy", titleSuffix: ", hito a hito.", intro: "Sigue los números para recorrer la historia de KLEFF →" },
+  ca: { eyebrow: "El fil", titlePrefix: "De 2018 a", titleHighlight: "avui", titleSuffix: ", fita a fita.", intro: "Segueix els números per recórrer la història de KLEFF →" },
+  en: { eyebrow: "The thread", titlePrefix: "From 2018 to", titleHighlight: "today", titleSuffix: ", milestone by milestone.", intro: "Follow the numbers to walk through KLEFF's story →" },
+};
+
+export type TimelineItem = { year: string; emoji: string; title: string; body: string };
+
+/** Built-in milestones in one language: the fallback when nothing is stored. */
+export function builtinMilestones(locale: Locale): TimelineItem[] {
+  return MILESTONES.map((m) => ({ year: m.year, emoji: m.emoji, title: m.title[locale], body: m.body[locale] }));
+}
+
+/** Stored milestones with some text; an empty or missing list uses the built-in ones. */
+export function timelineItems(stored: unknown, locale: Locale): TimelineItem[] {
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  const rows = Array.isArray(stored)
+    ? stored
+        .filter((r): r is Record<string, unknown> => !!r && typeof r === "object")
+        .map((r) => ({ year: text(r.year), emoji: text(r.emoji), title: text(r.title), body: text(r.body) }))
+        .filter((r) => r.year.trim() || r.title.trim() || r.body.trim())
+    : [];
+  return rows.length ? rows : builtinMilestones(locale);
+}
+
+export function HistoryTimeline({ locale, items }: { locale: Locale; items?: unknown }) {
+  const milestones = timelineItems(items, locale);
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -162,7 +189,7 @@ export function HistoryTimeline({ locale }: { locale: Locale }) {
 
   return (
     <div ref={ref} className={`snake-timeline ${visible ? "is-visible" : ""}`}>
-      {MILESTONES.map((m, i) => {
+      {milestones.map((m, i) => {
         const delay = i * 120;
         // In a 3-col grid: card at column (i % 3) + 1, row floor(i/3) + 1
         // Determine arrow type to next card:
@@ -170,14 +197,14 @@ export function HistoryTimeline({ locale }: { locale: Locale }) {
         //   - if last in row (col 3) and not last card: arrow points down ↓ to next row's col 3, then bend left to col 1
         //   - last card: no arrow
         const col = (i % 3) + 1;
-        const isLast = i === MILESTONES.length - 1;
+        const isLast = i === milestones.length - 1;
         const isRowEnd = col === 3;
         const showArrowRight = !isLast && !isRowEnd;
         const showArrowWrap = !isLast && isRowEnd;
 
         return (
           <article
-            key={m.year}
+            key={i}
             className="snake-card"
             style={{ ["--reveal-delay" as string]: `${delay}ms` }}
           >
@@ -185,10 +212,10 @@ export function HistoryTimeline({ locale }: { locale: Locale }) {
             <span className="snake-emoji" aria-hidden>{m.emoji}</span>
             <span className="snake-year">{m.year}</span>
             <h3 className="mt-3 font-display font-bold text-lg leading-tight text-foreground">
-              {m.title[locale]}
+              {m.title}
             </h3>
             <p className="mt-2 text-sm text-foreground/75 leading-relaxed">
-              {m.body[locale]}
+              {m.body}
             </p>
 
             {/* RIGHT arrow → (between cards in same row, desktop only) */}

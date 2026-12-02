@@ -1,8 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getPageContent } from "@/lib/content.functions";
+import { withSeo } from "@/cms/seo";
 import { SlowFriendingPage } from "@/components/pages/SlowFriendingPage";
 
 export const Route = createFileRoute("/slow-friending-ludico")({
-  head: () => ({
+  loader: () => getPageContent({ data: { pageKey: "slowfriending" } }).then((pageContent) => ({ pageContent })),
+  head: ({ loaderData }) =>
+    withSeo(loaderData, {
     meta: [
       { title: "Slow Friending Lúdico — Conoce gente jugando en Barcelona | KLEFF" },
       {
@@ -19,6 +23,6 @@ export const Route = createFileRoute("/slow-friending-ludico")({
       { property: "og:url", content: "https://kleff.es/slow-friending-ludico" },
     ],
     links: [{ rel: "canonical", href: "https://kleff.es/slow-friending-ludico" }],
-  }),
+    }),
   component: SlowFriendingPage,
 });
