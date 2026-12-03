@@ -1317,7 +1317,7 @@ async function resolveInvite(data: InviteInput) {
 
   let q = supabaseAdmin.from("registration_responses").select("email_contact, data, created_at, cancelled_at, form_id").not("email_contact", "is", null);
   if (!data.all_sources) {
-    if (!data.source_form_ids.length) return { target, audience: { recipients: [], found: 0, skippedRegistered: 0, skippedCancelled: 0 } };
+    if (!data.source_form_ids.length) return { target, audience: { recipients: [], found: 0, skippedRegistered: 0, skippedCancelled: 0, skippedExcluded: 0 } };
     q = q.in("form_id", data.source_form_ids);
   }
   const { data: rows, error } = await q.limit(20000);
@@ -1328,11 +1328,9 @@ async function resolveInvite(data: InviteInput) {
     const { data: reg } = await supabaseAdmin.from("registration_responses").select("email_contact").eq("form_id", target.formId).is("cancelled_at", null);
     registered = ((reg ?? []) as Array<{ email_contact: string | null }>).map((r) => r.email_contact ?? "");
   }
-  let suppressed: string[] = [];
-  try {
-    const { data: sup } = await supabaseAdmin.from("suppressed_emails").select("email");
-    suppressed = ((sup ?? []) as Array<{ email: string }>).map((s) => s.email);
-  } catch { /* table optional */ }
+  const { data: sup, error: suppressionError } = await supabaseAdmin.from("suppressed_emails").select("email");
+  if (suppressionError) throw new Error("No se pudo comprobar la lista de exclusión; no se enviarán invitaciones");
+  const suppressed = (sup ?? []).map((s) => s.email);
 
   const audience = buildInviteAudience(
     ((rows ?? []) as Array<{ email_contact: string | null; data: Record<string, unknown> | null; created_at: string; cancelled_at: string | null; form_id: string }>)
@@ -1365,7 +1363,7 @@ export const adminPreviewInvite = createServerFn({ method: "POST" })
     await assertSuperAdmin(context.userId);
     const { target, audience } = await resolveInvite(data);
     const html = await buildInviteHtml(data, target, audience.recipients[0]?.name ?? "Marta");
-    return { html, recipients: audience.recipients.length, found: audience.found, skippedRegistered: audience.skippedRegistered, skippedCancelled: audience.skippedCancelled, targetUrl: target.url };
+    return { html, recipients: audience.recipients.length, found: audience.found, skippedRegistered: audience.skippedRegistered, skippedCancelled: audience.skippedCancelled, skippedExcluded: audience.skippedExcluded, targetUrl: target.url };
   });
 
 /** Sends one invitation per unique email. */

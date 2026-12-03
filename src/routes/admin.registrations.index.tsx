@@ -10,10 +10,11 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { InviteDialog } from "@/components/registrations/InviteDialog";
-import { Mail } from "lucide-react";
+import { ExclusionDialog } from "@/components/registrations/ExclusionDialog";
+import { Mail, UserRoundX } from "lucide-react";
 
 export const Route = createFileRoute("/admin/registrations/")({
-  head: () => ({ meta: [{ title: "Inscripciones — Admin KLEFF" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [{ title: "Inscripciones — Admin KLEFF" }, { name: "description", content: "Gestiona eventos, invitaciones y exclusiones de KLEFF." }, { property: "og:title", content: "Inscripciones — Admin KLEFF" }, { property: "og:description", content: "Gestión de eventos, invitaciones y exclusiones de KLEFF." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminRegistrations,
 });
 
@@ -48,6 +49,7 @@ function AdminRegistrations() {
   const [externalMode, setExternalMode] = useState<"redirect" | "iframe">("redirect");
   const [creating, setCreating] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [exclusionsOpen, setExclusionsOpen] = useState(false);
 
   const reload = async () => {
     setLoading(true);
@@ -158,6 +160,8 @@ function AdminRegistrations() {
           <Button variant="outline" onClick={() => setInviteOpen(true)} className="border-ink/20"><Mail className="h-4 w-4 mr-2" /> Invitar participantes</Button>
         )}
         <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} forms={forms} />
+        {isSuperAdmin && <Button variant="outline" onClick={() => setExclusionsOpen(true)}><UserRoundX className="h-4 w-4 mr-2" /> Lista de exclusión</Button>}
+        {isSuperAdmin && <ExclusionDialog open={exclusionsOpen} onOpenChange={setExclusionsOpen} />}
         <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetDialog(); }}>
           {isSuperAdmin && (
             <DialogTrigger asChild>

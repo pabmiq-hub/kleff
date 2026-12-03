@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Save, Trash2, GripVertical, Loader2, Mail, X, Eye, Globe, EyeOff, Send, CalendarClock, Megaphone, CreditCard } from "lucide-react";
+import { ArrowLeft, Plus, Save, Trash2, GripVertical, Loader2, Mail, X, Eye, Globe, EyeOff, Send, CalendarClock, Megaphone, CreditCard, UserRoundX } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
@@ -31,9 +31,10 @@ import { ImagePicker } from "@/components/cms/ImagePicker";
 import { RichTextEditor } from "@/components/cms/RichTextEditor";
 import { normalizeHighlights, plainTextToHtml, DEFAULT_LEGAL_HTML, HIGHLIGHT_PRESETS, type HighlightRow } from "@/lib/registrations-content";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
+import { ExclusionDialog } from "@/components/registrations/ExclusionDialog";
 
 export const Route = createFileRoute("/admin/registrations/$id")({
-  head: () => ({ meta: [{ title: "Editar inscripción — Admin KLEFF" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [{ title: "Editar inscripción — Admin KLEFF" }, { name: "description", content: "Gestiona el formulario y los participantes de un evento de KLEFF." }, { property: "og:title", content: "Editar inscripción — Admin KLEFF" }, { property: "og:description", content: "Gestión de formularios y participantes de KLEFF." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: RegistrationEditor,
 });
 
@@ -936,6 +937,8 @@ function ResponsesTable({ responses, questions, paymentRequired, maxGuests, read
   onReminder: (id: string) => void;
 }) {
   const [notesFor, setNotesFor] = useState<string | null>(null);
+  const { isSuperAdmin } = useAdminAccess();
+  const [exclusionEmail, setExclusionEmail] = useState<string | null>(null);
   const cols = questions.filter((q) => q.special !== "contact_email");
 
   return (
@@ -1013,6 +1016,7 @@ function ResponsesTable({ responses, questions, paymentRequired, maxGuests, read
                         {!cancelled && r.email_contact && (
                           <Button size="sm" variant="ghost" onClick={() => onReminder(r.id)} title="Reenviar recordatorio" className="h-8 w-8 p-0 text-ink/60 hover:text-coral"><Mail className="h-3.5 w-3.5" /></Button>
                         )}
+                        {isSuperAdmin && r.email_contact && <Button size="icon" variant="ghost" title="Excluir de invitaciones" aria-label={`Excluir de invitaciones a ${r.email_contact}`} onClick={() => setExclusionEmail(r.email_contact)}><UserRoundX className="h-4 w-4" /></Button>}
                         <Button size="sm" variant="ghost" onClick={() => setNotesFor((n) => n === r.id ? null : r.id)} className={`h-8 px-2 text-xs hover:text-ink ${r.internal_notes ? "text-coral font-semibold" : "text-ink/60"}`}>Notas{r.internal_notes ? " •" : ""}</Button>
                         <Button size="sm" variant="ghost" onClick={() => onDelete(r.id)} className="text-ink/60 hover:text-red-400 hover:bg-red-500/10 h-8 w-8 p-0"><Trash2 className="h-3.5 w-3.5" /></Button>
                       </>
@@ -1031,6 +1035,7 @@ function ResponsesTable({ responses, questions, paymentRequired, maxGuests, read
           })}
         </tbody>
       </table>
+      {isSuperAdmin && <ExclusionDialog open={exclusionEmail !== null} initialEmail={exclusionEmail ?? ""} onOpenChange={(open) => { if (!open) setExclusionEmail(null); }} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+- [x] Inscripciones: lista de exclusión con altas múltiples, búsqueda, motivo/fecha y eliminación; acción por participante y contador; Concurso con máscara. Nueve pruebas y recorrido con cuenta temporal verificados en ordenador/móvil, sin envíos; datos de prueba eliminados. Pendiente publicar.
 - [x] Hitster: volver a jugar conservando accesos, tableros, colaboradores y enlace; esperar «Empezar partida» y reiniciar ronda 1; historial por participante de partidas anteriores; 12 pruebas y flujo con jugador/anfitrión en ordenador y móvil verificados, datos de prueba eliminados; pendiente publicar.
 - [x] Konektum: solo quitar última ronda futura, sin renumerar ni tocar temporizador; distinguir ronda visible/actual y corrección manual confirmada, reglas probadas.
 - [ ] Konektum rondas: verificar borrado y corrección guardados desde administración; falta sesión de administrador en la base propia, el navegador redirige al acceso.

@@ -31,7 +31,7 @@ export function InviteDialog({ open, onOpenChange, forms }: { open: boolean; onO
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [tab, setTab] = useState<"edit" | "preview">("edit");
-  const [preview, setPreview] = useState<{ html: string; recipients: number; found: number; skippedRegistered: number; skippedCancelled: number } | null>(null);
+  const [preview, setPreview] = useState<{ html: string; recipients: number; found: number; skippedRegistered: number; skippedCancelled: number; skippedExcluded: number } | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -137,7 +137,7 @@ export function InviteDialog({ open, onOpenChange, forms }: { open: boolean; onO
           <label className="flex items-center gap-2 text-sm"><Switch checked={includeCancelled} onCheckedChange={setIncludeCancelled} /> Incluir también a quienes se dieron de baja</label>
           <div className="rounded-lg bg-coral/10 px-3 py-2 text-sm">
             {!targetValid ? "Elige primero el evento al que invitas." : loadingPreview ? "Calculando…" : preview ? (
-              <>Se enviará a <b>{preview.recipients}</b> personas únicas ({preview.found} inscripciones encontradas{preview.skippedRegistered ? `; ${preview.skippedRegistered} ya inscritas en el destino` : ""}{preview.skippedCancelled ? `; ${preview.skippedCancelled} con baja omitidas` : ""}).</>
+              <>Se enviará a <b>{preview.recipients}</b> personas únicas ({preview.found} inscripciones encontradas{preview.skippedRegistered ? `; ${preview.skippedRegistered} ya inscritas en el destino` : ""}{preview.skippedCancelled ? `; ${preview.skippedCancelled} con baja omitidas` : ""}). Omitidos por exclusión: <b>{preview.skippedExcluded}</b>.</>
             ) : "—"}
           </div>
         </section>

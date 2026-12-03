@@ -12,6 +12,7 @@ export type InviteAudience = {
   found: number;
   skippedRegistered: number;
   skippedCancelled: number;
+  skippedExcluded: number;
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,13 +36,14 @@ export function buildInviteAudience(
   const byEmail = new Map<string, { email: string; name: string | null }>();
   const skippedReg = new Set<string>();
   const cancelledOnly = new Set<string>();
+  const skippedExcluded = new Set<string>();
   let found = 0;
   for (const r of sorted) {
     const email = normalizeEmail(r.email);
     if (!email) continue;
     found += 1;
+    if (suppressed.has(email)) { skippedExcluded.add(email); continue; }
     if (registered.has(email)) { skippedReg.add(email); continue; }
-    if (suppressed.has(email)) continue;
     if (r.cancelled && !opts.includeCancelled) { if (!byEmail.has(email)) cancelledOnly.add(email); continue; }
     if (!byEmail.has(email)) { byEmail.set(email, { email, name: r.name?.trim() || null }); cancelledOnly.delete(email); }
   }
@@ -50,6 +52,7 @@ export function buildInviteAudience(
     found,
     skippedRegistered: skippedReg.size,
     skippedCancelled: cancelledOnly.size,
+    skippedExcluded: skippedExcluded.size,
   };
 }
 

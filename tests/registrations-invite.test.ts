@@ -22,4 +22,14 @@ describe("invite audience", () => {
     const a = buildInviteAudience([row("d@x.com", "2026-05-01", true), row("d@x.com", "2026-01-01")], { includeCancelled: false, alreadyRegistered: [] });
     expect(a.recipients).toHaveLength(1);
   });
+  test("exclusions apply across events and are counted once per normalized email", () => {
+    const a = buildInviteAudience([row("BLOCKED@x.com", "2026-05-01"), row("blocked@x.com", "2026-01-01"), row("ok@x.com", "2026-01-01")], { includeCancelled: true, alreadyRegistered: [], suppressed: [" BLOCKED@x.com "] });
+    expect(a.recipients).toEqual([{ email: "ok@x.com", name: "X" }]);
+    expect(a.skippedExcluded).toBe(1);
+  });
+  test("removing an exclusion makes the person eligible for future invitations", () => {
+    const a = buildInviteAudience([row("blocked@x.com", "2026-01-01")], { includeCancelled: false, alreadyRegistered: [], suppressed: [] });
+    expect(a.recipients).toEqual([{ email: "blocked@x.com", name: "X" }]);
+    expect(a.skippedExcluded).toBe(0);
+  });
 });
