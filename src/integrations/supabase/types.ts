@@ -2201,11 +2201,19 @@ export type Database = {
       }
       kon_global_participants: {
         Row: {
+          birth_date: string | null
           created_at: string
           display_name: string
           email: string | null
           events_attended: number
+          events_cancelled: number
+          events_no_show: number
+          events_registered: number
+          first_name: string | null
+          gender: string | null
           id: string
+          last_attended_on: string | null
+          last_name: string | null
           organizer_id: string
           phone: string | null
           source_notes: string | null
@@ -2214,11 +2222,19 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          birth_date?: string | null
           created_at?: string
           display_name: string
           email?: string | null
           events_attended?: number
+          events_cancelled?: number
+          events_no_show?: number
+          events_registered?: number
+          first_name?: string | null
+          gender?: string | null
           id?: string
+          last_attended_on?: string | null
+          last_name?: string | null
           organizer_id: string
           phone?: string | null
           source_notes?: string | null
@@ -2226,11 +2242,19 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          birth_date?: string | null
           created_at?: string
           display_name?: string
           email?: string | null
           events_attended?: number
+          events_cancelled?: number
+          events_no_show?: number
+          events_registered?: number
+          first_name?: string | null
+          gender?: string | null
           id?: string
+          last_attended_on?: string | null
+          last_name?: string | null
           organizer_id?: string
           phone?: string | null
           source_notes?: string | null
@@ -5027,6 +5051,9 @@ export type Database = {
         Returns: number
       }
       karma_lifetime: { Args: { _user_id: string }; Returns: number }
+      kon_normalize_email: { Args: { _email: string }; Returns: string }
+      kon_normalize_phone: { Args: { _phone: string }; Returns: string }
+      kon_sync_global_profiles: { Args: { _ids: string[] }; Returns: undefined }
       move_to_dlq: {
         Args: {
           dlq_name: string

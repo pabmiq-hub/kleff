@@ -128,9 +128,20 @@ export function UserDetailModal({ open, onOpenChange, userId, onUpdated }: UserD
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Calendar className="w-4 h-4" />
-                <span>Eventos asistidos: {detail.events_attended}</span>
-                <span className="mx-2">·</span>
                 <span>Registrado: {new Date(detail.created_at).toLocaleDateString("es-ES")}</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  ["Inscripciones", detail.events_registered ?? detail.eventHistory.length],
+                  ["Asistidos", detail.events_attended],
+                  ["Bajas", detail.events_cancelled ?? 0],
+                  ["No presentados", detail.events_no_show ?? 0],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-md border px-3 py-2">
+                    <div className="text-lg font-semibold leading-tight">{value}</div>
+                    <div className="text-xs text-muted-foreground">{label}</div>
+                  </div>
+                ))}
               </div>
               <div className="flex justify-end">
                 <Button onClick={handleSave} disabled={saving}>
@@ -149,7 +160,7 @@ export function UserDetailModal({ open, onOpenChange, userId, onUpdated }: UserD
                     <TableRow>
                       <TableHead>Evento</TableHead>
                       <TableHead>Fecha</TableHead>
-                      <TableHead>Check-in</TableHead>
+                      <TableHead>Asistencia</TableHead>
                       <TableHead className="text-center">
                         <ArrowRightLeft className="w-4 h-4 inline" />
                       </TableHead>
@@ -169,8 +180,12 @@ export function UserDetailModal({ open, onOpenChange, userId, onUpdated }: UserD
                         </TableCell>
                         <TableCell className="text-sm">{new Date(eh.event_date).toLocaleDateString("es-ES")}</TableCell>
                         <TableCell>
-                          {eh.checked_in ? (
+                          {eh.cancelled_at ? (
+                            <Badge variant="outline" className="text-xs">Baja</Badge>
+                          ) : eh.checked_in ? (
                             <CheckCircle2 className="w-4 h-4 text-green-600" />
+                          ) : eh.event_status === "completed" ? (
+                            <Badge variant="outline" className="text-xs">No presentado</Badge>
                           ) : (
                             <XCircle className="w-4 h-4 text-muted-foreground" />
                           )}

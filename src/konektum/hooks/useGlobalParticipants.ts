@@ -58,19 +58,11 @@ export function useGlobalParticipants() {
       }
 
       if (existing) {
-        // Count distinct events this participant has attended
-        const { data: eventRows } = await supabase
-          .from('participants')
-          .select('event_id')
-          .eq('global_participant_id', existing.id);
-        const distinctEvents = new Set(eventRows?.map(r => r.event_id) || []).size;
-        
+        // El historial (asistidos, bajas, no presentados) lo mantiene la base de
+        // datos al enlazar la inscripción; aquí solo se refresca el nombre.
         await supabase
           .from('global_participants')
-          .update({ 
-            events_attended: distinctEvents || 1,
-            display_name: displayName
-          })
+          .update({ display_name: displayName })
           .eq('id', existing.id);
 
         return existing.id;
@@ -83,8 +75,7 @@ export function useGlobalParticipants() {
           organizer_id: user.id,
           email: email?.toLowerCase().trim() || null,
           phone: phone?.trim() || null,
-          display_name: displayName,
-          events_attended: 1
+          display_name: displayName
         })
         .select('id')
         .single();

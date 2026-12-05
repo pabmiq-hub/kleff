@@ -13,6 +13,10 @@ export interface CRMUser {
   phone: string | null;
   display_name: string;
   events_attended: number;
+  events_registered?: number;
+  events_cancelled?: number;
+  events_no_show?: number;
+  last_attended_on?: string | null;
   status: string;
   source_notes: string | null;
   created_at: string;
@@ -29,6 +33,8 @@ export interface EventParticipation {
   event_date: string;
   event_module: string | null;
   checked_in: boolean | null;
+  cancelled_at: string | null;
+  event_status: string | null;
   selection_submitted_at: string | null;
   selections_sent: number;
   selections_received: number;
@@ -244,13 +250,13 @@ export function useCRM() {
 
       const { data: participations } = await supabase
         .from('participants')
-        .select('id, event_id, checked_in, selection_submitted_at')
+        .select('id, event_id, checked_in, cancelled_at, selection_submitted_at')
         .eq('global_participant_id', globalParticipantId);
 
       const eventIds = [...new Set(participations?.map(p => p.event_id) || [])];
       
       const { data: events } = eventIds.length > 0
-        ? await supabase.from('events').select('id, name, date, module').in('id', eventIds)
+        ? await supabase.from('events').select('id, name, date, module, status').in('id', eventIds)
         : { data: [] };
 
       const eventsMap = new Map((events || []).map(e => [e.id, e]));
@@ -287,6 +293,8 @@ export function useCRM() {
           event_date: event?.date || '',
           event_module: event?.module || null,
           checked_in: p.checked_in,
+          cancelled_at: p.cancelled_at ?? null,
+          event_status: event?.status || null,
           selection_submitted_at: p.selection_submitted_at,
           selections_sent: sent.length,
           selections_received: received.length,
@@ -399,16 +407,7 @@ export function useCRM() {
       .update({ global_participant_2_id: primaryId })
       .eq('global_participant_2_id', duplicateId);
 
-    const { data: eventRows } = await supabase
-      .from('participants')
-      .select('event_id')
-      .eq('global_participant_id', primaryId);
-    const distinctEvents = new Set(eventRows?.map(r => r.event_id) || []).size;
-    await supabase
-      .from('global_participants')
-      .update({ events_attended: distinctEvents })
-      .eq('id', primaryId);
-
+    // El historial del perfil conservado lo recalcula la base de datos al mover las inscripciones.
     await supabase.from('global_participants').delete().eq('id', duplicateId);
 
     setUsers(prev => prev.filter(u => u.id !== duplicateId));

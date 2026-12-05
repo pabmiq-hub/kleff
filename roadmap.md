@@ -51,4 +51,6 @@
 - [ ] Konektum comunicado: probar la ventana y un envío real desde el panel (no hay sesión de administrador de la base propia disponible)
 - [x] CMS: todas las páginas en /admin/content con editor visual y por secciones; «Cómo funciona», Slow Friending y la línea del tiempo editables en ES/CA/EN; pendiente publicar y probar el guardado con sesión de administrador.
 - [x] Konektum: recuperar datos en el formulario con código de 6 cifras por correo (formulario estándar; 4 pruebas y recorrido móvil verificado)
-- [ ] Konektum cuentas: recuperación en formularios personalizados/B2B, consolidación de históricos y página «Mi cuenta» con avatar e historial
+- [x] Konektum perfiles: histórico unificado (un perfil por correo, 579 inscripciones sueltas enlazadas), enlace automático de inscripciones nuevas e historial real (inscritos/asistidos/bajas/no presentados) en la ficha de usuario; prueba de integración con eventos temporales eliminados; aplicado en ambas bases.
+- [ ] Konektum perfiles: ver la ficha de usuario con sesión de administrador (no disponible); 3 teléfonos compartidos por perfiles con correos distintos, pendientes de fusionar a mano.
+- [ ] Konektum cuentas: recuperación en formularios personalizados/B2B y página «Mi cuenta» con avatar e historial
