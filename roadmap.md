@@ -50,3 +50,5 @@
 - [x] Konektum: «Enviar comunicado» en «Más» con título, texto con formato, vista previa y baja opcional; 4 pruebas, acceso sin sesión rechazado
 - [ ] Konektum comunicado: probar la ventana y un envío real desde el panel (no hay sesión de administrador de la base propia disponible)
 - [x] CMS: todas las páginas en /admin/content con editor visual y por secciones; «Cómo funciona», Slow Friending y la línea del tiempo editables en ES/CA/EN; pendiente publicar y probar el guardado con sesión de administrador.
+- [x] Konektum: recuperar datos en el formulario con código de 6 cifras por correo (formulario estándar; 4 pruebas y recorrido móvil verificado)
+- [ ] Konektum cuentas: recuperación en formularios personalizados/B2B, consolidación de históricos y página «Mi cuenta» con avatar e historial

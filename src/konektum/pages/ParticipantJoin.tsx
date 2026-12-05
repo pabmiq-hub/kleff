@@ -23,6 +23,7 @@ import { AGE_RANGES } from "@/konektum/lib/excelParser";
 import B2BRegistrationForm, { B2BFormData } from "@/konektum/components/registration/B2BRegistrationForm";
 import EventHighlights, { PaymentNotice } from "@/konektum/components/registration/EventHighlights";
 import ParticipantNameFields from "@/konektum/components/registration/ParticipantNameFields";
+import ProfileRecovery from "@/konektum/components/registration/ProfileRecovery";
 import DynamicRegistrationForm from "@/konektum/components/registration/DynamicRegistrationForm";
 import type { FormField } from "@/konektum/components/event/RegistrationFormEditor";
 import { RichTextRenderer } from "@/konektum/ui/rich-text-renderer";
@@ -1272,6 +1273,23 @@ const ParticipantJoin = ({
                       </div>
                     </div>
                   )}
+                  <ProfileRecovery
+                    lang={eventLang === "en" ? "en" : "es"}
+                    onRecovered={(p, recoveredEmail) => {
+                      setFirstName(p.firstName);
+                      setLastName(p.lastName);
+                      setEmail(recoveredEmail);
+                      if (p.phone) setPhone(p.phone);
+                      if (p.birthDate) setBirthDate(p.birthDate);
+                      // Only reuse answers this event actually offers (labels vary by event/language).
+                      const g = eventGenders.find((x) => genderKey(x) === genderKey(p.gender));
+                      if (g && !variantGender) setGender(g);
+                      if (eventPreferences.includes(p.preference)) setPreference(p.preference);
+                      if (getFilteredDatingPreferences(g || gender, eventDatingPreferences).includes(p.datingPreference)) setDatingPreference(p.datingPreference);
+                      setIsReturningParticipant("yes");
+                      setFieldErrors([]);
+                    }}
+                  />
                   {isWizard && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
                       <span className={`px-2 py-1 rounded-full font-medium ${showStep1Only || showWaitlistMode ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>

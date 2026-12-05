@@ -29,6 +29,13 @@
       "when": 1796492727140,
       "tag": "0003_kon_keep_name_parts_consistent",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796494465269,
+      "tag": "0004_kon_profile_recovery_codes",
+      "breakpoints": true
     }
   ]
 }
