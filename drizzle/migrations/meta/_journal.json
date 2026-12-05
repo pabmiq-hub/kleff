@@ -43,6 +43,13 @@
       "when": 1796495366691,
       "tag": "0005_kon_profile_consolidation",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796496086623,
+      "tag": "0006_kon_account_avatar",
+      "breakpoints": true
     }
   ]
 }

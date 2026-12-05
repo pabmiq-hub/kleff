@@ -2201,6 +2201,8 @@ export type Database = {
       }
       kon_global_participants: {
         Row: {
+          avatar_config: Json | null
+          avatar_url: string | null
           birth_date: string | null
           created_at: string
           display_name: string
@@ -2222,6 +2224,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar_config?: Json | null
+          avatar_url?: string | null
           birth_date?: string | null
           created_at?: string
           display_name: string
@@ -2242,6 +2246,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          avatar_config?: Json | null
+          avatar_url?: string | null
           birth_date?: string | null
           created_at?: string
           display_name?: string

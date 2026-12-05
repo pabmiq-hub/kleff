@@ -53,4 +53,5 @@
 - [x] Konektum: recuperar datos en el formulario con código de 6 cifras por correo (formulario estándar; 4 pruebas y recorrido móvil verificado)
 - [x] Konektum perfiles: histórico unificado (un perfil por correo, 579 inscripciones sueltas enlazadas), enlace automático de inscripciones nuevas e historial real (inscritos/asistidos/bajas/no presentados) en la ficha de usuario; prueba de integración con eventos temporales eliminados; aplicado en ambas bases.
 - [ ] Konektum perfiles: ver la ficha de usuario con sesión de administrador (no disponible); 3 teléfonos compartidos por perfiles con correos distintos, pendientes de fusionar a mano.
-- [ ] Konektum cuentas: recuperación en formularios personalizados/B2B y página «Mi cuenta» con avatar e historial
+- [x] Konektum «Mi cuenta» (/mi-cuenta): acceso con código por correo (sesión de 30 días), historial de eventos, conexiones solo tras el envío de resultados, avatar aleatorio/personalizado/foto y autorrelleno del formulario en el mismo navegador; 5 pruebas y recorrido móvil con eventos temporales eliminados; aplicado en ambas bases.
+- [ ] Konektum cuentas: mostrar el avatar en las mesas del panel del evento, enlazar «Mi cuenta» desde la web/correos, recuperación en formularios personalizados/B2B, doble asterisco en «Teléfono de contacto»; publicar.

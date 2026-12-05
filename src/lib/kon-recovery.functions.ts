@@ -9,6 +9,7 @@ import {
   recoveryCodeUsable,
   type RecoveredProfile,
 } from "@/konektum/lib/profileRecovery";
+import { createAccountSession, readAccountSession } from "@/konektum/lib/account";
 
 type Db = { from: (t: string) => any };
 
@@ -21,6 +22,12 @@ async function hashCode(id: string, code: string): Promise<string> {
   const bytes = new TextEncoder().encode(`${id}:${code}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function sessionSecret(): string {
+  const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!secret) throw new Error("Sesiones no configuradas");
+  return secret;
 }
 
 function randomCode(): string {
@@ -47,7 +54,7 @@ function emailHtml(code: string, lang: "es" | "en"): { subject: string; html: st
   const es = lang !== "en";
   const subject = es ? `${code} es tu código de KLEFF` : `${code} is your KLEFF code`;
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1a1a">
-<p style="font-size:16px;margin:0 0 16px">${es ? "Usa este código para recuperar tus datos en el formulario de inscripción:" : "Use this code to recover your details in the registration form:"}</p>
+<p style="font-size:16px;margin:0 0 16px">${es ? "Usa este código para acceder a tus datos de KLEFF:" : "Use this code to access your KLEFF details:"}</p>
 <p style="font-size:32px;font-weight:700;letter-spacing:6px;margin:0 0 16px">${code}</p>
 <p style="font-size:13px;color:#666;margin:0">${es ? `Caduca en ${RECOVERY_CODE_TTL_MINUTES} minutos. Si no lo has pedido tú, ignora este correo.` : `It expires in ${RECOVERY_CODE_TTL_MINUTES} minutes. If you didn't request it, just ignore this email.`}</p>
 </div>`;
@@ -110,7 +117,7 @@ export const verifyKonProfileCode = createServerFn({ method: "POST" })
     email: normalizeRecoveryEmail(data?.email),
     code: String(data?.code ?? "").trim(),
   }))
-  .handler(async ({ data }): Promise<{ ok: true; profile: RecoveredProfile } | { ok: false }> => {
+  .handler(async ({ data }): Promise<{ ok: true; profile: RecoveredProfile; session: string } | { ok: false }> => {
     if (!isRecoveryEmail(data.email) || !isRecoveryCode(data.code)) return { ok: false };
     const client = await db();
     const latest = await client
@@ -144,5 +151,15 @@ export const verifyKonProfileCode = createServerFn({ method: "POST" })
 
     const profile = buildRecoveredProfile(await loadRows(client, data.email));
     if (!profile) return { ok: false };
-    return { ok: true, profile };
+    return { ok: true, profile, session: await createAccountSession(data.email, sessionSecret()) };
+  });
+
+/** Details for a browser that already proved its email (signed account session). */
+export const getKonSavedProfile = createServerFn({ method: "POST" })
+  .inputValidator((data: { session: string }) => ({ session: String(data?.session ?? "").slice(0, 600) }))
+  .handler(async ({ data }): Promise<{ ok: true; profile: RecoveredProfile; email: string } | { ok: false }> => {
+    const email = await readAccountSession(data.session, sessionSecret());
+    if (!email) return { ok: false };
+    const profile = buildRecoveredProfile(await loadRows(await db(), email));
+    return profile ? { ok: true, profile, email } : { ok: false };
   });

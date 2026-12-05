@@ -9,6 +9,7 @@ const Deno = {
 };
 
 import { participantDisplayName } from "@/konektum/lib/participantNames";
+import { mutualMatches } from "@/konektum/lib/matches";
 import { createClient } from "@/lib/kon-fn/client.server";
 import { participantVariant, variantEventName, variantTemplates } from "@/lib/kon-fn/_shared/variantTemplates";
 
@@ -627,66 +628,21 @@ const handler = async (req: Request): Promise<Response> => {
     // Find mutual matches (for social events). Track super-likes from EITHER side.
     type MatchedPerson = { name: string; phone: string | null; email: string | null; isSuperMatch: boolean };
     const matchesByParticipant = new Map<string, { friendship: MatchedPerson[]; dating: MatchedPerson[] }>();
-    const processed = new Set<string>();
-
     if (!isProfessional) {
-      // Augment selections so super-like senders behave like 'both' and crush
-      // requesters get a synthetic 'both' selection toward their target. The
-      // existing reciprocity check then yields the correct match types based
-      // on the OTHER side's actual choice.
-      type Sel = { selector_id: string; selected_id: string; selection_type: string | null; is_super_like?: boolean };
-      const augmented: Sel[] = (selections || []).map((s: any) => ({
-        selector_id: s.selector_id,
-        selected_id: s.selected_id,
-        selection_type: s.is_super_like ? 'both' : s.selection_type,
-        is_super_like: !!s.is_super_like,
-      }));
-      const augIdx = new Map<string, number>();
-      augmented.forEach((s, i) => augIdx.set(`${s.selector_id}->${s.selected_id}`, i));
-      // Only ACCEPTED flechazos count, and they are mutual: synthesize both directions
-      for (const cr of (crushRequests || []) as Array<{ requester_id: string; target_id: string }>) {
-        if (!cr.requester_id || !cr.target_id) continue;
-        const upsert = (from: string, to: string) => {
-          const k = `${from}->${to}`;
-          const i = augIdx.get(k);
-          if (i === undefined) {
-            augmented.push({ selector_id: from, selected_id: to, selection_type: 'both', is_super_like: true });
-            augIdx.set(k, augmented.length - 1);
-          } else {
-            augmented[i] = { ...augmented[i], selection_type: 'both', is_super_like: true };
-          }
-        };
-        upsert(cr.requester_id, cr.target_id);
-        upsert(cr.target_id, cr.requester_id);
-      }
-
-      for (const sel of augmented) {
-        const key = [sel.selector_id, sel.selected_id].sort().join('-');
-        if (processed.has(key)) continue;
-        const reverse = augmented.find(s => s.selector_id === sel.selected_id && s.selected_id === sel.selector_id);
-        if (reverse) {
-          const sel1Type = sel.selection_type || 'friendship';
-          const sel2Type = reverse.selection_type || 'friendship';
-          const matchedWith = allParticipants?.find(p => p.id === sel.selected_id);
-          const selector = allParticipants?.find(p => p.id === sel.selector_id);
-          if (matchedWith && selector) {
-            const hasFriendship = (sel1Type === 'friendship' || sel1Type === 'both') && (sel2Type === 'friendship' || sel2Type === 'both');
-            const hasDating = (sel1Type === 'dating' || sel1Type === 'both') && (sel2Type === 'dating' || sel2Type === 'both');
-            const isSuperMatch = !!sel.is_super_like || !!reverse.is_super_like;
-
-            if (!matchesByParticipant.has(sel.selector_id)) matchesByParticipant.set(sel.selector_id, { friendship: [], dating: [] });
-            if (!matchesByParticipant.has(sel.selected_id)) matchesByParticipant.set(sel.selected_id, { friendship: [], dating: [] });
-
-            if (hasFriendship) {
-              matchesByParticipant.get(sel.selector_id)!.friendship.push({ name: formatAnonymousName(matchedWith), phone: matchedWith.phone, email: matchedWith.email, isSuperMatch });
-              matchesByParticipant.get(sel.selected_id)!.friendship.push({ name: formatAnonymousName(selector), phone: selector.phone, email: selector.email, isSuperMatch });
-            }
-            if (hasDating) {
-              matchesByParticipant.get(sel.selector_id)!.dating.push({ name: formatAnonymousName(matchedWith), phone: matchedWith.phone, email: matchedWith.email, isSuperMatch });
-              matchesByParticipant.get(sel.selected_id)!.dating.push({ name: formatAnonymousName(selector), phone: selector.phone, email: selector.email, isSuperMatch });
-            }
-          }
-          processed.add(key);
+      for (const m of mutualMatches((selections || []) as any[], (crushRequests || []) as any[])) {
+        const matchedWith = allParticipants?.find(p => p.id === m.b);
+        const selector = allParticipants?.find(p => p.id === m.a);
+        if (!matchedWith || !selector) continue;
+        const isSuperMatch = m.isSuperMatch;
+        if (!matchesByParticipant.has(m.a)) matchesByParticipant.set(m.a, { friendship: [], dating: [] });
+        if (!matchesByParticipant.has(m.b)) matchesByParticipant.set(m.b, { friendship: [], dating: [] });
+        if (m.friendship) {
+          matchesByParticipant.get(m.a)!.friendship.push({ name: formatAnonymousName(matchedWith), phone: matchedWith.phone, email: matchedWith.email, isSuperMatch });
+          matchesByParticipant.get(m.b)!.friendship.push({ name: formatAnonymousName(selector), phone: selector.phone, email: selector.email, isSuperMatch });
+        }
+        if (m.dating) {
+          matchesByParticipant.get(m.a)!.dating.push({ name: formatAnonymousName(matchedWith), phone: matchedWith.phone, email: matchedWith.email, isSuperMatch });
+          matchesByParticipant.get(m.b)!.dating.push({ name: formatAnonymousName(selector), phone: selector.phone, email: selector.email, isSuperMatch });
         }
       }
     }

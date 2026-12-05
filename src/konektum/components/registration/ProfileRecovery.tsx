@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Loader2, UserCheck } from "lucide-react";
 import { Button } from "@/konektum/ui/button";
 import { Input } from "@/konektum/ui/input";
 import { Label } from "@/konektum/ui/label";
-import { requestKonProfileCode, verifyKonProfileCode } from "@/lib/kon-recovery.functions";
+import { getKonSavedProfile, requestKonProfileCode, verifyKonProfileCode } from "@/lib/kon-recovery.functions";
+import { ACCOUNT_SESSION_STORAGE_KEY } from "@/konektum/lib/account";
 import type { RecoveredProfile } from "@/konektum/lib/profileRecovery";
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 const COPY = {
   es: {
     open: "¿Ya has venido antes? Recupera tus datos",
+    saved: "Rellenar con mis datos guardados",
     intro: "Escribe el correo con el que te apuntaste y te enviamos un código para rellenar el formulario por ti.",
     email: "Tu correo",
     send: "Enviar código",
@@ -29,6 +31,7 @@ const COPY = {
   },
   en: {
     open: "Been here before? Recover your details",
+    saved: "Fill in with my saved details",
     intro: "Enter the email you signed up with and we'll send you a code to fill in the form for you.",
     email: "Your email",
     send: "Send code",
@@ -52,6 +55,37 @@ export default function ProfileRecovery({ lang, onRecovered }: Props) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [session, setSession] = useState<string | null>(null);
+  const loadSaved = useServerFn(getKonSavedProfile);
+
+  // A browser that already proved its email (form or "Mi cuenta") skips the code.
+  useEffect(() => {
+    try {
+      setSession(localStorage.getItem(ACCOUNT_SESSION_STORAGE_KEY));
+    } catch {
+      /* private mode */
+    }
+  }, []);
+
+  const fillSaved = async () => {
+    if (busy || !session) return;
+    setBusy(true);
+    try {
+      const res = await loadSaved({ data: { session } });
+      if (res.ok) {
+        onRecovered(res.profile, res.email);
+        setStage("done");
+      } else {
+        setSession(null);
+        setStage("email");
+      }
+    } catch {
+      setSession(null);
+      setStage("email");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const send = async () => {
     if (busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
@@ -75,6 +109,11 @@ export default function ProfileRecovery({ lang, onRecovered }: Props) {
     try {
       const res = await verifyCode({ data: { email, code } });
       if (res.ok) {
+        try {
+          localStorage.setItem(ACCOUNT_SESSION_STORAGE_KEY, res.session);
+        } catch {
+          /* private mode */
+        }
         onRecovered(res.profile, email.trim().toLowerCase());
         setStage("done");
       } else {
@@ -89,9 +128,9 @@ export default function ProfileRecovery({ lang, onRecovered }: Props) {
 
   if (stage === "closed") {
     return (
-      <Button type="button" variant="outline" className="w-full h-auto min-h-11 whitespace-normal py-2" onClick={() => setStage("email")}>
-        <UserCheck className="w-4 h-4 mr-2 shrink-0" />
-        {c.open}
+      <Button type="button" variant="outline" className="w-full h-auto min-h-11 whitespace-normal py-2" disabled={busy} onClick={() => (session ? void fillSaved() : setStage("email"))}>
+        {busy ? <Loader2 className="w-4 h-4 mr-2 shrink-0 animate-spin" /> : <UserCheck className="w-4 h-4 mr-2 shrink-0" />}
+        {session ? c.saved : c.open}
       </Button>
     );
   }

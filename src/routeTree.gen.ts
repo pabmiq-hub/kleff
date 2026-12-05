@@ -25,6 +25,7 @@ import { Route as CrushResponseRouteImport } from './routes/crush-response'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LudotecaRouteImport } from './routes/ludoteca'
 import { Route as MediosRouteImport } from './routes/medios'
+import { Route as MiCuentaRouteImport } from './routes/mi-cuenta'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as RepeatResponseRouteImport } from './routes/repeat-response'
 import { Route as RolesOcultosRouteImport } from './routes/roles-ocultos'
@@ -253,6 +254,11 @@ const LudotecaRoute = LudotecaRouteImport.update({
 const MediosRoute = MediosRouteImport.update({
   id: '/medios',
   path: '/medios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MiCuentaRoute = MiCuentaRouteImport.update({
+  id: '/mi-cuenta',
+  path: '/mi-cuenta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadRoute = PrivacidadRouteImport.update({
@@ -1037,6 +1043,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
   '/medios': typeof MediosRoute
+  '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
   '/repeat-response': typeof RepeatResponseRoute
   '/roles-ocultos': typeof RolesOcultosRoute
@@ -1202,6 +1209,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
   '/medios': typeof MediosRoute
+  '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
   '/repeat-response': typeof RepeatResponseRoute
   '/roles-ocultos': typeof RolesOcultosRoute
@@ -1363,6 +1371,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
   '/medios': typeof MediosRoute
+  '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
   '/repeat-response': typeof RepeatResponseRoute
   '/roles-ocultos': typeof RolesOcultosRoute
@@ -1532,6 +1541,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/ludoteca'
     | '/medios'
+    | '/mi-cuenta'
     | '/privacidad'
     | '/repeat-response'
     | '/roles-ocultos'
@@ -1697,6 +1707,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/ludoteca'
     | '/medios'
+    | '/mi-cuenta'
     | '/privacidad'
     | '/repeat-response'
     | '/roles-ocultos'
@@ -1857,6 +1868,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/ludoteca'
     | '/medios'
+    | '/mi-cuenta'
     | '/privacidad'
     | '/repeat-response'
     | '/roles-ocultos'
@@ -2025,6 +2037,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   LudotecaRoute: typeof LudotecaRoute
   MediosRoute: typeof MediosRoute
+  MiCuentaRoute: typeof MiCuentaRoute
   PrivacidadRoute: typeof PrivacidadRoute
   RepeatResponseRoute: typeof RepeatResponseRoute
   RolesOcultosRoute: typeof RolesOcultosRoute
@@ -2224,6 +2237,13 @@ declare module '@tanstack/react-router' {
       path: '/medios'
       fullPath: '/medios'
       preLoaderRoute: typeof MediosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mi-cuenta': {
+      id: '/mi-cuenta'
+      path: '/mi-cuenta'
+      fullPath: '/mi-cuenta'
+      preLoaderRoute: typeof MiCuentaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidad': {
@@ -3502,6 +3522,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   LudotecaRoute: LudotecaRoute,
   MediosRoute: MediosRoute,
+  MiCuentaRoute: MiCuentaRoute,
   PrivacidadRoute: PrivacidadRoute,
   RepeatResponseRoute: RepeatResponseRoute,
   RolesOcultosRoute: RolesOcultosRoute,
