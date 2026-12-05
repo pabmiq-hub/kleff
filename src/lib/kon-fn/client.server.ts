@@ -33,6 +33,7 @@ const KON_TABLES = new Set([
   "plan_features",
   "remarketing_campaigns",
   "remarketing_recipients",
+  "reminder_claims",
   "repeat_requests",
   "subscription_plans",
   "template_versions",

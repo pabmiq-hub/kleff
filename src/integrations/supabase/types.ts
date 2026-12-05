@@ -3297,6 +3297,62 @@ export type Database = {
           },
         ]
       }
+      kon_reminder_claims: {
+        Row: {
+          attempts: number
+          created_at: string
+          due_at: string | null
+          event_id: string
+          participant_id: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          due_at?: string | null
+          event_id: string
+          participant_id: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          due_at?: string | null
+          event_id?: string
+          participant_id?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kon_reminder_claims_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "kon_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kon_reminder_claims_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "kon_events_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kon_reminder_claims_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "kon_participants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kon_repeat_requests: {
         Row: {
           accepted_at: string | null

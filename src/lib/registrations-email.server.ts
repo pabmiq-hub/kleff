@@ -147,6 +147,63 @@ export function normalizeReminderOffsets(value: unknown): number[] {
   return unique.length ? unique : [...REMINDER_OFFSETS_HOURS];
 }
 
+/** The email provider only accepts scheduling up to 30 days ahead. */
+const SCHEDULE_HORIZON_MS = 29 * 24 * 3600_000;
+
+/** True when a reminder moment is still ahead and close enough to be scheduled. */
+export function isSchedulableReminder(at: number, now: number): boolean {
+  return at > now + 60_000 && at <= now + SCHEDULE_HORIZON_MS;
+}
+
+/** How many reminders a sign-up should have scheduled right now. */
+export function expectedScheduledReminders(eventDate: string | null | undefined, offsets: unknown, now: number): number {
+  if (!eventDate) return 0;
+  const start = new Date(eventDate).getTime();
+  if (Number.isNaN(start)) return 0;
+  return normalizeReminderOffsets(offsets).filter((h) => isSchedulableReminder(start - h * 3600_000, now)).length;
+}
+
+/**
+ * Safety net run by the cron hook: sign-ups of forms with the automatic
+ * reminder on that have fewer reminders scheduled than they should (the
+ * event was more than 30 days away, or scheduling failed) get them
+ * re-scheduled. Bounded per run; never touches cancelled sign-ups.
+ */
+export async function repairRegistrationReminders(limit = 25): Promise<{ repaired: number }> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const now = Date.now();
+  const { data: forms, error } = await supabaseAdmin
+    .from("registration_forms")
+    .select("*")
+    .eq("reminder_enabled", true)
+    .gt("event_date", new Date(now).toISOString());
+  if (error) throw new Error(error.message);
+  let repaired = 0;
+  let attempted = 0;
+  for (const form of (forms ?? []) as unknown as (EmailFormLike & { id: string })[]) {
+    if (attempted >= limit) break;
+    const expected = expectedScheduledReminders(form.event_date, form.reminder_offsets_hours, now);
+    if (!expected) continue;
+    const { data: rows } = await supabaseAdmin
+      .from("registration_responses")
+      .select("id, cancel_token, email_contact, guests_count, data, reminder_email_ids")
+      .eq("form_id", form.id)
+      .is("cancelled_at", null)
+      .not("email_contact", "is", null);
+    for (const r of (rows ?? []) as unknown as (EmailResponseLike & { id: string; reminder_email_ids: string[] | null })[]) {
+      if (attempted >= limit) break;
+      const current = Array.isArray(r.reminder_email_ids) ? r.reminder_email_ids : [];
+      if (current.length >= expected) continue;
+      attempted++;
+      await cancelScheduledReminders(current);
+      const ids = await scheduleReminderEmails(form, r);
+      await supabaseAdmin.from("registration_responses").update({ reminder_email_ids: ids } as never).eq("id", r.id);
+      if (ids.length) repaired++;
+    }
+  }
+  return { repaired };
+}
+
 /**
  * Schedules reminder emails at the offsets configured by the admin, directly
  * with the email provider. Returns the scheduled email IDs for later cancellation.
@@ -166,7 +223,7 @@ export async function scheduleReminderEmails(
   const now = Date.now();
   for (const hours of normalizeReminderOffsets(form.reminder_offsets_hours)) {
     const at = new Date(start.getTime() - hours * 3600_000);
-    if (at.getTime() <= now + 60_000) continue; // already in the past
+    if (!isSchedulableReminder(at.getTime(), now)) continue;
     const res = await sendEmailSafe({
       to: response.email_contact,
       subject: tpl.subject,

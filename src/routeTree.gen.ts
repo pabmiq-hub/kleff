@@ -176,6 +176,7 @@ import { Route as AdminKonektumEventosIdRouteImport } from './routes/admin.konek
 import { Route as AdminKonektumEventosNuevoRouteImport } from './routes/admin.konektum.eventos.nuevo'
 import { Route as ApiPublicHooksEventThanksRouteImport } from './routes/api.public.hooks.event-thanks'
 import { Route as ApiPublicHooksFeaturedDispatchRouteImport } from './routes/api.public.hooks.featured-dispatch'
+import { Route as ApiPublicHooksKonRemindersRouteImport } from './routes/api.public.hooks.kon-reminders'
 import { Route as ApiPublicKonFnRouteImport } from './routes/api.public.kon.$fn'
 import { Route as ApiPublicRegistroIcsTokenRouteImport } from './routes/api.public.registro-ics.$token'
 import { Route as EventIdCancelParticipantIdRouteImport } from './routes/event.$id.cancel.$participantId'
@@ -1032,6 +1033,12 @@ const ApiPublicHooksFeaturedDispatchRoute =
     path: '/api/public/hooks/featured-dispatch',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksKonRemindersRoute =
+  ApiPublicHooksKonRemindersRouteImport.update({
+    id: '/api/public/hooks/kon-reminders',
+    path: '/api/public/hooks/kon-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicKonFnRoute = ApiPublicKonFnRouteImport.update({
   id: '/api/public/kon/$fn',
   path: '/api/public/kon/$fn',
@@ -1227,6 +1234,7 @@ export interface FileRoutesByFullPath {
   '/admin/konektum/eventos/nuevo': typeof AdminKonektumEventosNuevoRoute
   '/api/public/hooks/event-thanks': typeof ApiPublicHooksEventThanksRoute
   '/api/public/hooks/featured-dispatch': typeof ApiPublicHooksFeaturedDispatchRoute
+  '/api/public/hooks/kon-reminders': typeof ApiPublicHooksKonRemindersRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
@@ -1392,6 +1400,7 @@ export interface FileRoutesByTo {
   '/admin/konektum/eventos/nuevo': typeof AdminKonektumEventosNuevoRoute
   '/api/public/hooks/event-thanks': typeof ApiPublicHooksEventThanksRoute
   '/api/public/hooks/featured-dispatch': typeof ApiPublicHooksFeaturedDispatchRoute
+  '/api/public/hooks/kon-reminders': typeof ApiPublicHooksKonRemindersRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
@@ -1567,6 +1576,7 @@ export interface FileRoutesById {
   '/admin/konektum/eventos/nuevo': typeof AdminKonektumEventosNuevoRoute
   '/api/public/hooks/event-thanks': typeof ApiPublicHooksEventThanksRoute
   '/api/public/hooks/featured-dispatch': typeof ApiPublicHooksFeaturedDispatchRoute
+  '/api/public/hooks/kon-reminders': typeof ApiPublicHooksKonRemindersRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
@@ -1743,6 +1753,7 @@ export interface FileRouteTypes {
     | '/admin/konektum/eventos/nuevo'
     | '/api/public/hooks/event-thanks'
     | '/api/public/hooks/featured-dispatch'
+    | '/api/public/hooks/kon-reminders'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
     | '/event/$id/cancel/$participantId'
@@ -1908,6 +1919,7 @@ export interface FileRouteTypes {
     | '/admin/konektum/eventos/nuevo'
     | '/api/public/hooks/event-thanks'
     | '/api/public/hooks/featured-dispatch'
+    | '/api/public/hooks/kon-reminders'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
     | '/event/$id/cancel/$participantId'
@@ -2082,6 +2094,7 @@ export interface FileRouteTypes {
     | '/admin/konektum/eventos/nuevo'
     | '/api/public/hooks/event-thanks'
     | '/api/public/hooks/featured-dispatch'
+    | '/api/public/hooks/kon-reminders'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
     | '/event/$id/cancel/$participantId'
@@ -2194,6 +2207,7 @@ export interface RootRouteChildren {
   ActividadesJuegosUnirseSessionIdRoute: typeof ActividadesJuegosUnirseSessionIdRoute
   ApiPublicHooksEventThanksRoute: typeof ApiPublicHooksEventThanksRoute
   ApiPublicHooksFeaturedDispatchRoute: typeof ApiPublicHooksFeaturedDispatchRoute
+  ApiPublicHooksKonRemindersRoute: typeof ApiPublicHooksKonRemindersRoute
   ApiPublicKonFnRoute: typeof ApiPublicKonFnRoute
   ApiPublicRegistroIcsTokenRoute: typeof ApiPublicRegistroIcsTokenRoute
   EventIdCancelParticipantIdRoute: typeof EventIdCancelParticipantIdRoute
@@ -3374,6 +3388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksFeaturedDispatchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/kon-reminders': {
+      id: '/api/public/hooks/kon-reminders'
+      path: '/api/public/hooks/kon-reminders'
+      fullPath: '/api/public/hooks/kon-reminders'
+      preLoaderRoute: typeof ApiPublicHooksKonRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/kon/$fn': {
       id: '/api/public/kon/$fn'
       path: '/api/public/kon/$fn'
@@ -3727,6 +3748,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActividadesJuegosUnirseSessionIdRoute: ActividadesJuegosUnirseSessionIdRoute,
   ApiPublicHooksEventThanksRoute: ApiPublicHooksEventThanksRoute,
   ApiPublicHooksFeaturedDispatchRoute: ApiPublicHooksFeaturedDispatchRoute,
+  ApiPublicHooksKonRemindersRoute: ApiPublicHooksKonRemindersRoute,
   ApiPublicKonFnRoute: ApiPublicKonFnRoute,
   ApiPublicRegistroIcsTokenRoute: ApiPublicRegistroIcsTokenRoute,
   EventIdCancelParticipantIdRoute: EventIdCancelParticipantIdRoute,

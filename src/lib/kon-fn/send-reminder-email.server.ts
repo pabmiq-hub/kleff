@@ -10,6 +10,7 @@ const Deno = {
 
 import { createClient } from "@/lib/kon-fn/client.server";
 import { guideEmailBlock } from "./_shared/guideBlock";
+import { isInternalCall } from "./_shared/internalCall";
 import { participantVariant, variantEventName, variantTemplates } from "./_shared/variantTemplates";
 
 const corsHeaders = {
@@ -230,23 +231,27 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Trusted in-process call from the automatic reminder dispatcher (no admin session).
+    const internalCall = isInternalCall(req);
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
+    if (!internalCall && !authHeader) {
       return new Response(
         JSON.stringify({ error: "Unauthorized - No token provided" }), 
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const token = authHeader.replace('Bearer ', '');
+    const token = (authHeader || '').replace('Bearer ', '');
     
     const supabaseAuth = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!
     );
 
-    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser(token);
-    if (authError || !user) {
+    const { data: { user }, error: authError } = internalCall
+      ? { data: { user: null }, error: null }
+      : await supabaseAuth.auth.getUser(token);
+    if (!internalCall && (authError || !user)) {
       return new Response(
         JSON.stringify({ error: "Invalid or expired token" }), 
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -313,7 +318,7 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    if (event.organizer_id !== user.id && !(await canManageKonektum(user.id))) {
+    if (!internalCall && event.organizer_id !== user.id && !(await canManageKonektum(user.id))) {
       return new Response(
         JSON.stringify({ error: "Forbidden - You are not the organizer of this event" }), 
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -395,6 +400,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     const stats = { total: 0, sent: 0, noEmail: 0, failed: 0 };
     const errors: string[] = [];
+    const results: { id: string; success: boolean }[] = [];
 
     const baseUrl = APP_BASE_URL;
 
@@ -593,8 +599,10 @@ const handler = async (req: Request): Promise<Response> => {
 
       if (result.success) {
         stats.sent++;
+        results.push({ id: participant.id, success: true });
         await logEmailResult(participant.id, 'sent');
       } else {
+        results.push({ id: participant.id, success: false });
         errors.push(`${participant.name}: ${result.error}`);
         stats.failed++;
         await logEmailResult(participant.id, 'failed', result.error);
@@ -612,7 +620,7 @@ const handler = async (req: Request): Promise<Response> => {
     console.log("Reminder sending completed:", stats);
 
     return new Response(
-      JSON.stringify({ success: true, stats, errors: errors.length > 0 ? errors : undefined }), 
+      JSON.stringify({ success: true, stats, results, errors: errors.length > 0 ? errors : undefined }), 
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: unknown) {
