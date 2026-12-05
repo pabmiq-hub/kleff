@@ -59,6 +59,7 @@ import ExcelPreviewModal from "@/konektum/components/event/ExcelPreviewModal";
 import ExclusionsManager from "@/konektum/components/event/ExclusionsManager";
 import InclusionsManager from "@/konektum/components/event/InclusionsManager";
 import { loadInclusions, computeInclusionGroups, buildInclusionGroupIndex, enforceInclusionGroups } from "@/konektum/lib/inclusions";
+import { buildMeetings, repeatsFor, countTableRepeats, describeRepeats, journeyOf, reduceRepeats, roundLabel } from "@/konektum/lib/tableHistory";
 import { parseExcelFile, Participant } from "@/konektum/lib/excelParser";
 import { exportMatchesToCSV, exportMatchesToExcel } from "@/konektum/lib/exportMatches";
 import { exportTableAssignmentsToExcel } from "@/konektum/lib/exportTableAssignments";
@@ -264,6 +265,7 @@ const EventDetail = () => {
   const [showPayments, setShowPayments] = useState(false);
   const [currentRound, setCurrentRound] = useState(1);
   const [viewingRound, setViewingRound] = useState(1); // For viewing table distribution
+  const [inspectId, setInspectId] = useState<string | null>(null); // Participant whose table history is highlighted
   const [roundControlBusy, setRoundControlBusy] = useState(false);
   const [correctionRound, setCorrectionRound] = useState<number | null>(null);
   useEffect(() => { setViewingRound(currentRound); }, [currentRound, id]);
@@ -1111,13 +1113,51 @@ const EventDetail = () => {
       const res = rotationMode === "all_rotate"
         ? generateAllRotateTables(list, numRounds, tableSize, relaxConstraints, parity, previousEncountersMap, avoidEncountersMode, groupRoundsConfig, gameMode, inclusionGroups)
         : generateFixedHostTables(list, numRounds, tableSize, relaxConstraints, parity, previousEncountersMap, avoidEncountersMode, groupRoundsConfig, gameMode, inclusionGroups);
-      if (!inclusionGroups.length) return res;
       const ids = new Set(list.map((p) => p.id));
       const groups = inclusionGroups.map((g) => g.filter((id) => ids.has(id))).filter((g) => g.length > 1);
       const byId = new Map(list.map((p) => [p.id, p]));
-      const failed = enforceInclusionGroups(res.tables, groups, {
-        lockFirstSeat: rotationMode !== "all_rotate",
-        parityOf: (pid) => parityGroup(byId.get(pid)?.gender),
+      const failed = groups.length
+        ? enforceInclusionGroups(res.tables, groups, {
+            lockFirstSeat: rotationMode !== "all_rotate",
+            parityOf: (pid) => parityGroup(byId.get(pid)?.gender),
+          })
+        : [];
+
+      // Final pass: swap equivalent people (same gender group and age band)
+      // between tables whenever it lowers repeated meetings across the event.
+      // The welcome round counts as already met; hosts, mandatory groups,
+      // exclusions and game dynamics stay untouched.
+      const history = new Map<string, Set<string>>();
+      const remember = (a: string, b: string) => {
+        if (!history.has(a)) history.set(a, new Set());
+        history.get(a)!.add(b);
+      };
+      previousEncountersMap?.forEach((set, a) => set.forEach((b) => { remember(a, b); remember(b, a); }));
+      buildMeetings([], { preliminary: (eventData as any)?.preliminary_round }).forEach((inner, a) =>
+        inner.forEach((_r, b) => remember(a, b)));
+      const grouped = new Set(groups.flat());
+      const isGroupRoundNo = (r: number) => !!groupRoundsConfig?.some((g) => g.round === r);
+      const singleGender = (eventData as any)?.table_gender_mode === "single_gender";
+      const birthYear = (pid: string) => {
+        const y = parseInt(String((byId.get(pid) as any)?.birth_date || "").slice(0, 4), 10);
+        return Number.isFinite(y) ? y : null;
+      };
+      reduceRepeats(res.tables, {
+        history,
+        isFixed: (pid, r, _ti, si) =>
+          grouped.has(pid) || (rotationMode !== "all_rotate" && !isGroupRoundNo(r) && si === 0),
+        swapKey: (pid) => {
+          const p = byId.get(pid);
+          const g = singleGender ? String((p as any)?.gender || "").trim().toLowerCase() : parityGroup(p?.gender);
+          return `${g}|${normalizeAgeRangeForGrouping(p?.age_range ?? null)}`;
+        },
+        canSwap: (a, b, _r, ti, tj) => {
+          if (getDynamicIdForTable(gameMode || null, ti + 1) !== getDynamicIdForTable(gameMode || null, tj + 1)) return false;
+          const ya = birthYear(a);
+          const yb = birthYear(b);
+          return ya === null || yb === null || Math.abs(ya - yb) <= 10;
+        },
+        canSit: (pid, others) => !others.some((o) => areExcluded(pid, o.id)),
       });
       if (failed.length) {
         const names = failed.map((g) => g.map((pid) => byId.get(pid)?.name ?? "?").join(" + ")).join(", ");
@@ -3905,6 +3945,19 @@ const EventDetail = () => {
 
   // Get unique values for filter options - Social
   const uniqueGenders = uniqueGenderLabels(participants.map(p => p.gender));
+  // Who already met whom in the other rounds (welcome round included)
+  const viewMeetings = buildMeetings(tables as any, { exceptRound: viewingRound, preliminary: eventData?.preliminary_round as any });
+  const nameOfParticipant = (pid: string) => participants.find(p => p.id === pid)?.name ?? "?";
+  const viewingTables: any[][] = (tables.find(t => t.round === viewingRound)?.tables as any) || [];
+  const viewRepeatPairs = viewingTables.reduce((sum, t) => sum + countTableRepeats(t, viewMeetings), 0);
+  const inspectMet = inspectId ? viewMeetings.get(inspectId) : undefined;
+  const editorMeetings = editingRoundData
+    ? buildMeetings(tables as any, {
+        exceptRound: (editingRoundData as any).__preliminary ? 0 : editingRoundData.round,
+        preliminary: eventData?.preliminary_round as any,
+      })
+    : undefined;
+
   const uniqueAgeRanges = [...new Set(participants.map(p => profileAgeRange(p, eventData?.custom_age_ranges)).filter(Boolean))];
   const uniquePreferredAgeRanges = [...new Set(
     participants.flatMap(p => p.preferred_age_range?.split(', ') || []).filter(Boolean)
@@ -6048,9 +6101,32 @@ const EventDetail = () => {
                     </CardHeader>
                     <CardContent>
                       <TooltipProvider>
+                        <div className="mb-3 space-y-2">
+                          <div className={`rounded-md border px-3 py-2 text-sm ${viewRepeatPairs > 0 ? "border-amber-300 bg-amber-50 text-amber-800" : "border-green-200 bg-green-50 text-green-800"}`}>
+                            {viewRepeatPairs > 0
+                              ? `⚠️ ${viewRepeatPairs} ${viewRepeatPairs === 1 ? "pareja ya coincidió" : "parejas ya coincidieron"} en otra ronda. Están marcadas en cada mesa.`
+                              : "✓ Nadie repite compañeros de otras rondas."}
+                            <span className="block text-xs opacity-80">Toca un nombre para ver su recorrido y con quién ya ha coincidido.</span>
+                          </div>
+                          {inspectId && (
+                            <div className="rounded-md border border-primary bg-primary/5 px-3 py-2 text-sm flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-medium truncate">Recorrido de {nameOfParticipant(inspectId)}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {journeyOf(inspectId, tables as any, eventData?.preliminary_round as any)
+                                    .map(j => `${j.round === 0 ? "Bienvenida" : `R${j.round}`} · Mesa ${j.table}`)
+                                    .join("  →  ") || "Sin mesas asignadas"}
+                                </p>
+                                <p className="text-xs text-muted-foreground">Resaltadas: las personas de esta ronda con las que ya coincidió.</p>
+                              </div>
+                              <Button variant="ghost" size="sm" className="h-7 shrink-0" onClick={() => setInspectId(null)}>Cerrar</Button>
+                            </div>
+                          )}
+                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {tables.find(t => t.round === viewingRound)?.tables.map((table: DbParticipant[], tableIndex: number) => {
                             const ageInfo = getTableAgeRangeInfo(table);
+                            const tableRepeatPairs = countTableRepeats(table as any, viewMeetings);
                             const hasLigue = table.some((m: any) => {
                               const p = participants.find(pp => pp.id === m.id);
                               const pref = p?.preference?.toLowerCase() || "";
@@ -6076,6 +6152,11 @@ const EventDetail = () => {
                                       <span className="text-xs text-muted-foreground">
                                         ({table.length})
                                       </span>
+                                      {tableRepeatPairs > 0 && (
+                                        <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs">
+                                          ⚠️ {tableRepeatPairs} {tableRepeatPairs === 1 ? "repetición" : "repeticiones"}
+                                        </Badge>
+                                      )}
                                       {(() => {
                                         const dyn = getDynamicForTable(eventData.game_mode || null, tableIndex + 1);
                                         return dyn ? (
@@ -6102,14 +6183,38 @@ const EventDetail = () => {
                                   <div className="space-y-1.5">
                                     {table.map((participant: any) => {
                                       const fullParticipant = participants.find(p => p.id === participant.id);
+                                      const memberRepeats = repeatsFor(participant.id, table as any, viewMeetings);
+                                      const isInspected = inspectId === participant.id;
+                                      const inspectRounds = !isInspected ? inspectMet?.get(participant.id) : undefined;
                                       return (
                                         <Tooltip key={participant.id}>
                                           <TooltipTrigger asChild>
-                                            <div className="flex items-center gap-2 p-2 rounded-md bg-background/50 hover:bg-background/80 transition-colors cursor-default">
-                                              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-medium">
+                                            <div
+                                              role="button"
+                                              tabIndex={0}
+                                              onClick={() => setInspectId(isInspected ? null : participant.id)}
+                                              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setInspectId(isInspected ? null : participant.id); } }}
+                                              className={`flex items-center gap-2 p-2 rounded-md transition-colors cursor-pointer ${
+                                                isInspected ? "bg-primary/10 ring-2 ring-primary"
+                                                : inspectRounds?.length ? "bg-amber-100 ring-2 ring-amber-400"
+                                                : "bg-background/50 hover:bg-background/80"
+                                              }`}
+                                            >
+                                              <div className="w-7 h-7 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-medium">
                                                 {participant.name.charAt(0)}
                                               </div>
-                                              <span className="text-sm flex-1 truncate">{participant.name}</span>
+                                              <div className="flex-1 min-w-0">
+                                                <p className="text-sm truncate">{participant.name}</p>
+                                                {inspectRounds?.length ? (
+                                                  <p className="text-[11px] leading-tight text-amber-800">
+                                                    Ya coincidió con {nameOfParticipant(inspectId!)} ({inspectRounds.map(roundLabel).join(", ")})
+                                                  </p>
+                                                ) : memberRepeats.length > 0 ? (
+                                                  <p className="text-[11px] leading-tight text-amber-700">
+                                                    ⚠️ Repite con {describeRepeats(memberRepeats, nameOfParticipant)}
+                                                  </p>
+                                                ) : null}
+                                              </div>
                                               <div className="flex items-center gap-1.5">
                                                 {uniqueAgeRanges.length <= 1 && fullParticipant?.birth_date ? (() => {
                                                   const bd = new Date(`${fullParticipant.birth_date}T12:00:00`);
@@ -6639,6 +6744,7 @@ const EventDetail = () => {
           isCompletedRound={editingRoundData ? completedRounds.includes(editingRoundData.round) : false}
           isPreliminary={!!(editingRoundData as any)?.__preliminary || editingRoundData?.round === 0}
           confirmations={eventData?.preliminary_round?.confirmations || {}}
+          meetings={editorMeetings}
           onSave={handleTableEditorSave}
           isSaving={isSavingTables}
           onClose={() => { setShowTableEditor(false); setEditingRoundData(null); }}

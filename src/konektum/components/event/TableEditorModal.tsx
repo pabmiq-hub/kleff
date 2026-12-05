@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/konektum/ui/card";
 import { UserMinus, ArrowRightLeft, UserPlus, Table2, Users, Trash2, Plus, Undo2 } from "lucide-react";
 import { Separator } from "@/konektum/ui/separator";
+import { repeatsFor, countTableRepeats, describeRepeats, type Meetings } from "@/konektum/lib/tableHistory";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,6 +40,8 @@ interface TableEditorModalProps {
   /** Preliminary round: allows empty tables, over-capacity adds and attendance editing */
   isPreliminary?: boolean;
   confirmations?: Record<string, boolean>;
+  /** Who already shared a table with whom in the other rounds of the event */
+  meetings?: Meetings;
   onSave: (updatedRoundData: RoundData) => void;
   onClose: () => void;
   isSaving?: boolean;
@@ -56,6 +59,7 @@ const TableEditorModal = ({
   isCompletedRound,
   isPreliminary = false,
   confirmations,
+  meetings,
   onSave,
   onClose,
   isSaving = false,
@@ -66,12 +70,14 @@ const TableEditorModal = ({
   const [showAllParticipants, setShowAllParticipants] = useState(false);
   const [editedConfirmations, setEditedConfirmations] = useState<Record<string, boolean>>({});
   const [undoSteps, setUndoSteps] = useState<{ tables: TableMember[][]; confirmations: Record<string, boolean> }[]>([]);
+  const [confirmMove, setConfirmMove] = useState<{ toTable: number; text: string } | null>(null);
 
   useEffect(() => {
     if (open && roundData) {
       setEditedTables(roundData.tables.map(t => [...t]));
       setUndoSteps([]);
       setMoveParticipant(null);
+      setConfirmMove(null);
       setAddToTable(null);
       setShowAllParticipants(false);
       setEditedConfirmations({ ...(confirmations || {}) });
@@ -80,6 +86,13 @@ const TableEditorModal = ({
 
 
   if (!roundData) return null;
+
+  const history: Meetings = meetings ?? new Map();
+  const nameOf = (pid: string) =>
+    allParticipants.find(p => p.id === pid)?.name ?? editedTables.flat().find(p => p.id === pid)?.name ?? "?";
+  /** People of a table that `pid` already met in other rounds, as text ("" = none) */
+  const repeatText = (pid: string, table: TableMember[]) => describeRepeats(repeatsFor(pid, table, history), nameOf);
+  const totalRepeats = editedTables.reduce((sum, t) => sum + countTableRepeats(t, history), 0);
 
   // All participant IDs currently assigned in this round
   const assignedIds = new Set(editedTables.flat().map(p => p.id));
@@ -227,14 +240,42 @@ const TableEditorModal = ({
                   Cancelar
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Haz clic en "Recibir aquí" en la mesa destino</p>
+              <p className="text-xs text-muted-foreground mt-1">Haz clic en "Recibir aquí" en la mesa destino. Cada mesa indica si allí repetiría con alguien.</p>
             </CardContent>
           </Card>
         )}
 
+        <div className={`rounded-md border px-3 py-2 text-xs ${totalRepeats > 0 ? "border-amber-300 bg-amber-50 text-amber-800" : "border-green-200 bg-green-50 text-green-800"}`}>
+          {totalRepeats > 0
+            ? `⚠️ ${totalRepeats} ${totalRepeats === 1 ? "pareja ya coincidió" : "parejas ya coincidieron"} en otra ronda.`
+            : "✓ Nadie repite compañeros de otras rondas."}
+        </div>
+
+        <AlertDialog open={!!confirmMove} onOpenChange={(v) => !v && setConfirmMove(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Mover igualmente?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {moveParticipant?.name} ya coincidió con {confirmMove?.text}. Si lo mueves a la Mesa {(confirmMove?.toTable ?? 0) + 1} volverán a sentarse juntos.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={() => { if (confirmMove) handleMove(confirmMove.toTable); setConfirmMove(null); }}>
+                Mover de todos modos
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         <fieldset disabled={isSaving} className="contents">
         <div className="space-y-3">
-          {editedTables.map((table, tableIndex) => (
+          {editedTables.map((table, tableIndex) => {
+            const tableRepeats = countTableRepeats(table, history);
+            const moveImpact = moveParticipant && moveParticipant.fromTable !== tableIndex
+              ? repeatText(moveParticipant.id, table)
+              : null;
+            return (
             <Card key={tableIndex} className="border">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between mb-2">
@@ -242,6 +283,11 @@ const TableEditorModal = ({
                     <Table2 className="w-4 h-4 text-primary" />
                     <span className="font-medium text-sm">Mesa {tableIndex + 1}</span>
                     <Badge variant="secondary" className="text-xs">{table.length} personas</Badge>
+                    {tableRepeats > 0 && (
+                      <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs">
+                        ⚠️ {tableRepeats} {tableRepeats === 1 ? "repetición" : "repeticiones"}
+                      </Badge>
+                    )}
                   </div>
                   <div className="flex items-center gap-1">
                     {moveParticipant && moveParticipant.fromTable !== tableIndex && (
@@ -249,7 +295,7 @@ const TableEditorModal = ({
                         variant="outline" 
                         size="sm" 
                         className="text-xs h-7 border-primary text-primary"
-                        onClick={() => handleMove(tableIndex)}
+                        onClick={() => (moveImpact ? setConfirmMove({ toTable: tableIndex, text: moveImpact }) : handleMove(tableIndex))}
                       >
                         <ArrowRightLeft className="w-3 h-3 mr-1" />
                         Recibir aquí
@@ -267,7 +313,7 @@ const TableEditorModal = ({
                             ) : (
                               availableParticipants.map(p => (
                                 <SelectItem key={p.id} value={p.id}>
-                                  {p.company_name || p.name}
+                                  {`${p.company_name || p.name}${repeatsFor(p.id, table, history).length ? " · ⚠️ repite" : ""}`}
                                 </SelectItem>
                               ))
                             )}
@@ -303,23 +349,35 @@ const TableEditorModal = ({
                 </div>
 
 
+                {moveImpact !== null && (
+                  <p className={`text-xs mb-2 ${moveImpact ? "text-amber-700" : "text-green-700"}`}>
+                    {moveImpact ? `⚠️ Aquí repetiría con ${moveImpact}` : "✓ Aquí no repite con nadie"}
+                  </p>
+                )}
+
                 {table.length === 0 ? (
                   <p className="text-xs text-muted-foreground italic py-2">Mesa vacía</p>
                 ) : (
                   <div className="space-y-1">
                     {table.map((member) => {
                       const attendance = editedConfirmations[member.id];
+                      const memberRepeat = repeatText(member.id, table);
                       return (
                       <div key={member.id} className="flex items-center justify-between gap-2 p-1.5 rounded-md bg-background/50 hover:bg-background/80 transition-colors group">
                         <div className="flex items-center gap-2 min-w-0">
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${
+                          <div className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-medium ${
                             attendance === true ? "bg-green-100 text-green-700"
                             : attendance === false ? "bg-destructive/10 text-destructive"
                             : "bg-primary/10 text-primary"
                           }`}>
                             {member.name.charAt(0)}
                           </div>
-                          <span className="text-sm truncate">{member.name}</span>
+                          <div className="min-w-0">
+                            <p className="text-sm truncate">{member.name}</p>
+                            {memberRepeat && (
+                              <p className="text-[11px] leading-tight text-amber-700">⚠️ Repite con {memberRepeat}</p>
+                            )}
+                          </div>
                         </div>
                         <div className="flex items-center gap-1">
                           {isPreliminary && (
@@ -344,7 +402,7 @@ const TableEditorModal = ({
                               </Button>
                             </div>
                           )}
-                          <div className={`flex items-center gap-1 ${isPreliminary ? "" : "opacity-0 group-hover:opacity-100"} transition-opacity`}>
+                          <div className={`flex items-center gap-1 ${isPreliminary ? "" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -394,7 +452,8 @@ const TableEditorModal = ({
                 )}
               </CardContent>
             </Card>
-          ))}
+            );
+          })}
         </div>
         </fieldset>
 
