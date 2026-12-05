@@ -1,4 +1,5 @@
 // @ts-nocheck
+import ParticipantNameFields from "./ParticipantNameFields";
 import { useState } from "react";
 import { Button } from "@/konektum/ui/button";
 import { Input } from "@/konektum/ui/input";
@@ -34,6 +35,8 @@ interface B2BRegistrationFormProps {
 
 export interface B2BFormData {
   name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone: string;
   entityType: "client" | "provider";
@@ -70,7 +73,8 @@ const B2BRegistrationForm = ({
   const totalSteps = 4;
 
   // Form state
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [entityType, setEntityType] = useState<"client" | "provider" | "">("");
@@ -91,7 +95,7 @@ const B2BRegistrationForm = ({
 
   const canAdvance = (s: number): boolean => {
     switch (s) {
-      case 1: return !!(name.trim() && email.trim() && phone.trim());
+      case 1: return !!(firstName.trim() && lastName.trim() && email.trim() && phone.trim());
       case 2: return !!entityType;
       case 3: return !!(companyName.trim() && sector && companySize);
       case 4: return entityType === "client" ? selectedNeeds.length > 0 : selectedSolutions.length > 0;
@@ -111,7 +115,9 @@ const B2BRegistrationForm = ({
     e.preventDefault();
     if (!canAdvance(4) || !dataConsent) return;
     onSubmit({
-      name: name.trim(),
+      name: `${firstName.trim()} ${lastName.trim()}`,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
       email: email.trim(),
       phone: phone.trim(),
       entityType: entityType as "client" | "provider",
@@ -165,10 +171,7 @@ const B2BRegistrationForm = ({
           {step === 1 && (
             <div className="space-y-4 animate-fade-in">
               <h3 className="font-semibold text-lg">{b2b.step1Title}</h3>
-              <div className="space-y-2">
-                <Label htmlFor="b2b-name">{b2b.nameLabel}</Label>
-                <Input id="b2b-name" value={name} onChange={e => setName(e.target.value)} placeholder={b2b.namePlaceholder} required />
-              </div>
+              <ParticipantNameFields lang={eventLang} firstName={firstName} lastName={lastName} onFirstNameChange={setFirstName} onLastNameChange={setLastName} idPrefix="b2b" />
               <div className="space-y-2">
                 <Label htmlFor="b2b-email">{b2b.emailLabel}</Label>
                 <Input id="b2b-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={b2b.emailPlaceholder} required />

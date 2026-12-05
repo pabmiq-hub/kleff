@@ -7,6 +7,7 @@ const Deno = {
   serve: (h: any) => { __handler = h; },
 };
 
+import { participantDisplayName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 
 const corsHeaders = {
@@ -142,7 +143,7 @@ serve(async (req) => {
       // Filter tables based on current_round and event status
       const { data: participants, error: participantsError } = await supabase
         .from('participants')
-        .select('id, name, phone, preference, dating_preference, gender')
+        .select('id, name, first_name, last_name, phone, preference, dating_preference, gender')
         .eq('event_id', eventId)
         .order('name');
 
@@ -197,7 +198,7 @@ serve(async (req) => {
       console.log(`[get-event-participants] Returning ${participants?.length || 0} participants for selection`);
       return new Response(
         JSON.stringify({ 
-          participants: participants || [],
+          participants: (participants || []).map(({ first_name, last_name, ...p }: any) => ({ ...p, name: participantDisplayName({ ...p, first_name, last_name }) })),
           existingSelections: existingSelections || [],
           tables: filteredTables,
           eventStatus: event.status,

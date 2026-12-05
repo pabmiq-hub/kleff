@@ -1622,10 +1622,12 @@ export type Database = {
           email: string
           entity_type: string | null
           event_id: string
+          first_name: string | null
           game_answers: Json | null
           gender: string | null
           id: string
           is_returning_participant: boolean | null
+          last_name: string | null
           marketing_consent: boolean
           name: string
           needs: string[] | null
@@ -1651,10 +1653,12 @@ export type Database = {
           email: string
           entity_type?: string | null
           event_id: string
+          first_name?: string | null
           game_answers?: Json | null
           gender?: string | null
           id?: string
           is_returning_participant?: boolean | null
+          last_name?: string | null
           marketing_consent?: boolean
           name: string
           needs?: string[] | null
@@ -1679,10 +1683,12 @@ export type Database = {
           email?: string
           entity_type?: string | null
           event_id?: string
+          first_name?: string | null
           game_answers?: Json | null
           gender?: string | null
           id?: string
           is_returning_participant?: boolean | null
+          last_name?: string | null
           marketing_consent?: boolean
           name?: string
           needs?: string[] | null
@@ -2937,6 +2943,7 @@ export type Database = {
           email: string | null
           entity_type: string | null
           event_id: string
+          first_name: string | null
           game_answers: Json | null
           gender: string | null
           global_participant_id: string | null
@@ -2944,6 +2951,7 @@ export type Database = {
           is_anonymous: boolean
           is_fake: boolean
           is_returning_participant: boolean | null
+          last_name: string | null
           marketing_consent: boolean
           name: string
           needs: string[] | null
@@ -2978,6 +2986,7 @@ export type Database = {
           email?: string | null
           entity_type?: string | null
           event_id: string
+          first_name?: string | null
           game_answers?: Json | null
           gender?: string | null
           global_participant_id?: string | null
@@ -2985,6 +2994,7 @@ export type Database = {
           is_anonymous?: boolean
           is_fake?: boolean
           is_returning_participant?: boolean | null
+          last_name?: string | null
           marketing_consent?: boolean
           name: string
           needs?: string[] | null
@@ -3018,6 +3028,7 @@ export type Database = {
           email?: string | null
           entity_type?: string | null
           event_id?: string
+          first_name?: string | null
           game_answers?: Json | null
           gender?: string | null
           global_participant_id?: string | null
@@ -3025,6 +3036,7 @@ export type Database = {
           is_anonymous?: boolean
           is_fake?: boolean
           is_returning_participant?: boolean | null
+          last_name?: string | null
           marketing_consent?: boolean
           name?: string
           needs?: string[] | null

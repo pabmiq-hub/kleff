@@ -7,6 +7,7 @@ const Deno = {
   serve: (h: any) => { __handler = h; },
 };
 
+import { participantDisplayName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 
 const corsHeaders = {
@@ -43,9 +44,7 @@ export function questionsForRound(round: number, questions: any[]) {
 }
 
 export function anonymizeName(fullName: string): string {
-  const parts = String(fullName || "").trim().split(/\s+/);
-  if (parts.length <= 1) return fullName;
-  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
+  return participantDisplayName(fullName);
 }
 
 let cachedKey: CryptoKey | null = null;
@@ -209,7 +208,7 @@ serve(async (req) => {
 
     const [matesResult, votesResult, rewardsResult] = await Promise.all([
       allMateIds.size > 0
-        ? supabase.from("participants").select("id, name, game_answers").in("id", Array.from(allMateIds))
+        ? supabase.from("participants").select("id, name, first_name, last_name, game_answers").in("id", Array.from(allMateIds))
         : Promise.resolve({ data: [] as any[] }),
       supabase
         .from("game_votes")
@@ -225,7 +224,7 @@ serve(async (req) => {
 
     const mates = new Map<string, { name: string; answers: Record<string, string> }>();
     for (const m of (matesResult.data || []) as any[]) {
-      mates.set(m.id, { name: m.name, answers: (m.game_answers || {}) as Record<string, string> });
+      mates.set(m.id, { name: participantDisplayName(m), answers: (m.game_answers || {}) as Record<string, string> });
     }
 
     const votes = (votesResult.data || []) as any[];
@@ -235,7 +234,7 @@ serve(async (req) => {
       const roundQuestions = questionsForRound(r.round, questions);
       const options = r.tablemateIds
         .filter((id) => mates.has(id))
-        .map((id) => ({ id, name: anonymizeName(mates.get(id)!.name) }));
+        .map((id) => ({ id, name: anonymizeName(mates.get(id)?.name || "") }));
 
       const questionPayload = [];
       for (const q of roundQuestions) {

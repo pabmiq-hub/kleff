@@ -2797,6 +2797,7 @@ const EventDetail = () => {
         body: {
           eventId: id,
           name: entry.name,
+          ...(entry.first_name && entry.last_name ? { firstName: entry.first_name, lastName: entry.last_name } : {}),
           email: entry.email,
           phone: entry.phone || '',
           gender: entry.gender || '',

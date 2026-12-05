@@ -3,6 +3,7 @@
 const Deno = { env: { get: (k: string) => (globalThis as any).process?.env?.[k] } };
 
 // Shared helpers for the «Rompe-hielos» games (timeline, emoji story, …).
+import { participantDisplayName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 import { resolveParticipantRounds } from "./participantRounds";
 
@@ -51,9 +52,7 @@ export function seededShuffle<T>(arr: T[], seed: string): T[] {
 }
 
 export function anonymizeName(fullName: string): string {
-  const parts = String(fullName || "").trim().split(/\s+/);
-  if (parts.length <= 1) return fullName;
-  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
+  return participantDisplayName(fullName);
 }
 
 export function rewardsForRound(correct: number, total: number): string[] {
@@ -196,10 +195,10 @@ export async function loadContext(
   }
 
   const { data: mateRows } = seat.tablemateIds.length
-    ? await supabase.from("participants").select("id, name").in("id", seat.tablemateIds)
+    ? await supabase.from("participants").select("id, name, first_name, last_name").in("id", seat.tablemateIds)
     : { data: [] as any[] };
   const mates = new Map<string, string>();
-  for (const m of (mateRows || []) as any[]) mates.set(m.id, m.name);
+  for (const m of (mateRows || []) as any[]) mates.set(m.id, participantDisplayName(m));
 
   return {
     settings,

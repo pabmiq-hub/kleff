@@ -7,6 +7,7 @@ const Deno = {
   serve: (h: any) => { __handler = h; },
 };
 
+import { participantDisplayName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 
 const corsHeaders = {
@@ -38,9 +39,7 @@ function questionsForRound(round: number, questions: any[]) {
 }
 
 function anonymizeName(fullName: string): string {
-  const parts = String(fullName || "").trim().split(/\s+/);
-  if (parts.length <= 1) return fullName;
-  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
+  return participantDisplayName(fullName);
 }
 
 let cachedKey: CryptoKey | null = null;
@@ -195,7 +194,7 @@ serve(async (req) => {
 
     const { data: mates } = await supabase
       .from("participants")
-      .select("id, name, game_answers")
+      .select("id, name, first_name, last_name, game_answers")
       .in("id", tablemateIds);
 
     const isCorrect = targetId === guessedParticipantId;
@@ -273,7 +272,7 @@ serve(async (req) => {
         success: true,
         correct: isCorrect,
         authorId: targetId,
-        authorName: anonymizeName(author?.name || ""),
+        authorName: participantDisplayName(author || {}),
         correctCount,
         totalVotable,
         rewards: (allRewards || []).map((r: any) => ({ round: r.round, type: r.reward_type })),

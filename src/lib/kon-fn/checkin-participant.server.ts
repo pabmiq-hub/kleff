@@ -7,6 +7,7 @@ const Deno = {
   serve: (h: any) => { __handler = h; },
 };
 
+import { participantDisplayName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 import { invokeKonFunction } from "@/lib/kon-fn/registry.server";
 
@@ -17,9 +18,7 @@ const corsHeaders = {
 
 /** "Nombre A." for participant-facing lists */
 function anonymizeName(full: string): string {
-  const parts = String(full || '').trim().split(/\s+/);
-  if (parts.length <= 1) return parts[0] || '';
-  return `${parts[0]} ${parts[1][0].toUpperCase()}.`;
+  return participantDisplayName(full);
 }
 
 /**
@@ -33,6 +32,9 @@ async function getAssignment(supabase: any, eventId: string, participantId: stri
     .eq('id', eventId)
     .maybeSingle();
   if (!ev) return null;
+  const { data: nameRows, error: namesError } = await supabase.from('participants').select('id, name, first_name, last_name').eq('event_id', eventId);
+  if (namesError) throw namesError;
+  const safeNames = new Map((nameRows || []).map((p: any) => [p.id, participantDisplayName(p)]));
 
   const findIn = (tablesArr: any, round: number) => {
     if (!Array.isArray(tablesArr)) return null;
@@ -45,7 +47,7 @@ async function getAssignment(supabase: any, eventId: string, participantId: stri
           table: i + 1,
           tablemates: table
             .filter((p: any) => p?.id !== participantId)
-            .map((p: any) => anonymizeName(p?.name || '')),
+            .map((p: any) => safeNames.get(p?.id) || anonymizeName(p?.name || '')),
         };
       }
     }

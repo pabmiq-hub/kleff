@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { participantDisplayName } from "./participantNames";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -12,12 +13,7 @@ export function cn(...inputs: ClassValue[]) {
  * Example: "María G. (**45)"
  */
 export function formatAnonymousName(fullName: string, phone?: string): string {
-  const parts = fullName.trim().split(' ');
-  const firstName = parts[0];
-  const lastNameInitial = parts.length > 1 ? parts[1].charAt(0).toUpperCase() + '.' : '';
-  const phoneDigits = phone && phone.length >= 2 
-    ? `(**${phone.slice(-2)})` 
-    : '';
-  
-  return `${firstName} ${lastNameInitial} ${phoneDigits}`.trim();
+  const displayName = participantDisplayName(fullName);
+  const phoneDigits = phone && phone.length >= 2 ? `(**${phone.slice(-2)})` : '';
+  return [displayName, phoneDigits].filter(Boolean).join(' ');
 }

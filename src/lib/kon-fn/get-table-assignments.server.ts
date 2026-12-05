@@ -7,6 +7,7 @@ const Deno = {
   serve: (h: any) => { __handler = h; },
 };
 
+import { participantDisplayName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 
 const corsHeaders = {
@@ -16,11 +17,7 @@ const corsHeaders = {
 
 /** Returns "FirstName L." from a full name */
 function anonymizeName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length <= 1) return fullName;
-  const firstName = parts[0];
-  const lastInitial = parts[parts.length - 1][0];
-  return `${firstName} ${lastInitial.toUpperCase()}.`;
+  return participantDisplayName(fullName);
 }
 
 interface TableAssignmentRequest {
@@ -98,7 +95,7 @@ serve(async (req) => {
     // Find participant by verification code
     const { data: participant, error: participantError } = await supabase
       .from('participants')
-      .select('id, name, checked_in, preference, dating_preference, gender, is_anonymous')
+      .select('id, name, first_name, last_name, checked_in, preference, dating_preference, gender, is_anonymous')
       .eq('event_id', eventId)
       .eq('verification_code', verificationCode)
       .maybeSingle();
@@ -224,7 +221,7 @@ serve(async (req) => {
     // Fetch preferences for all tablemates + existing selections + super like/crush info in parallel
     const [preferencesResult, selectionsResult, sentSuperLikeResult, receivedSuperLikeResult, existingCrushResult, superLikeRewardsResult, crushRewardsResult, receivedCrushResult, repeatRequestsResult, repeatRewardsResult] = await Promise.all([
       tablemateIds.size > 0
-        ? supabase.from('participants').select('id, preference, dating_preference, gender').in('id', Array.from(tablemateIds))
+        ? supabase.from('participants').select('id, name, first_name, last_name, preference, dating_preference, gender').in('id', Array.from(tablemateIds))
         : Promise.resolve({ data: [], error: null }),
       supabase.from('participant_selections').select('selected_id, selection_type, is_super_like').eq('event_id', eventId).eq('selector_id', participant.id),
       // Has this participant already sent a super like?
@@ -247,6 +244,7 @@ serve(async (req) => {
 
 
 
+    const safeNames = new Map((preferencesResult.data || []).map((p: any) => [p.id, participantDisplayName(p)]));
     const preferencesMap = new Map<string, { preference: string | null; dating_preference: string | null; gender: string | null }>();
     if (preferencesResult.data) {
       for (const p of preferencesResult.data) {
@@ -260,7 +258,7 @@ serve(async (req) => {
       table: a.table,
       tablemates: a.tablemateEntries.map(tm => ({
         id: tm.id,
-        name: anonymizeName(tm.name),
+        name: safeNames.get(tm.id) || anonymizeName(tm.name),
         preference: preferencesMap.get(tm.id)?.preference || null,
         dating_preference: preferencesMap.get(tm.id)?.dating_preference || null,
         gender: preferencesMap.get(tm.id)?.gender || null,
@@ -293,8 +291,8 @@ serve(async (req) => {
     let crushesReceived: { id: string; token: string; requesterId: string; requesterName: string; createdAt: string }[] = [];
     if (pendingCrushRows.length > 0) {
       const requesterIds = Array.from(new Set(pendingCrushRows.map((c: any) => c.requester_id).filter(Boolean)));
-      const { data: requesters } = await supabase.from('participants').select('id, name').in('id', requesterIds);
-      const nameMap = new Map<string, string>((requesters || []).map((r: any) => [r.id, anonymizeName(r.name)]));
+      const { data: requesters } = await supabase.from('participants').select('id, name, first_name, last_name').in('id', requesterIds);
+      const nameMap = new Map<string, string>((requesters || []).map((r: any) => [r.id, participantDisplayName(r)]));
       crushesReceived = pendingCrushRows.map((c: any) => ({
         id: c.id,
         token: c.token,
@@ -338,7 +336,7 @@ serve(async (req) => {
 
 return new Response(
       JSON.stringify({ 
-        participantName: anonymizeName(participant.name),
+        participantName: participantDisplayName(participant),
         participantPreference: participant.preference,
         participantDatingPreference: participant.dating_preference,
         participantGender: participant.gender,

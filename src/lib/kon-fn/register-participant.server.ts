@@ -7,6 +7,7 @@ const Deno = {
   serve: (h: any) => { __handler = h; },
 };
 
+import { registrationName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 import { seatInPreliminaryRound } from "@/lib/kon-fn/_shared/preliminarySeat";
 import { ageRangeForBirthDate, matchingQuota, countQuotaParticipants, effectivePreferredAgeRange, singleAgeBand } from "@/konektum/lib/registration-quotas";
@@ -82,6 +83,16 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
+    let nameParts: { first_name: string; last_name: string } | Record<string, never> = {};
+    if (body.firstName !== undefined || body.lastName !== undefined) {
+      try {
+        const normalized = registrationName(typeof body.firstName === 'string' ? body.firstName : '', typeof body.lastName === 'string' ? body.lastName : '');
+        body.name = normalized.name;
+        nameParts = { first_name: normalized.first_name, last_name: normalized.last_name };
+      } catch {
+        return new Response(JSON.stringify({ error: 'Completa el nombre y los apellidos' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+    }
     const isProfessional = body.isProfessional === true;
     const registrationVariant = body.registrationVariant === 'secondary' ? 'secondary' : 'primary';
     const marketingConsent = body.marketingConsent === true;
@@ -199,6 +210,7 @@ serve(async (req) => {
           .insert({
             event_id: eventId,
             name: name.trim(),
+        ...nameParts,
             email: email.toLowerCase().trim(),
             phone: phone.trim(),
             entity_type: entityType,
@@ -251,6 +263,7 @@ serve(async (req) => {
           event_id: eventId,
           registration_variant: registrationVariant,
           name: name.trim(),
+        ...nameParts,
           email: email.toLowerCase().trim(),
           phone: phone.trim(),
           entity_type: entityType,
@@ -476,6 +489,7 @@ serve(async (req) => {
         .insert({
           event_id: eventId,
           name: name.trim(),
+        ...nameParts,
           email: email.toLowerCase().trim(),
           phone: phone.trim(),
           gender,
@@ -588,6 +602,7 @@ serve(async (req) => {
         event_id: eventId,
         registration_variant: registrationVariant,
         name: name.trim(),
+        ...nameParts,
         email: email.toLowerCase().trim(),
         phone: phone.trim(),
         gender,

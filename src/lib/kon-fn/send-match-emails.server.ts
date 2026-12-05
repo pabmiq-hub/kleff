@@ -8,6 +8,7 @@ const Deno = {
   serve: (h: any) => { __handler = h; },
 };
 
+import { participantDisplayName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 import { participantVariant, variantEventName, variantTemplates } from "@/lib/kon-fn/_shared/variantTemplates";
 
@@ -26,12 +27,7 @@ const escapeHtml = (unsafe: string): string => {
 };
 
 // Anonymize name for social events: "FirstName L." format
-const formatAnonymousName = (fullName: string): string => {
-  const parts = fullName.trim().split(' ');
-  const firstName = parts[0];
-  const lastNameInitial = parts.length > 1 ? parts[1].charAt(0).toUpperCase() + '.' : '';
-  return `${firstName} ${lastNameInitial}`.trim();
-};
+const formatAnonymousName = participantDisplayName;
 
 interface EmailTemplate {
   withMatches: {
@@ -532,7 +528,7 @@ const handler = async (req: Request): Promise<Response> => {
     } else {
       let query = supabase
         .from("participants")
-        .select("id, name, email, phone, registration_variant")
+        .select("id, name, email, phone, registration_variant, first_name, last_name")
         .eq("event_id", event_id)
         .eq("checked_in", true);
       if (participant_ids && participant_ids.length > 0) {
@@ -575,7 +571,7 @@ const handler = async (req: Request): Promise<Response> => {
       (allProf || []).forEach((p: any) => allParticipantsMap.set(p.id, p as ProfessionalParticipant));
     }
 
-    const { data: allParticipants } = await supabase.from("participants").select("id, name, email, phone").eq("event_id", event_id);
+    const { data: allParticipants } = await supabase.from("participants").select("id, name, email, phone, first_name, last_name").eq("event_id", event_id);
 
     // For professional events: build connections based on table assignments (who shared a table)
     const connectionsByParticipant = new Map<string, { company: string; sector: string; contactPerson: string; phone: string | null; entityType: string }[]>();
@@ -682,12 +678,12 @@ const handler = async (req: Request): Promise<Response> => {
             if (!matchesByParticipant.has(sel.selected_id)) matchesByParticipant.set(sel.selected_id, { friendship: [], dating: [] });
 
             if (hasFriendship) {
-              matchesByParticipant.get(sel.selector_id)!.friendship.push({ name: formatAnonymousName(matchedWith.name), phone: matchedWith.phone, email: matchedWith.email, isSuperMatch });
-              matchesByParticipant.get(sel.selected_id)!.friendship.push({ name: formatAnonymousName(selector.name), phone: selector.phone, email: selector.email, isSuperMatch });
+              matchesByParticipant.get(sel.selector_id)!.friendship.push({ name: formatAnonymousName(matchedWith), phone: matchedWith.phone, email: matchedWith.email, isSuperMatch });
+              matchesByParticipant.get(sel.selected_id)!.friendship.push({ name: formatAnonymousName(selector), phone: selector.phone, email: selector.email, isSuperMatch });
             }
             if (hasDating) {
-              matchesByParticipant.get(sel.selector_id)!.dating.push({ name: formatAnonymousName(matchedWith.name), phone: matchedWith.phone, email: matchedWith.email, isSuperMatch });
-              matchesByParticipant.get(sel.selected_id)!.dating.push({ name: formatAnonymousName(selector.name), phone: selector.phone, email: selector.email, isSuperMatch });
+              matchesByParticipant.get(sel.selector_id)!.dating.push({ name: formatAnonymousName(matchedWith), phone: matchedWith.phone, email: matchedWith.email, isSuperMatch });
+              matchesByParticipant.get(sel.selected_id)!.dating.push({ name: formatAnonymousName(selector), phone: selector.phone, email: selector.email, isSuperMatch });
             }
           }
           processed.add(key);

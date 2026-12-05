@@ -22,6 +22,7 @@ import { translations, Language } from "@/konektum/i18n/translations";
 import { AGE_RANGES } from "@/konektum/lib/excelParser";
 import B2BRegistrationForm, { B2BFormData } from "@/konektum/components/registration/B2BRegistrationForm";
 import EventHighlights, { PaymentNotice } from "@/konektum/components/registration/EventHighlights";
+import ParticipantNameFields from "@/konektum/components/registration/ParticipantNameFields";
 import DynamicRegistrationForm from "@/konektum/components/registration/DynamicRegistrationForm";
 import type { FormField } from "@/konektum/components/event/RegistrationFormEditor";
 import { RichTextRenderer } from "@/konektum/ui/rich-text-renderer";
@@ -107,7 +108,9 @@ const ParticipantJoin = ({
   const eb = useEventBranding(eventId);
   const { toast } = useToast();
   
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const name = `${firstName.trim()} ${lastName.trim()}`.trim();
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -454,7 +457,8 @@ const ParticipantJoin = ({
   const missingFieldLabel = (id: string): string => {
     const strip = (s: string) => s.replace(/\s*\*\s*$/, "").replace(/\s*\(.*?$/, "");
     switch (id) {
-      case "name": return strip(t.join.nameLabel);
+      case "name": return eventLang === "en" ? "First name" : "Nombre";
+      case "lastName": return eventLang === "en" ? "Surname(s)" : "Apellidos";
       case "email": return strip(t.join.emailLabel);
       case "phone": return strip(t.join.phoneLabel);
       case "birthDate": return strip(t.join.birthDateLabel);
@@ -574,7 +578,8 @@ const ParticipantJoin = ({
 
     // Collect every missing/invalid field so they can all be highlighted at once
     const missingFields: string[] = [];
-    if (!name.trim()) missingFields.push("name");
+    if (!firstName.trim()) missingFields.push("name");
+    if (!lastName.trim()) missingFields.push("lastName");
     if (!email.trim()) missingFields.push("email");
     if (!phone.trim()) missingFields.push("phone");
     if (!birthDate) missingFields.push("birthDate");
@@ -689,6 +694,8 @@ const ParticipantJoin = ({
                 eventId,
                 registrationVariant: variant,
                 name: name.trim(),
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
                 email: email.trim(),
                 phone: phone.trim(),
                 gender,
@@ -743,6 +750,8 @@ const ParticipantJoin = ({
         eventId,
         registrationVariant: variant,
         name: name.trim(),
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         email: email.trim(),
         phone: phone.trim(),
         gender,
@@ -856,6 +865,8 @@ const ParticipantJoin = ({
         eventId,
         registrationVariant: variant,
         name: data.name,
+        firstName: data.firstName,
+        lastName: data.lastName,
         email: data.email,
         phone: data.phone,
         entityType: data.entityType,
@@ -1065,6 +1076,8 @@ const ParticipantJoin = ({
       const body: Record<string, any> = {
         eventId,
         name: formValues.name || "",
+        firstName: formValues.first_name,
+        lastName: formValues.last_name,
         email: emailVal,
         phone: formValues.phone || "",
         isProfessional: eventModule === "professional",
@@ -1374,11 +1387,7 @@ const ParticipantJoin = ({
                   {/* Common contact fields (visible in step 2 OR waitlist OR when wizard is off) */}
                   {(showStep2 || showWaitlistMode) && (
                     <>
-                      <div className="space-y-2" data-field-error={hasErr("name") ? "true" : undefined}>
-                        <Label htmlFor="name" className={hasErr("name") ? "text-destructive" : undefined}>{t.join.nameLabel}</Label>
-                        <Input id="name" value={name} onChange={(e) => { setName(e.target.value); clearErr("name"); }} placeholder={t.join.namePlaceholder} aria-invalid={hasErr("name")} className={hasErr("name") ? errorInputClass : undefined} />
-                        <FieldError show={hasErr("name")} message={fieldErrorMessage(eventLang)} />
-                      </div>
+                      <ParticipantNameFields lang={eventLang} firstName={firstName} lastName={lastName} onFirstNameChange={value => { setFirstName(value); clearErr("name"); }} onLastNameChange={value => { setLastName(value); clearErr("lastName"); }} firstError={hasErr("name")} lastError={hasErr("lastName")} />
 
                       <div className="space-y-2" data-field-error={hasErr("email") ? "true" : undefined}>
                         <Label htmlFor="email" className={hasErr("email") ? "text-destructive" : undefined}>{t.join.emailLabel}</Label>

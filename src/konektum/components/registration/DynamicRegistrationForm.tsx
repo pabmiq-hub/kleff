@@ -1,4 +1,5 @@
 // @ts-nocheck
+import ParticipantNameFields from "./ParticipantNameFields";
 import { useState } from "react";
 import { Button } from "@/konektum/ui/button";
 import { Input } from "@/konektum/ui/input";
@@ -58,7 +59,7 @@ const DynamicRegistrationForm = ({
 
   const setValue = (fieldId: string, value: any) => {
     setValues((prev) => ({ ...prev, [fieldId]: value }));
-    setErrors((prev) => prev.filter((id) => id !== fieldId));
+    setErrors((prev) => prev.filter((id) => id !== fieldId && !((fieldId === "first_name" || fieldId === "last_name") && id === "name")));
   };
 
   const toggleMultiSelect = (fieldId: string, option: string) => {
@@ -75,6 +76,7 @@ const DynamicRegistrationForm = ({
     activeFields
       .filter((f) => f.required)
       .filter((f) => {
+        if (f.system && f.id === "name") return !values.first_name?.trim() || !values.last_name?.trim();
         const val = values[f.id];
         if (f.type === "multiselect") return !(Array.isArray(val) && val.length > 0);
         if (f.type === "checkbox") return val !== true;
@@ -91,7 +93,7 @@ const DynamicRegistrationForm = ({
       scrollToFirstError();
       return;
     }
-    onSubmit(registrationAgeValues({ ...values, marketingConsent }, ageRanges));
+    onSubmit(registrationAgeValues({ ...values, name: [values.first_name, values.last_name].filter(Boolean).join(" ").trim() || values.name, marketingConsent }, ageRanges));
   };
 
   return (
@@ -128,6 +130,7 @@ const DynamicRegistrationForm = ({
           )}
           {activeFields.map((field) => {
             const hasError = errors.includes(field.id);
+            if (field.system && field.id === "name") return <ParticipantNameFields key={field.id} lang={eventLang} firstName={values.first_name || ""} lastName={values.last_name || ""} onFirstNameChange={value => setValue("first_name", value)} onLastNameChange={value => setValue("last_name", value)} firstError={hasError && !values.first_name?.trim()} lastError={hasError && !values.last_name?.trim()} required={field.required} idPrefix="dynamic" />;
             const label = registrationFieldLabel(field, field.label, eventLang);
             const placeholder = registrationPlaceholder(field, field.placeholder, eventLang);
             return (

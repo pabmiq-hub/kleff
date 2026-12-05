@@ -7,6 +7,7 @@ const Deno = {
   serve: (h: any) => { __handler = h; },
 };
 
+import { participantDisplayName } from "@/konektum/lib/participantNames";
 import { createClient } from "@/lib/kon-fn/client.server";
 import { resolveParticipantRounds } from "@/lib/kon-fn/_shared/participantRounds";
 
@@ -49,9 +50,7 @@ async function avatarToken(eventId: string, round: number, participantId: string
 }
 
 function anonymizeName(fullName: string): string {
-  const parts = String(fullName || "").trim().split(/\s+/);
-  if (parts.length <= 1) return fullName;
-  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
+  return participantDisplayName(fullName);
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -296,10 +295,10 @@ serve(async (req) => {
     }
 
     const { data: mateRows } = seat.tablemateIds.length
-      ? await supabase.from("participants").select("id, name").in("id", seat.tablemateIds)
+      ? await supabase.from("participants").select("id, name, first_name, last_name").in("id", seat.tablemateIds)
       : { data: [] as any[] };
     const mates = new Map<string, string>();
-    for (const m of (mateRows || []) as any[]) mates.set(m.id, m.name);
+    for (const m of (mateRows || []) as any[]) mates.set(m.id, participantDisplayName(m));
 
     const [{ data: votes }, { data: rewards }] = await Promise.all([
       supabase
