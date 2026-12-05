@@ -10,6 +10,7 @@ const Deno = {
 import { Resend } from "@/lib/kon-fn/resend.server";
 import { createClient } from "@/lib/kon-fn/client.server";
 import { participantVariant, variantEventName, variantTemplates } from "./_shared/variantTemplates";
+import { guideEmailBlock } from "./_shared/guideBlock";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -105,7 +106,7 @@ serve(async (req) => {
     // Get event details including email_template
     const { data: event, error: eventError } = await supabase
       .from("events")
-      .select("id, name, secondary_event_name, date, language, event_time, event_location, organizer_id, email_template, is_test_event, test_config")
+      .select("id, name, secondary_event_name, date, language, event_time, event_location, organizer_id, email_template, is_test_event, test_config, slug, module, games_catalog_enabled, games_catalog")
       .eq("id", eventId)
       .single();
 
@@ -346,6 +347,8 @@ serve(async (req) => {
             ${codeBlockHtml}
             
             ${calendarButtonsHtml}
+
+            ${(event as any).module === 'professional' ? '' : guideEmailBlock(event as any, primaryColor)}
             
             <div style="color: #555; font-size: 15px; line-height: 1.6; margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 8px;">
               ${nl2br(closing)}

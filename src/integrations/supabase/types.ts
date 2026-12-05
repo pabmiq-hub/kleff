@@ -1745,6 +1745,9 @@ export type Database = {
           event_location: string | null
           event_time: string | null
           game_mode: Json | null
+          games_catalog: NonNullable<Json>
+          games_catalog_enabled: boolean
+          games_catalog_note: string | null
           gender_parity: boolean | null
           group_rounds: Json | null
           id: string
@@ -1829,6 +1832,9 @@ export type Database = {
           event_location?: string | null
           event_time?: string | null
           game_mode?: Json | null
+          games_catalog?: NonNullable<Json>
+          games_catalog_enabled?: boolean
+          games_catalog_note?: string | null
           gender_parity?: boolean | null
           group_rounds?: Json | null
           id?: string
@@ -1912,6 +1918,9 @@ export type Database = {
           event_location?: string | null
           event_time?: string | null
           game_mode?: Json | null
+          games_catalog?: NonNullable<Json>
+          games_catalog_enabled?: boolean
+          games_catalog_note?: string | null
           gender_parity?: boolean | null
           group_rounds?: Json | null
           id?: string

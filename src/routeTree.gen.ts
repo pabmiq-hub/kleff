@@ -22,6 +22,8 @@ import { Route as ComoFuncionaRouteImport } from './routes/como-funciona'
 import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as CrushResponseRouteImport } from './routes/crush-response'
+import { Route as GuiaSlowFriendingRouteImport } from './routes/guia-slow-friending'
+import { Route as JuegosSlowFriendingRouteImport } from './routes/juegos-slow-friending'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LudotecaRouteImport } from './routes/ludoteca'
 import { Route as MediosRouteImport } from './routes/medios'
@@ -75,6 +77,8 @@ import { Route as CaCatanRouteImport } from './routes/ca.catan'
 import { Route as CaComFuncionaRouteImport } from './routes/ca.com-funciona'
 import { Route as CaContacteRouteImport } from './routes/ca.contacte'
 import { Route as CaCookiesRouteImport } from './routes/ca.cookies'
+import { Route as CaGuiaSlowFriendingRouteImport } from './routes/ca.guia-slow-friending'
+import { Route as CaJocsSlowFriendingRouteImport } from './routes/ca.jocs-slow-friending'
 import { Route as CaLudotecaRouteImport } from './routes/ca.ludoteca'
 import { Route as CaMitjansRouteImport } from './routes/ca.mitjans'
 import { Route as CaPrivacitatRouteImport } from './routes/ca.privacitat'
@@ -99,6 +103,8 @@ import { Route as EnLudotecaRouteImport } from './routes/en.ludoteca'
 import { Route as EnMediaRouteImport } from './routes/en.media'
 import { Route as EnPrivacyRouteImport } from './routes/en.privacy'
 import { Route as EnSlowFriendingRouteImport } from './routes/en.slow-friending'
+import { Route as EnSlowFriendingGamesRouteImport } from './routes/en.slow-friending-games'
+import { Route as EnSlowFriendingGuideRouteImport } from './routes/en.slow-friending-guide'
 import { Route as EnTermsRouteImport } from './routes/en.terms'
 import { Route as EnTournamentsRouteImport } from './routes/en.tournaments'
 import { Route as HitsterHostTokenRouteImport } from './routes/hitster-host.$token'
@@ -239,6 +245,16 @@ const CookiesRoute = CookiesRouteImport.update({
 const CrushResponseRoute = CrushResponseRouteImport.update({
   id: '/crush-response',
   path: '/crush-response',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuiaSlowFriendingRoute = GuiaSlowFriendingRouteImport.update({
+  id: '/guia-slow-friending',
+  path: '/guia-slow-friending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JuegosSlowFriendingRoute = JuegosSlowFriendingRouteImport.update({
+  id: '/juegos-slow-friending',
+  path: '/juegos-slow-friending',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -507,6 +523,16 @@ const CaCookiesRoute = CaCookiesRouteImport.update({
   path: '/ca/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CaGuiaSlowFriendingRoute = CaGuiaSlowFriendingRouteImport.update({
+  id: '/ca/guia-slow-friending',
+  path: '/ca/guia-slow-friending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CaJocsSlowFriendingRoute = CaJocsSlowFriendingRouteImport.update({
+  id: '/ca/jocs-slow-friending',
+  path: '/ca/jocs-slow-friending',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CaLudotecaRoute = CaLudotecaRouteImport.update({
   id: '/ca/ludoteca',
   path: '/ca/ludoteca',
@@ -625,6 +651,16 @@ const EnPrivacyRoute = EnPrivacyRouteImport.update({
 const EnSlowFriendingRoute = EnSlowFriendingRouteImport.update({
   id: '/en/slow-friending',
   path: '/en/slow-friending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnSlowFriendingGamesRoute = EnSlowFriendingGamesRouteImport.update({
+  id: '/en/slow-friending-games',
+  path: '/en/slow-friending-games',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnSlowFriendingGuideRoute = EnSlowFriendingGuideRouteImport.update({
+  id: '/en/slow-friending-guide',
+  path: '/en/slow-friending-guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EnTermsRoute = EnTermsRouteImport.update({
@@ -1040,6 +1076,8 @@ export interface FileRoutesByFullPath {
   '/contacto': typeof ContactoRoute
   '/cookies': typeof CookiesRoute
   '/crush-response': typeof CrushResponseRoute
+  '/guia-slow-friending': typeof GuiaSlowFriendingRoute
+  '/juegos-slow-friending': typeof JuegosSlowFriendingRoute
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
   '/medios': typeof MediosRoute
@@ -1090,6 +1128,8 @@ export interface FileRoutesByFullPath {
   '/ca/com-funciona': typeof CaComFuncionaRoute
   '/ca/contacte': typeof CaContacteRoute
   '/ca/cookies': typeof CaCookiesRoute
+  '/ca/guia-slow-friending': typeof CaGuiaSlowFriendingRoute
+  '/ca/jocs-slow-friending': typeof CaJocsSlowFriendingRoute
   '/ca/ludoteca': typeof CaLudotecaRoute
   '/ca/mitjans': typeof CaMitjansRoute
   '/ca/privacitat': typeof CaPrivacitatRoute
@@ -1113,6 +1153,8 @@ export interface FileRoutesByFullPath {
   '/en/media': typeof EnMediaRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/slow-friending': typeof EnSlowFriendingRoute
+  '/en/slow-friending-games': typeof EnSlowFriendingGamesRoute
+  '/en/slow-friending-guide': typeof EnSlowFriendingGuideRoute
   '/en/terms': typeof EnTermsRoute
   '/en/tournaments': typeof EnTournamentsRoute
   '/hitster-host/$token': typeof HitsterHostTokenRoute
@@ -1206,6 +1248,8 @@ export interface FileRoutesByTo {
   '/contacto': typeof ContactoRoute
   '/cookies': typeof CookiesRoute
   '/crush-response': typeof CrushResponseRoute
+  '/guia-slow-friending': typeof GuiaSlowFriendingRoute
+  '/juegos-slow-friending': typeof JuegosSlowFriendingRoute
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
   '/medios': typeof MediosRoute
@@ -1249,6 +1293,8 @@ export interface FileRoutesByTo {
   '/ca/com-funciona': typeof CaComFuncionaRoute
   '/ca/contacte': typeof CaContacteRoute
   '/ca/cookies': typeof CaCookiesRoute
+  '/ca/guia-slow-friending': typeof CaGuiaSlowFriendingRoute
+  '/ca/jocs-slow-friending': typeof CaJocsSlowFriendingRoute
   '/ca/ludoteca': typeof CaLudotecaRoute
   '/ca/mitjans': typeof CaMitjansRoute
   '/ca/privacitat': typeof CaPrivacitatRoute
@@ -1272,6 +1318,8 @@ export interface FileRoutesByTo {
   '/en/media': typeof EnMediaRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/slow-friending': typeof EnSlowFriendingRoute
+  '/en/slow-friending-games': typeof EnSlowFriendingGamesRoute
+  '/en/slow-friending-guide': typeof EnSlowFriendingGuideRoute
   '/en/terms': typeof EnTermsRoute
   '/en/tournaments': typeof EnTournamentsRoute
   '/hitster-host/$token': typeof HitsterHostTokenRoute
@@ -1368,6 +1416,8 @@ export interface FileRoutesById {
   '/contacto': typeof ContactoRoute
   '/cookies': typeof CookiesRoute
   '/crush-response': typeof CrushResponseRoute
+  '/guia-slow-friending': typeof GuiaSlowFriendingRoute
+  '/juegos-slow-friending': typeof JuegosSlowFriendingRoute
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
   '/medios': typeof MediosRoute
@@ -1418,6 +1468,8 @@ export interface FileRoutesById {
   '/ca/com-funciona': typeof CaComFuncionaRoute
   '/ca/contacte': typeof CaContacteRoute
   '/ca/cookies': typeof CaCookiesRoute
+  '/ca/guia-slow-friending': typeof CaGuiaSlowFriendingRoute
+  '/ca/jocs-slow-friending': typeof CaJocsSlowFriendingRoute
   '/ca/ludoteca': typeof CaLudotecaRoute
   '/ca/mitjans': typeof CaMitjansRoute
   '/ca/privacitat': typeof CaPrivacitatRoute
@@ -1441,6 +1493,8 @@ export interface FileRoutesById {
   '/en/media': typeof EnMediaRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/slow-friending': typeof EnSlowFriendingRoute
+  '/en/slow-friending-games': typeof EnSlowFriendingGamesRoute
+  '/en/slow-friending-guide': typeof EnSlowFriendingGuideRoute
   '/en/terms': typeof EnTermsRoute
   '/en/tournaments': typeof EnTournamentsRoute
   '/hitster-host/$token': typeof HitsterHostTokenRoute
@@ -1538,6 +1592,8 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/cookies'
     | '/crush-response'
+    | '/guia-slow-friending'
+    | '/juegos-slow-friending'
     | '/login'
     | '/ludoteca'
     | '/medios'
@@ -1588,6 +1644,8 @@ export interface FileRouteTypes {
     | '/ca/com-funciona'
     | '/ca/contacte'
     | '/ca/cookies'
+    | '/ca/guia-slow-friending'
+    | '/ca/jocs-slow-friending'
     | '/ca/ludoteca'
     | '/ca/mitjans'
     | '/ca/privacitat'
@@ -1611,6 +1669,8 @@ export interface FileRouteTypes {
     | '/en/media'
     | '/en/privacy'
     | '/en/slow-friending'
+    | '/en/slow-friending-games'
+    | '/en/slow-friending-guide'
     | '/en/terms'
     | '/en/tournaments'
     | '/hitster-host/$token'
@@ -1704,6 +1764,8 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/cookies'
     | '/crush-response'
+    | '/guia-slow-friending'
+    | '/juegos-slow-friending'
     | '/login'
     | '/ludoteca'
     | '/medios'
@@ -1747,6 +1809,8 @@ export interface FileRouteTypes {
     | '/ca/com-funciona'
     | '/ca/contacte'
     | '/ca/cookies'
+    | '/ca/guia-slow-friending'
+    | '/ca/jocs-slow-friending'
     | '/ca/ludoteca'
     | '/ca/mitjans'
     | '/ca/privacitat'
@@ -1770,6 +1834,8 @@ export interface FileRouteTypes {
     | '/en/media'
     | '/en/privacy'
     | '/en/slow-friending'
+    | '/en/slow-friending-games'
+    | '/en/slow-friending-guide'
     | '/en/terms'
     | '/en/tournaments'
     | '/hitster-host/$token'
@@ -1865,6 +1931,8 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/cookies'
     | '/crush-response'
+    | '/guia-slow-friending'
+    | '/juegos-slow-friending'
     | '/login'
     | '/ludoteca'
     | '/medios'
@@ -1915,6 +1983,8 @@ export interface FileRouteTypes {
     | '/ca/com-funciona'
     | '/ca/contacte'
     | '/ca/cookies'
+    | '/ca/guia-slow-friending'
+    | '/ca/jocs-slow-friending'
     | '/ca/ludoteca'
     | '/ca/mitjans'
     | '/ca/privacitat'
@@ -1938,6 +2008,8 @@ export interface FileRouteTypes {
     | '/en/media'
     | '/en/privacy'
     | '/en/slow-friending'
+    | '/en/slow-friending-games'
+    | '/en/slow-friending-guide'
     | '/en/terms'
     | '/en/tournaments'
     | '/hitster-host/$token'
@@ -2034,6 +2106,8 @@ export interface RootRouteChildren {
   ContactoRoute: typeof ContactoRoute
   CookiesRoute: typeof CookiesRoute
   CrushResponseRoute: typeof CrushResponseRoute
+  GuiaSlowFriendingRoute: typeof GuiaSlowFriendingRoute
+  JuegosSlowFriendingRoute: typeof JuegosSlowFriendingRoute
   LoginRoute: typeof LoginRoute
   LudotecaRoute: typeof LudotecaRoute
   MediosRoute: typeof MediosRoute
@@ -2061,6 +2135,8 @@ export interface RootRouteChildren {
   CaComFuncionaRoute: typeof CaComFuncionaRoute
   CaContacteRoute: typeof CaContacteRoute
   CaCookiesRoute: typeof CaCookiesRoute
+  CaGuiaSlowFriendingRoute: typeof CaGuiaSlowFriendingRoute
+  CaJocsSlowFriendingRoute: typeof CaJocsSlowFriendingRoute
   CaLudotecaRoute: typeof CaLudotecaRoute
   CaMitjansRoute: typeof CaMitjansRoute
   CaPrivacitatRoute: typeof CaPrivacitatRoute
@@ -2084,6 +2160,8 @@ export interface RootRouteChildren {
   EnMediaRoute: typeof EnMediaRoute
   EnPrivacyRoute: typeof EnPrivacyRoute
   EnSlowFriendingRoute: typeof EnSlowFriendingRoute
+  EnSlowFriendingGamesRoute: typeof EnSlowFriendingGamesRoute
+  EnSlowFriendingGuideRoute: typeof EnSlowFriendingGuideRoute
   EnTermsRoute: typeof EnTermsRoute
   EnTournamentsRoute: typeof EnTournamentsRoute
   HitsterHostTokenRoute: typeof HitsterHostTokenRoute
@@ -2216,6 +2294,20 @@ declare module '@tanstack/react-router' {
       path: '/crush-response'
       fullPath: '/crush-response'
       preLoaderRoute: typeof CrushResponseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guia-slow-friending': {
+      id: '/guia-slow-friending'
+      path: '/guia-slow-friending'
+      fullPath: '/guia-slow-friending'
+      preLoaderRoute: typeof GuiaSlowFriendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/juegos-slow-friending': {
+      id: '/juegos-slow-friending'
+      path: '/juegos-slow-friending'
+      fullPath: '/juegos-slow-friending'
+      preLoaderRoute: typeof JuegosSlowFriendingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -2589,6 +2681,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CaCookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ca/guia-slow-friending': {
+      id: '/ca/guia-slow-friending'
+      path: '/ca/guia-slow-friending'
+      fullPath: '/ca/guia-slow-friending'
+      preLoaderRoute: typeof CaGuiaSlowFriendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ca/jocs-slow-friending': {
+      id: '/ca/jocs-slow-friending'
+      path: '/ca/jocs-slow-friending'
+      fullPath: '/ca/jocs-slow-friending'
+      preLoaderRoute: typeof CaJocsSlowFriendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ca/ludoteca': {
       id: '/ca/ludoteca'
       path: '/ca/ludoteca'
@@ -2755,6 +2861,20 @@ declare module '@tanstack/react-router' {
       path: '/en/slow-friending'
       fullPath: '/en/slow-friending'
       preLoaderRoute: typeof EnSlowFriendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/slow-friending-games': {
+      id: '/en/slow-friending-games'
+      path: '/en/slow-friending-games'
+      fullPath: '/en/slow-friending-games'
+      preLoaderRoute: typeof EnSlowFriendingGamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/slow-friending-guide': {
+      id: '/en/slow-friending-guide'
+      path: '/en/slow-friending-guide'
+      fullPath: '/en/slow-friending-guide'
+      preLoaderRoute: typeof EnSlowFriendingGuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/en/terms': {
@@ -3519,6 +3639,8 @@ const rootRouteChildren: RootRouteChildren = {
   ContactoRoute: ContactoRoute,
   CookiesRoute: CookiesRoute,
   CrushResponseRoute: CrushResponseRoute,
+  GuiaSlowFriendingRoute: GuiaSlowFriendingRoute,
+  JuegosSlowFriendingRoute: JuegosSlowFriendingRoute,
   LoginRoute: LoginRoute,
   LudotecaRoute: LudotecaRoute,
   MediosRoute: MediosRoute,
@@ -3546,6 +3668,8 @@ const rootRouteChildren: RootRouteChildren = {
   CaComFuncionaRoute: CaComFuncionaRoute,
   CaContacteRoute: CaContacteRoute,
   CaCookiesRoute: CaCookiesRoute,
+  CaGuiaSlowFriendingRoute: CaGuiaSlowFriendingRoute,
+  CaJocsSlowFriendingRoute: CaJocsSlowFriendingRoute,
   CaLudotecaRoute: CaLudotecaRoute,
   CaMitjansRoute: CaMitjansRoute,
   CaPrivacitatRoute: CaPrivacitatRoute,
@@ -3569,6 +3693,8 @@ const rootRouteChildren: RootRouteChildren = {
   EnMediaRoute: EnMediaRoute,
   EnPrivacyRoute: EnPrivacyRoute,
   EnSlowFriendingRoute: EnSlowFriendingRoute,
+  EnSlowFriendingGamesRoute: EnSlowFriendingGamesRoute,
+  EnSlowFriendingGuideRoute: EnSlowFriendingGuideRoute,
   EnTermsRoute: EnTermsRoute,
   EnTournamentsRoute: EnTournamentsRoute,
   HitsterHostTokenRoute: HitsterHostTokenRoute,

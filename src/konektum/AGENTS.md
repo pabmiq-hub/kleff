@@ -1,0 +1,1 @@
+- Slow Friending guide and per-event games catalogue share src/konektum/lib/eventGames.ts (public paths by language, catalogVisible, upcoming/open rules); pages, emails (_shared/guideBlock.ts), the participant panel and the admin editor all use it, and public data comes only from getSlowFriendingHub, which returns event listing details and game cards, never participants.

@@ -29,7 +29,11 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/blood-on-the-clocktower", changefreq: "monthly", priority: "0.6" },
           { path: "/roles-ocultos", changefreq: "monthly", priority: "0.6" },
           { path: "/blog", changefreq: "weekly", priority: "0.9" },
+          { path: "/guia-slow-friending", changefreq: "monthly", priority: "0.6" },
+          { path: "/juegos-slow-friending", changefreq: "weekly", priority: "0.6" },
           // English
+          { path: "/en/slow-friending-guide", changefreq: "monthly", priority: "0.5" },
+          { path: "/en/slow-friending-games", changefreq: "weekly", priority: "0.5" },
           { path: "/en", changefreq: "weekly", priority: "0.9" },
           { path: "/en/activities", changefreq: "weekly", priority: "0.8" },
           { path: "/en/how-it-works", changefreq: "monthly", priority: "0.7" },
@@ -40,6 +44,8 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/en/tournaments", changefreq: "weekly", priority: "0.6" },
           { path: "/en/blog", changefreq: "weekly", priority: "0.8" },
           // Catalan
+          { path: "/ca/guia-slow-friending", changefreq: "monthly", priority: "0.5" },
+          { path: "/ca/jocs-slow-friending", changefreq: "weekly", priority: "0.5" },
           { path: "/ca", changefreq: "weekly", priority: "0.9" },
           { path: "/ca/activitats", changefreq: "weekly", priority: "0.8" },
           { path: "/ca/com-funciona", changefreq: "monthly", priority: "0.7" },

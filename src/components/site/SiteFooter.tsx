@@ -3,10 +3,12 @@ import { Instagram, Mail, MapPin, MessageCircle } from "lucide-react";
 import logoAsset from "@/assets/kleff-logo-white.png.asset.json";
 const logo = logoAsset.url;
 import { useI18n } from "@/i18n/I18nProvider";
+import { guideLang } from "@/konektum/lib/eventGames";
+import { guideCopy } from "@/components/pages/slowFriendingGuideCopy";
 import { openCookieSettings } from "@/components/site/CookieConsent";
 
 export function SiteFooter() {
-  const { t, href } = useI18n();
+  const { t, href, locale } = useI18n();
   const year = new Date().getFullYear();
 
   return (
@@ -58,6 +60,11 @@ export function SiteFooter() {
             <li>
               <Link to={href("/blog")} className="hover:text-coral transition-colors font-medium">
                 {t.nav.blog}
+              </Link>
+            </li>
+            <li>
+              <Link to={href("/slowfriending-guide")} className="hover:text-coral transition-colors font-medium">
+                {guideCopy[guideLang(locale)].meta.footerLink}
               </Link>
             </li>
             <li>

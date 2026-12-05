@@ -46,6 +46,16 @@ export const PAGE_SLUGS: Record<string, Record<Locale, string>> = {
   privacy: { es: "privacidad", ca: "privacitat", en: "privacy" },
   cookies: { es: "cookies", ca: "cookies", en: "cookies" },
   terms: { es: "terminos", ca: "termes", en: "terms" },
+  "slowfriending-guide": {
+    es: "guia-slow-friending",
+    ca: "guia-slow-friending",
+    en: "slow-friending-guide",
+  },
+  "slowfriending-games": {
+    es: "juegos-slow-friending",
+    ca: "jocs-slow-friending",
+    en: "slow-friending-games",
+  },
   slowfriending: {
     es: "slow-friending-ludico",
     ca: "slow-friending-ludic",

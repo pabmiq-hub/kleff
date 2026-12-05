@@ -25,6 +25,7 @@ import { useFeatures } from "@/konektum/hooks/useFeatures";
 import { useAuth } from "@/konektum/hooks/useAuth";
 import { useOrganizer } from "@/konektum/hooks/useOrganizer";
 import EventSeriesManager from "./EventSeriesManager";
+import EventGamesCatalogEditor from "./EventGamesCatalogEditor";
 import CustomTableLayoutDialog from "./CustomTableLayoutDialog";
 import { CustomTableLayout, isCustomTablesEnabled } from "@/konektum/lib/customTableLayout";
 import { Settings2, Languages, Sparkles } from "lucide-react";
@@ -1372,6 +1373,8 @@ const EventSettingsEditor = ({
                 <Switch checked={formLangChoice} onCheckedChange={setFormLangChoice} />
               </div>
             </div>
+
+          {!isProfessional && <EventGamesCatalogEditor eventId={eventId} />}
 
           {!isProfessional && (
             <div className="p-4 border rounded-lg space-y-3">

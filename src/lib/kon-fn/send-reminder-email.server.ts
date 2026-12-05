@@ -9,6 +9,7 @@ const Deno = {
 };
 
 import { createClient } from "@/lib/kon-fn/client.server";
+import { guideEmailBlock } from "./_shared/guideBlock";
 import { participantVariant, variantEventName, variantTemplates } from "./_shared/variantTemplates";
 
 const corsHeaders = {
@@ -301,7 +302,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Get event with email_template
     const { data: event } = await supabase
       .from("events")
-      .select("name, secondary_event_name, organizer_id, language, email_template, date, event_time, event_location, status, is_test_event, test_config")
+      .select("name, secondary_event_name, organizer_id, language, email_template, date, event_time, event_location, status, is_test_event, test_config, id, slug, module, games_catalog_enabled, games_catalog")
       .eq("id", event_id)
       .single();
 
@@ -569,6 +570,7 @@ const handler = async (req: Request): Promise<Response> => {
             ${ctaHtml}
             ${calendarHtml}
             ${countdownHtml}
+            ${showEventBlocks && (event as any).module !== 'professional' ? guideEmailBlock(event as any, primaryColor) : ''}
             ${unsubscribeHtml}
             
             <p style="color: #888; font-size: 14px; text-align: center;">

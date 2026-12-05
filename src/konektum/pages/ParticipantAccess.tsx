@@ -5,6 +5,9 @@ import { useParams, useSearchParams, Link } from "@/konektum/router";
 import { Button } from "@/konektum/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/konektum/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/konektum/ui/tabs";
+import { BookOpen, Dices, ExternalLink } from "lucide-react";
+import { guidePath, gamesPath } from "@/konektum/lib/eventGames";
+import { getSlowFriendingHub } from "@/lib/kon-guide.functions";
 import { ArrowLeft, Sparkles, AlertCircle, Loader2, Users, Smile, CheckCircle, Clock, Heart, KeyRound, Table2, Lock, MinusCircle, HelpCircle, Repeat2, Pencil, Send, Gamepad2 } from "lucide-react";
 import ParticipantRoundTimer from "@/konektum/components/event/ParticipantRoundTimer";
 import EventCountdown from "@/konektum/components/event/EventCountdown";
@@ -170,6 +173,15 @@ const ParticipantAccess = () => {
 
   const [eventDate, setEventDate] = useState<string>("");
   const [eventName, setEventName] = useState<string>("");
+  const [hasGamesCatalog, setHasGamesCatalog] = useState(false);
+  useEffect(() => {
+    if (!eventId) return;
+    let alive = true;
+    getSlowFriendingHub({ data: { event: eventId } })
+      .then((hub) => { if (alive) setHasGamesCatalog(!!hub.catalog); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [eventId]);
   const [eventTime, setEventTime] = useState<string | null>(null);
   const [eventLocation, setEventLocation] = useState<string | null>(null);
   const [participantsCount, setParticipantsCount] = useState<number | null>(null);
@@ -1800,6 +1812,31 @@ const ParticipantAccess = () => {
                       ? 'Aquí tienes cómo funciona el evento. Toca cada sección para acceder.'
                       : 'Here is how the event works. Tap any section to open it.'}
                   </p>
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <a
+                    href={guidePath(eventLang)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-11 items-center gap-2 rounded-lg border p-3 text-sm font-semibold bg-background hover:bg-muted/60 transition-colors"
+                  >
+                    <BookOpen className="w-4 h-4 text-primary shrink-0" />
+                    <span className="flex-1">{eventLang === 'es' ? 'Guía: cómo funciona el evento' : 'Guide: how the event works'}</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  </a>
+                  {hasGamesCatalog && (
+                    <a
+                      href={gamesPath(eventLang, eventId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-11 items-center gap-2 rounded-lg border p-3 text-sm font-semibold bg-background hover:bg-muted/60 transition-colors"
+                    >
+                      <Dices className="w-4 h-4 text-primary shrink-0" />
+                      <span className="flex-1">{eventLang === 'es' ? 'Juegos de este evento' : 'Games at this event'}</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                    </a>
+                  )}
                 </div>
 
                 <button
