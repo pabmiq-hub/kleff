@@ -1,0 +1,409 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+import { normalizeRetoSlug, retoSlugSchema } from "./retos";
+import { emailKey, pickIndex } from "./solidario";
+
+async function admin(context: { supabase: any; userId: string }) {
+  const { data: role, error } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "super_admin").maybeSingle();
+  if (error || !role) throw new Error("Esta zona es solo para administradores.");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as any;
+}
+async function pub() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as any;
+}
+function check<T = any>(r: { data: T; error: any }): T {
+  if (r.error) throw new Error(r.error.code === "23505" ? "Ese enlace ya está en uso." : r.error.message);
+  return r.data;
+}
+const uuid = z.string().uuid();
+const amountS = z.number().positive().max(100000).transform((n) => Math.round(n * 100) / 100);
+const nickS = z.string().trim().min(2, "Escribe un pseudónimo.").max(40);
+const emailS = z.string().trim().email("Revisa el correo electrónico.").max(200);
+const EV_COLS = "id,title,slug,event_date,location,cover_url,description,payment_info,legal_info,prizes_intro,status,euros_per_ticket,bonus_enabled,bonus_every,bonus_tickets,results_published";
+
+type EventRow = {
+  id: string; title: string; slug: string; event_date: string | null; location: string | null; cover_url: string | null;
+  description: string; payment_info: string; legal_info: string; prizes_intro: string; status: "draft" | "open" | "closed";
+  euros_per_ticket: number; bonus_enabled: boolean; bonus_every: number; bonus_tickets: number; results_published: boolean;
+};
+const toEvent = (r: any): EventRow => ({ ...r, euros_per_ticket: Number(r.euros_per_ticket), bonus_every: Number(r.bonus_every) });
+async function eventById(db: any, id: string) {
+  const r = check(await db.from("solidario_events").select(EV_COLS).eq("id", id).maybeSingle());
+  if (!r) throw new Error("Esta edición ya no existe.");
+  return toEvent(r);
+}
+
+async function sync(db: any, eventId: string, key: string) {
+  const r = check(await db.rpc("solidario_sync_tickets", { _event: eventId, _email_key: key })) as { added: number[]; removed: number[] };
+  return { added: r.added ?? [], removed: r.removed ?? [] };
+}
+/** Estado validado de una persona (identificada por su correo) dentro de una edición. */
+async function person(db: any, eventId: string, key: string) {
+  const dons = check(await db.from("solidario_donations").select("nickname,email,amount,confirmed_at").eq("event_id", eventId).eq("email_key", key).eq("status", "confirmed").order("confirmed_at", { ascending: false })) as any[];
+  const tix = check(await db.from("solidario_tickets").select("number").eq("event_id", eventId).eq("email_key", key).order("number")) as any[];
+  if (!dons.length) return null;
+  return { nickname: dons[0].nickname as string, email: dons[0].email as string, total: dons.reduce((s, d) => s + Number(d.amount), 0), numbers: tix.map((t) => t.number as number) };
+}
+async function mailTickets(db: any, ev: EventRow, key: string, added: number[]) {
+  const p = await person(db, ev.id, key);
+  if (!p) return false;
+  const { sendTicketsEmail } = await import("./solidario-email.server");
+  const ok = await sendTicketsEmail(ev, { ...p, added });
+  if (ok) await db.from("solidario_donations").update({ tickets_email_sent_at: new Date().toISOString() }).eq("event_id", ev.id).eq("email_key", key).eq("status", "confirmed");
+  return ok;
+}
+
+// ================= Admin: ediciones =================
+export const solidarioAdminList = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await admin(context);
+    const evs = check(await db.from("solidario_events").select("id,title,slug,event_date,cover_url,status,solidario_tickets(count)").order("created_at", { ascending: false })) as any[];
+    const dons = evs.length ? check(await db.from("solidario_donations").select("event_id,amount,status").in("event_id", evs.map((e) => e.id))) as any[] : [];
+    return evs.map((e) => {
+      const mine = dons.filter((d) => d.event_id === e.id);
+      return {
+        id: e.id as string, title: e.title as string, slug: e.slug as string, event_date: e.event_date as string | null, cover_url: e.cover_url as string | null, status: e.status as string,
+        tickets: (e.solidario_tickets?.[0]?.count ?? 0) as number,
+        raised: mine.filter((d) => d.status === "confirmed").reduce((s, d) => s + Number(d.amount), 0),
+        pending: mine.filter((d) => d.status === "pending").length,
+      };
+    });
+  });
+
+export const solidarioAdminCreate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { title: string; slug?: string; copyFrom?: string | null }) => z.object({ title: z.string().trim().min(1).max(120), slug: retoSlugSchema, copyFrom: uuid.nullish() }).parse({ ...d, slug: normalizeRetoSlug(d.slug || d.title) }))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    let base: Record<string, unknown> = {
+      payment_info: "Puedes hacer tu aportación por Bizum o por transferencia. Indica tu pseudónimo en el concepto.",
+      legal_info: "Responsable: KLEFF. Finalidad: gestionar tu aportación y la rifa solidaria. Solo usaremos tu correo para enviarte tus números y avisarte si resultas premiado. Puedes pedir la eliminación de tus datos escribiendo a hola@kleff.es.",
+    };
+    if (data.copyFrom) {
+      const src = await eventById(db, data.copyFrom);
+      const { id: _id, title: _t, slug: _s, status: _st, results_published: _r, event_date: _d, ...rest } = src;
+      base = rest;
+    }
+    return check(await db.from("solidario_events").insert({ ...base, title: data.title, slug: data.slug }).select("id").single()) as { id: string };
+  });
+
+export const solidarioAdminDelete = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    check(await db.from("solidario_events").delete().eq("id", data.id));
+    return { ok: true };
+  });
+
+const eventInput = z.object({
+  id: uuid,
+  title: z.string().trim().min(1).max(120),
+  slug: retoSlugSchema,
+  event_date: z.string().max(40).nullish(),
+  location: z.string().trim().max(200).nullish(),
+  cover_url: z.string().url().max(1000).nullish().or(z.literal("")),
+  description: z.string().max(6000),
+  payment_info: z.string().max(3000),
+  legal_info: z.string().max(3000),
+  prizes_intro: z.string().max(3000),
+  status: z.enum(["draft", "open", "closed"]),
+  euros_per_ticket: amountS,
+  bonus_enabled: z.boolean(),
+  bonus_every: amountS,
+  bonus_tickets: z.number().int().min(1).max(100),
+});
+export const solidarioAdminUpdate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: z.input<typeof eventInput>) => eventInput.parse({ ...d, slug: normalizeRetoSlug(d.slug) }))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const { id, ...rest } = data;
+    check(await db.from("solidario_events").update({ ...rest, cover_url: rest.cover_url || null, location: rest.location || null, event_date: rest.event_date || null }).eq("id", id));
+    return { ok: true };
+  });
+
+export const solidarioAdminPublish = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; published: boolean }) => z.object({ id: uuid, published: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    check(await db.from("solidario_events").update({ results_published: data.published }).eq("id", data.id));
+    return { ok: true };
+  });
+
+export const solidarioAdminGet = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const event = await eventById(db, data.id);
+    const [dons, tix, prizes] = await Promise.all([
+      db.from("solidario_donations").select("id,nickname,email,email_key,amount,status,is_repeat,reminders,reminder_sent_at,tickets_email_sent_at,confirmed_at,created_at").eq("event_id", data.id).order("created_at", { ascending: false }).limit(5000),
+      db.from("solidario_tickets").select("id,email_key,number").eq("event_id", data.id).order("number").limit(20000),
+      db.from("solidario_prizes").select("id,title,donor,description,image_url,sort_order,winner_ticket_id,drawn_at,winner_notified_at").eq("event_id", data.id).order("sort_order").order("created_at"),
+    ]);
+    return {
+      event,
+      donations: (check(dons) as any[]).map((d) => ({ ...d, amount: Number(d.amount) })) as Array<{ id: string; nickname: string; email: string; email_key: string; amount: number; status: "pending" | "confirmed" | "cancelled"; is_repeat: boolean; reminders: number; reminder_sent_at: string | null; tickets_email_sent_at: string | null; confirmed_at: string | null; created_at: string }>,
+      tickets: check(tix) as Array<{ id: string; email_key: string; number: number }>,
+      prizes: check(prizes) as Array<{ id: string; title: string; donor: string; description: string; image_url: string | null; sort_order: number; winner_ticket_id: string | null; drawn_at: string | null; winner_notified_at: string | null }>,
+    };
+  });
+
+// ================= Admin: aportaciones =================
+async function donationById(db: any, id: string) {
+  const d = check(await db.from("solidario_donations").select("id,event_id,nickname,email,email_key,amount,status").eq("id", id).maybeSingle()) as any;
+  if (!d) throw new Error("Esta aportación ya no existe.");
+  return { ...d, amount: Number(d.amount) } as { id: string; event_id: string; nickname: string; email: string; email_key: string; amount: number; status: string };
+}
+
+/** Validar el pago: emite los números que correspondan y envía el correo con la numeración. */
+export const solidarioAdminConfirm = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const d = await donationById(db, data.id);
+    const claimed = check(await db.from("solidario_donations").update({ status: "confirmed", confirmed_at: new Date().toISOString() }).eq("id", d.id).neq("status", "confirmed").select("id")) as any[];
+    if (!claimed.length) throw new Error("Esta aportación ya estaba validada.");
+    const ev = await eventById(db, d.event_id);
+    const { added } = await sync(db, d.event_id, d.email_key);
+    const emailed = await mailTickets(db, ev, d.email_key, added);
+    return { added, emailed };
+  });
+
+export const solidarioAdminSetStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; status: "pending" | "cancelled" }) => z.object({ id: uuid, status: z.enum(["pending", "cancelled"]) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const d = await donationById(db, data.id);
+    check(await db.from("solidario_donations").update({ status: data.status, confirmed_at: null }).eq("id", d.id));
+    return sync(db, d.event_id, d.email_key);
+  });
+
+/** Alta manual o edición (importe, pseudónimo, correo). Si ya estaba validada, reajusta sus números. */
+export const solidarioAdminSaveDonation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id?: string; eventId: string; nickname: string; email: string; amount: number }) => z.object({ id: uuid.optional(), eventId: uuid, nickname: nickS, email: emailS, amount: amountS }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const row = { nickname: data.nickname, email: data.email, email_key: emailKey(data.email), amount: data.amount };
+    if (!data.id) {
+      check(await db.from("solidario_donations").insert({ ...row, event_id: data.eventId }));
+      return { added: [] as number[], removed: [] as number[] };
+    }
+    const before = await donationById(db, data.id);
+    check(await db.from("solidario_donations").update(row).eq("id", data.id));
+    if (before.status !== "confirmed") return { added: [], removed: [] };
+    const res = await sync(db, before.event_id, row.email_key);
+    if (before.email_key !== row.email_key) {
+      const old = await sync(db, before.event_id, before.email_key);
+      res.removed.push(...old.removed);
+    }
+    return res;
+  });
+
+export const solidarioAdminDeleteDonation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const d = await donationById(db, data.id);
+    check(await db.from("solidario_donations").delete().eq("id", d.id));
+    return sync(db, d.event_id, d.email_key);
+  });
+
+export const solidarioAdminResend = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const d = await donationById(db, data.id);
+    if (d.status !== "confirmed") throw new Error("Primero valida el pago.");
+    const ok = await mailTickets(db, await eventById(db, d.event_id), d.email_key, []);
+    if (!ok) throw new Error("No se ha podido enviar el correo.");
+    return { ok };
+  });
+
+/** Recordatorio de abono: a una aportación pendiente o a todas las pendientes de la edición. */
+export const solidarioAdminRemind = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string; id?: string }) => z.object({ eventId: uuid, id: uuid.optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const ev = await eventById(db, data.eventId);
+    let q = db.from("solidario_donations").select("id,nickname,email,amount,reminders").eq("event_id", ev.id).eq("status", "pending").limit(500);
+    if (data.id) q = q.eq("id", data.id);
+    const rows = check(await q) as any[];
+    const { sendPaymentEmail } = await import("./solidario-email.server");
+    let sent = 0;
+    for (const r of rows) {
+      if (!(await sendPaymentEmail(ev, { nickname: r.nickname, email: r.email, amount: Number(r.amount) }, true))) continue;
+      sent++;
+      await db.from("solidario_donations").update({ reminders: r.reminders + 1, reminder_sent_at: new Date().toISOString() }).eq("id", r.id);
+    }
+    return { sent, total: rows.length };
+  });
+
+// ================= Admin: premios y sorteo =================
+const prizeInput = z.object({
+  id: uuid.optional(), eventId: uuid,
+  title: z.string().trim().min(1).max(160),
+  donor: z.string().trim().max(160),
+  description: z.string().trim().max(1000),
+  image_url: z.string().url().max(1000).nullish().or(z.literal("")),
+  sort_order: z.number().int().min(0).max(100000),
+});
+export const solidarioAdminSavePrize = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: z.input<typeof prizeInput>) => prizeInput.parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const row = { title: data.title, donor: data.donor, description: data.description, image_url: data.image_url || null, sort_order: data.sort_order };
+    if (data.id) check(await db.from("solidario_prizes").update(row).eq("id", data.id).eq("event_id", data.eventId));
+    else check(await db.from("solidario_prizes").insert({ ...row, event_id: data.eventId }));
+    return { ok: true };
+  });
+
+export const solidarioAdminDeletePrize = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    check(await db.from("solidario_prizes").delete().eq("id", data.id));
+    return { ok: true };
+  });
+
+/** Sortea un premio entre los números que aún no han ganado. Cada número pesa igual. */
+export const solidarioAdminDraw = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { prizeId: string }) => z.object({ prizeId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const prize = check(await db.from("solidario_prizes").select("id,event_id,winner_ticket_id").eq("id", data.prizeId).maybeSingle()) as any;
+    if (!prize) throw new Error("Este premio ya no existe.");
+    if (prize.winner_ticket_id) throw new Error("Este premio ya está sorteado.");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const [tix, won] = await Promise.all([
+        db.from("solidario_tickets").select("id,number,email_key").eq("event_id", prize.event_id).order("number").limit(20000),
+        db.from("solidario_prizes").select("winner_ticket_id").eq("event_id", prize.event_id).not("winner_ticket_id", "is", null),
+      ]);
+      const taken = new Set((check(won) as any[]).map((w) => w.winner_ticket_id));
+      const pool = (check(tix) as any[]).filter((t) => !taken.has(t.id));
+      if (!pool.length) throw new Error("No quedan números sin premio en el bombo.");
+      const t = pool[pickIndex(pool.length)];
+      const r = await db.from("solidario_prizes").update({ winner_ticket_id: t.id, drawn_at: new Date().toISOString(), winner_notified_at: null }).eq("id", prize.id).is("winner_ticket_id", null).select("id");
+      if (r.error?.code === "23505") continue; // otro sorteo simultáneo se llevó ese número
+      if (!check(r).length) throw new Error("Este premio ya está sorteado.");
+      const p = await person(db, prize.event_id, t.email_key);
+      return { number: t.number as number, nickname: p?.nickname ?? "—", pool: pool.length };
+    }
+    throw new Error("No se ha podido completar el sorteo. Inténtalo de nuevo.");
+  });
+
+export const solidarioAdminClearWinner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { prizeId: string }) => z.object({ prizeId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    check(await db.from("solidario_prizes").update({ winner_ticket_id: null, drawn_at: null, winner_notified_at: null }).eq("id", data.prizeId));
+    return { ok: true };
+  });
+
+/** Un correo por persona premiada con todos sus números ganadores aún no avisados. */
+export const solidarioAdminNotifyWinners = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const ev = await eventById(db, data.eventId);
+    const prizes = check(await db.from("solidario_prizes").select("id,title,donor,solidario_tickets(number,email_key)").eq("event_id", ev.id).not("winner_ticket_id", "is", null).is("winner_notified_at", null)) as any[];
+    const byKey = new Map<string, { ids: string[]; wins: { number: number; prize: string; donor: string }[] }>();
+    for (const p of prizes) {
+      const t = p.solidario_tickets;
+      if (!t) continue;
+      const g = byKey.get(t.email_key) ?? { ids: [], wins: [] };
+      g.ids.push(p.id);
+      g.wins.push({ number: t.number, prize: p.title, donor: p.donor });
+      byKey.set(t.email_key, g);
+    }
+    const { sendWinnerEmail } = await import("./solidario-email.server");
+    let sent = 0;
+    for (const [key, g] of byKey) {
+      const who = await person(db, ev.id, key);
+      if (!who) continue;
+      // Reserva antes de enviar: dos pulsaciones seguidas no duplican el aviso.
+      const claimed = check(await db.from("solidario_prizes").update({ winner_notified_at: new Date().toISOString() }).in("id", g.ids).is("winner_notified_at", null).select("id")) as any[];
+      if (!claimed.length) continue;
+      const ok = await sendWinnerEmail(ev, { nickname: who.nickname, email: who.email, wins: g.wins.sort((a, b) => a.number - b.number) });
+      if (ok) sent++;
+      else await db.from("solidario_prizes").update({ winner_notified_at: null }).in("id", claimed.map((c) => c.id));
+    }
+    return { sent, people: byKey.size };
+  });
+
+// ================= Público =================
+export const solidarioResolveSlug = createServerFn({ method: "GET" })
+  .inputValidator((d: { slug: string }) => z.object({ slug: z.string().max(60) }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await pub();
+    const r = check(await db.from("solidario_events").select("slug,status").eq("slug", data.slug.toLowerCase()).maybeSingle()) as any;
+    return r && r.status !== "draft" ? { slug: r.slug as string } : null;
+  });
+
+/** Datos públicos de una edición: nunca incluye correos ni importes de nadie. */
+export const solidarioPublic = createServerFn({ method: "GET" })
+  .inputValidator((d: { slug: string }) => z.object({ slug: z.string().max(60) }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await pub();
+    const raw = check(await db.from("solidario_events").select(EV_COLS).eq("slug", data.slug.toLowerCase()).maybeSingle());
+    if (!raw || raw.status === "draft") return null;
+    const { id, results_published, ...event } = toEvent(raw);
+    const prizes = check(await db.from("solidario_prizes").select("id,title,donor,description,image_url,solidario_tickets(number,email_key)").eq("event_id", id).order("sort_order").order("created_at")) as any[];
+    const nick = new Map<string, string>();
+    if (results_published) {
+      const keys = [...new Set(prizes.map((p) => p.solidario_tickets?.email_key).filter(Boolean))];
+      if (keys.length) {
+        const dons = check(await db.from("solidario_donations").select("email_key,nickname,confirmed_at").eq("event_id", id).eq("status", "confirmed").in("email_key", keys).order("confirmed_at", { ascending: true })) as any[];
+        for (const d of dons) nick.set(d.email_key, d.nickname);
+      }
+    }
+    return {
+      event,
+      resultsPublished: results_published,
+      prizes: prizes.map((p) => ({
+        id: p.id as string, title: p.title as string, donor: p.donor as string, description: p.description as string, image_url: p.image_url as string | null,
+        winner: results_published && p.solidario_tickets ? { number: p.solidario_tickets.number as number, nickname: nick.get(p.solidario_tickets.email_key) ?? "—" } : null,
+      })),
+    };
+  });
+
+const donateInput = z.object({
+  slug: z.string().max(60), nickname: nickS, email: emailS, amount: amountS,
+  repeat: z.boolean(), consent: z.literal(true, { errorMap: () => ({ message: "Debes aceptar la información legal." }) }),
+});
+export const solidarioDonate = createServerFn({ method: "POST" })
+  .inputValidator((d: z.input<typeof donateInput>) => {
+    const r = donateInput.safeParse(d);
+    if (!r.success) throw new Error(r.error.issues[0]?.message ?? "Revisa los datos.");
+    return r.data;
+  })
+  .handler(async ({ data }) => {
+    const db = await pub();
+    const raw = check(await db.from("solidario_events").select(EV_COLS).eq("slug", data.slug.toLowerCase()).maybeSingle());
+    if (!raw || raw.status !== "open") throw new Error("Las aportaciones para este evento están cerradas.");
+    const ev = toEvent(raw);
+    const key = emailKey(data.email);
+    const open = check(await db.from("solidario_donations").select("id", { count: "exact", head: false }).eq("event_id", ev.id).eq("email_key", key).eq("status", "pending")) as any[];
+    if (open.length >= 5) throw new Error("Ya tienes varias aportaciones pendientes de abono con este correo. Escríbenos a hola@kleff.es si necesitas ayuda.");
+    check(await db.from("solidario_donations").insert({ event_id: ev.id, nickname: data.nickname, email: data.email, email_key: key, amount: data.amount, is_repeat: data.repeat }));
+    const { sendPaymentEmail } = await import("./solidario-email.server");
+    await sendPaymentEmail(ev, { nickname: data.nickname, email: data.email, amount: data.amount }, false);
+    return { ok: true };
+  });

@@ -1,0 +1,500 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  solidarioAdminList, solidarioAdminCreate, solidarioAdminDelete, solidarioAdminGet, solidarioAdminUpdate, solidarioAdminPublish,
+  solidarioAdminConfirm, solidarioAdminSetStatus, solidarioAdminSaveDonation, solidarioAdminDeleteDonation, solidarioAdminResend,
+  solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners,
+} from "@/lib/solidario.functions";
+import { describeRules, euros, formatTickets, parseAmount, ticketLabel, ticketsFor } from "@/lib/solidario";
+import { ImagePicker } from "@/components/cms/ImagePicker";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ArrowLeft, BellRing, Check, Copy, Download, ExternalLink, Gift, Mail, MoreVertical, Pencil, Plus, Send, Shuffle, Trash2, Trophy } from "lucide-react";
+import { QRCodeCanvas } from "qrcode.react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/admin/solidario")({
+  head: () => ({ meta: [{ title: "Solidario · KLEFF" }, { name: "robots", content: "noindex" }] }),
+  component: AdminSolidarioPage,
+});
+
+const STATUS: Record<string, string> = { draft: "Borrador", open: "Abierto", closed: "Cerrado" };
+const DSTATUS: Record<string, string> = { pending: "Pendiente", confirmed: "Validada", cancelled: "Cancelada" };
+const err = (e: unknown) => toast.error((e as Error).message);
+const fmtDate = (d: string | null) => d ? new Date(d).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Madrid" }) : "Sin fecha";
+const fmtDay = (d: string) => new Date(d).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+const copy = (t: string) => { void navigator.clipboard.writeText(t); toast.success("Enlace copiado"); };
+
+function AdminSolidarioPage() {
+  const [selected, setSelected] = useState<string | null>(null);
+  return selected ? <EditionDetail id={selected} onBack={() => setSelected(null)} /> : <EditionList onOpen={setSelected} />;
+}
+
+function EditionList({ onOpen }: { onOpen: (id: string) => void }) {
+  const list = useServerFn(solidarioAdminList);
+  const create = useServerFn(solidarioAdminCreate);
+  const del = useServerFn(solidarioAdminDelete);
+  const [items, setItems] = useState<Awaited<ReturnType<typeof solidarioAdminList>>>([]);
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ title: "", slug: "", copyFrom: "" });
+  const load = useCallback(() => list().then(setItems).catch(err), [list]);
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl">Solidario</h1>
+          <p className="text-sm text-muted-foreground">Eventos benéficos con aportaciones y rifa solidaria. Una edición por evento.</p>
+        </div>
+        <Button onClick={() => setOpen(true)}><Plus className="mr-1 h-4 w-4" />Nueva edición</Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((r) => (
+          <div key={r.id} className="overflow-hidden rounded-lg border bg-card">
+            <button onClick={() => onOpen(r.id)} className="block w-full text-left">
+              {r.cover_url ? <img src={r.cover_url} alt="" className="aspect-video w-full object-cover" loading="lazy" /> : <div className="aspect-video w-full bg-muted" />}
+              <div className="p-4">
+                <div className="font-medium">{r.title}</div>
+                <div className="mt-1 text-xs text-muted-foreground">kleff.es/{r.slug} · {fmtDate(r.event_date)}</div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Badge variant="secondary">{STATUS[r.status]}</Badge>
+                  <Badge variant="outline">{euros(r.raised)} recaudados</Badge>
+                  <Badge variant="outline">{r.tickets} números</Badge>
+                  {r.pending > 0 && <Badge>{r.pending} por validar</Badge>}
+                </div>
+              </div>
+            </button>
+            <div className="flex justify-end border-t px-2 py-1">
+              <Button size="icon" variant="ghost" title="Eliminar" onClick={async () => { if (!confirm(`¿Eliminar «${r.title}» con todas sus aportaciones, números y premios?`)) return; try { await del({ data: { id: r.id } }); await load(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          </div>
+        ))}
+        {!items.length && <p className="text-sm text-muted-foreground">Aún no hay ninguna edición solidaria.</p>}
+      </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Nueva edición solidaria</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div><Label>Título</Label><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="X-Mas Game Night 2026" /></div>
+            <div><Label>Enlace</Label><div className="flex items-center gap-1 text-sm text-muted-foreground">kleff.es/<Input value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} placeholder="x-mas-game-night" /></div></div>
+            {items.length > 0 && (
+              <div><Label>Copiar textos y reglas de</Label>
+                <select className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={f.copyFrom} onChange={(e) => setF({ ...f, copyFrom: e.target.value })}>
+                  <option value="">Empezar de cero</option>
+                  {items.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
+                </select>
+                <p className="mt-1 text-xs text-muted-foreground">La nueva edición empieza sin aportaciones, números ni premios.</p>
+              </div>
+            )}
+          </div>
+          <DialogFooter><Button disabled={!f.title.trim()} onClick={async () => { try { const { id } = await create({ data: { title: f.title, slug: f.slug, copyFrom: f.copyFrom || null } }); onOpen(id); } catch (e) { err(e); } }}>Crear</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+type Detail = Awaited<ReturnType<typeof solidarioAdminGet>>;
+type Donation = Detail["donations"][number];
+type Prize = Detail["prizes"][number];
+type P = { d: Detail; reload: () => Promise<unknown> };
+
+/** Pseudónimo vigente y números de cada persona (por correo). */
+function usePeople(d: Detail) {
+  return useMemo(() => {
+    const m = new Map<string, { nickname: string; email: string; total: number; numbers: number[] }>();
+    for (const x of [...d.donations].reverse()) {
+      if (x.status !== "confirmed") continue;
+      const p = m.get(x.email_key) ?? { nickname: x.nickname, email: x.email, total: 0, numbers: [] };
+      p.total += x.amount;
+      m.set(x.email_key, p);
+    }
+    // El pseudónimo que cuenta es el de la última aportación validada.
+    const latest = new Map<string, Donation>();
+    for (const x of d.donations) if (x.status === "confirmed") { const c = latest.get(x.email_key); if (!c || (x.confirmed_at ?? "") > (c.confirmed_at ?? "")) latest.set(x.email_key, x); }
+    for (const [k, x] of latest) { const p = m.get(k); if (p) { p.nickname = x.nickname; p.email = x.email; } }
+    for (const t of d.tickets) m.get(t.email_key)?.numbers.push(t.number) ?? m.set(t.email_key, { nickname: "—", email: t.email_key, total: 0, numbers: [t.number] });
+    return m;
+  }, [d]);
+}
+
+function EditionDetail({ id, onBack }: { id: string; onBack: () => void }) {
+  const get = useServerFn(solidarioAdminGet);
+  const [d, setD] = useState<Detail | null>(null);
+  const load = useCallback(() => get({ data: { id } }).then(setD).catch(err), [get, id]);
+  useEffect(() => { void load(); }, [load]);
+  if (!d) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+  const pending = d.donations.filter((x) => x.status === "pending").length;
+  return (
+    <div className="space-y-4">
+      <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-1 h-4 w-4" />Solidario</Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-2xl">{d.event.title}</h1>
+        <Badge variant="secondary">{STATUS[d.event.status]}</Badge>
+        <a href={`/solidario/${d.event.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ExternalLink className="h-3.5 w-3.5" />Ver página</a>
+      </div>
+      <Tabs defaultValue="aportaciones">
+        <TabsList className="flex-wrap">
+          <TabsTrigger value="aportaciones">Aportaciones{pending ? ` (${pending} por validar)` : ""}</TabsTrigger>
+          <TabsTrigger value="numeros">Números ({d.tickets.length})</TabsTrigger>
+          <TabsTrigger value="premios">Premios y sorteo ({d.prizes.length})</TabsTrigger>
+          <TabsTrigger value="ajustes">Ajustes</TabsTrigger>
+        </TabsList>
+        <TabsContent value="aportaciones"><Donations d={d} reload={load} /></TabsContent>
+        <TabsContent value="numeros"><Numbers d={d} /></TabsContent>
+        <TabsContent value="premios"><Prizes d={d} reload={load} /></TabsContent>
+        <TabsContent value="ajustes"><Settings d={d} reload={load} /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-lg border bg-card p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="font-display text-xl">{value}</div></div>;
+}
+
+function Donations({ d, reload }: P) {
+  const confirmFn = useServerFn(solidarioAdminConfirm);
+  const setStatus = useServerFn(solidarioAdminSetStatus);
+  const save = useServerFn(solidarioAdminSaveDonation);
+  const del = useServerFn(solidarioAdminDeleteDonation);
+  const resend = useServerFn(solidarioAdminResend);
+  const remind = useServerFn(solidarioAdminRemind);
+  const people = usePeople(d);
+  const [filter, setFilter] = useState<"all" | Donation["status"]>("all");
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [edit, setEdit] = useState<{ id?: string; nickname: string; email: string; amount: string; confirmed: boolean } | null>(null);
+
+  const counts = useMemo(() => { const c = new Map<string, number>(); for (const x of d.donations) if (x.status !== "cancelled") c.set(x.email_key, (c.get(x.email_key) ?? 0) + 1); return c; }, [d]);
+  const sum = (s: Donation["status"]) => d.donations.filter((x) => x.status === s).reduce((a, x) => a + x.amount, 0);
+  const pending = d.donations.filter((x) => x.status === "pending");
+  const rows = d.donations.filter((x) => (filter === "all" || x.status === filter) && (!q || `${x.nickname} ${x.email}`.toLowerCase().includes(q.toLowerCase())));
+  const changes = (r: { added: number[]; removed: number[] }) => [r.added.length ? `Nuevos: ${formatTickets(r.added)}` : "", r.removed.length ? `Retirados: ${formatTickets(r.removed)}` : ""].filter(Boolean).join(" · ");
+  const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); await reload(); } catch (e) { err(e); } finally { setBusy(null); } };
+
+  const validate = (x: Donation) => run(x.id, async () => {
+    const r = await confirmFn({ data: { id: x.id } });
+    const msg = r.added.length ? `Pago validado. Números ${formatTickets(r.added)}` : "Pago validado. Con este importe aún no suma ningún número";
+    if (r.emailed) toast.success(`${msg}. Correo enviado.`); else toast.warning(`${msg}. No se ha podido enviar el correo: usa «Reenviar números».`);
+  });
+  const submitEdit = () => {
+    if (!edit) return;
+    const amount = parseAmount(edit.amount);
+    if (!amount) { toast.error("Escribe un importe válido."); return; }
+    void run("edit", async () => {
+      const r = await save({ data: { id: edit.id, eventId: d.event.id, nickname: edit.nickname, email: edit.email, amount } });
+      const c = changes(r);
+      toast.success(c ? `Guardado. ${c}. Reenvía sus números para avisarle.` : "Guardado");
+      setEdit(null);
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Recaudado (validado)" value={euros(sum("confirmed"))} />
+        <Stat label="Pendiente de abono" value={euros(sum("pending"))} />
+        <Stat label="Números emitidos" value={String(d.tickets.length)} />
+        <Stat label="Personas con números" value={String([...people.values()].filter((p) => p.numbers.length).length)} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-1">
+          {(["all", "pending", "confirmed", "cancelled"] as const).map((s) => (
+            <Button key={s} size="sm" variant={filter === s ? "default" : "outline"} onClick={() => setFilter(s)}>{s === "all" ? "Todas" : `${DSTATUS[s]}s`} ({s === "all" ? d.donations.length : d.donations.filter((x) => x.status === s).length})</Button>
+          ))}
+        </div>
+        <Input className="h-9 w-48" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={!pending.length || busy === "all"} onClick={() => { if (!confirm(`¿Enviar un recordatorio de abono a las ${pending.length} aportaciones pendientes?`)) return; void run("all", async () => { const r = await remind({ data: { eventId: d.event.id } }); toast.success(`Recordatorios enviados: ${r.sent} de ${r.total}`); }); }}><BellRing className="mr-1 h-4 w-4" />Recordar a pendientes ({pending.length})</Button>
+          <Button size="sm" onClick={() => setEdit({ nickname: "", email: "", amount: "", confirmed: false })}><Plus className="mr-1 h-4 w-4" />Añadir</Button>
+        </div>
+      </div>
+      <div className="divide-y rounded-lg border bg-card">
+        {rows.map((x) => {
+          const p = people.get(x.email_key);
+          return (
+            <div key={x.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 p-3 ${x.status === "cancelled" ? "opacity-60" : ""}`}>
+              <div className="min-w-0 flex-1 basis-56">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{x.nickname}</span>
+                  <Badge variant={x.status === "confirmed" ? "default" : x.status === "pending" ? "secondary" : "outline"}>{DSTATUS[x.status]}</Badge>
+                  {(x.is_repeat || (counts.get(x.email_key) ?? 0) > 1) && <Badge variant="outline">Repite</Badge>}
+                </div>
+                <div className="truncate text-xs text-muted-foreground">{x.email} · {fmtDay(x.created_at)}{x.status === "pending" && x.reminders > 0 ? ` · ${x.reminders} ${x.reminders === 1 ? "recordatorio" : "recordatorios"}` : ""}</div>
+                {x.status === "confirmed" && p && <div className="mt-1 text-xs">{p.numbers.length ? <>{p.numbers.length} {p.numbers.length === 1 ? "número" : "números"}: <span className="font-medium">{formatTickets(p.numbers)}</span></> : "Sin números todavía"}{p.total !== x.amount ? ` · total aportado ${euros(p.total)}` : ""}{!x.tickets_email_sent_at && <span className="text-destructive"> · correo no enviado</span>}</div>}
+              </div>
+              <div className="font-display text-lg tabular-nums">{euros(x.amount)}</div>
+              <div className="flex items-center gap-1">
+                {x.status === "pending" && <Button size="sm" disabled={busy === x.id} onClick={() => validate(x)}><Check className="mr-1 h-4 w-4" />Validar pago</Button>}
+                {x.status === "pending" && <Button size="icon" variant="ghost" title="Enviar recordatorio de abono" disabled={busy === x.id} onClick={() => run(x.id, async () => { const r = await remind({ data: { eventId: d.event.id, id: x.id } }); if (r.sent) toast.success("Recordatorio enviado"); else toast.error("No se ha podido enviar el recordatorio."); })}><BellRing className="h-4 w-4" /></Button>}
+                {x.status === "confirmed" && <Button size="sm" variant="outline" disabled={busy === x.id} onClick={() => run(x.id, async () => { await resend({ data: { id: x.id } }); toast.success("Números reenviados por correo"); })}><Mail className="mr-1 h-4 w-4" />Reenviar números</Button>}
+                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: x.id, nickname: x.nickname, email: x.email, amount: String(x.amount).replace(".", ","), confirmed: x.status === "confirmed" })}><Pencil className="h-4 w-4" /></Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label="Más acciones"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {x.status !== "pending" && <DropdownMenuItem onClick={() => { if (x.status === "confirmed" && !confirm("Al volver a pendiente se retiran los números de esta aportación. ¿Continuar?")) return; void run(x.id, async () => { const r = await setStatus({ data: { id: x.id, status: "pending" } }); toast.success(changes(r) || "Marcada como pendiente"); }); }}>Volver a pendiente</DropdownMenuItem>}
+                    {x.status !== "cancelled" && <DropdownMenuItem onClick={() => { if (!confirm(x.status === "confirmed" ? "Al cancelar se retiran los números de esta aportación. ¿Continuar?" : "¿Cancelar esta aportación?")) return; void run(x.id, async () => { const r = await setStatus({ data: { id: x.id, status: "cancelled" } }); toast.success(changes(r) || "Aportación cancelada"); }); }}>Cancelar</DropdownMenuItem>}
+                    <DropdownMenuItem className="text-destructive" onClick={() => { if (!confirm(`¿Eliminar la aportación de ${x.nickname}? No se puede deshacer.`)) return; void run(x.id, async () => { await del({ data: { id: x.id } }); toast.success("Aportación eliminada"); }); }}>Eliminar</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          );
+        })}
+        {!rows.length && <p className="p-4 text-sm text-muted-foreground">No hay aportaciones en esta vista.</p>}
+      </div>
+      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{edit?.id ? "Editar aportación" : "Añadir aportación"}</DialogTitle></DialogHeader>
+          {edit && (
+            <div className="space-y-3">
+              <div><Label>Pseudónimo</Label><Input value={edit.nickname} onChange={(e) => setEdit({ ...edit, nickname: e.target.value })} /></div>
+              <div><Label>Correo electrónico</Label><Input type="email" value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></div>
+              <div><Label>Importe (€)</Label><Input inputMode="decimal" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} /></div>
+              <p className="text-xs text-muted-foreground">{edit.id ? (edit.confirmed ? "Al cambiar el importe se ajustan sus números. No se envía ningún correo: usa «Reenviar números» después." : "Los números se emiten al validar el pago.") : "Se añade como pendiente; valida el pago para emitir sus números y enviarle el correo."}</p>
+            </div>
+          )}
+          <DialogFooter><Button onClick={submitEdit} disabled={busy === "edit"}>Guardar</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Numbers({ d }: { d: Detail }) {
+  const people = usePeople(d);
+  const [q, setQ] = useState("");
+  const winners = useMemo(() => new Map(d.prizes.filter((p) => p.winner_ticket_id).map((p) => [p.winner_ticket_id!, p.title])), [d]);
+  const rows = d.tickets.filter((t) => { if (!q) return true; const p = people.get(t.email_key); return `${t.number} ${p?.nickname ?? ""} ${t.email_key}`.toLowerCase().includes(q.toLowerCase()); });
+  const exportCsv = () => {
+    const csv = ["numero;pseudonimo;correo;premio", ...d.tickets.map((t) => { const p = people.get(t.email_key); return [t.number, p?.nickname ?? "", t.email_key, winners.get(t.id) ?? ""].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"); })].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+    a.download = `numeros-${d.event.slug}.csv`;
+    a.click();
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input className="h-9 w-56" placeholder="Buscar número o persona…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Button size="sm" variant="outline" className="ml-auto" disabled={!d.tickets.length} onClick={exportCsv}><Download className="mr-1 h-4 w-4" />CSV</Button>
+      </div>
+      <div className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((t) => {
+          const p = people.get(t.email_key);
+          return (
+            <div key={t.id} className="flex items-center gap-3 bg-card px-3 py-2 text-sm">
+              <span className="font-display tabular-nums">{ticketLabel(t.number)}</span>
+              <span className="min-w-0 flex-1 truncate">{p?.nickname ?? "—"} <span className="text-xs text-muted-foreground">{t.email_key}</span></span>
+              {winners.has(t.id) && <Trophy className="h-4 w-4 shrink-0 text-primary" aria-label={`Premiado: ${winners.get(t.id)}`} />}
+            </div>
+          );
+        })}
+      </div>
+      {!rows.length && <p className="text-sm text-muted-foreground">{d.tickets.length ? "Ningún número coincide." : "Los números aparecen aquí al validar los pagos."}</p>}
+    </div>
+  );
+}
+
+function Prizes({ d, reload }: P) {
+  const save = useServerFn(solidarioAdminSavePrize);
+  const del = useServerFn(solidarioAdminDeletePrize);
+  const draw = useServerFn(solidarioAdminDraw);
+  const clear = useServerFn(solidarioAdminClearWinner);
+  const notify = useServerFn(solidarioAdminNotifyWinners);
+  const publish = useServerFn(solidarioAdminPublish);
+  const people = usePeople(d);
+  const [edit, setEdit] = useState<{ id?: string; title: string; donor: string; description: string; image_url: string; sort_order: number } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<{ prize: Prize; rolling: number | null; result: { number: number; nickname: string } | null } | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
+
+  const ticketById = useMemo(() => new Map(d.tickets.map((t) => [t.id, t])), [d]);
+  const taken = new Set(d.prizes.map((p) => p.winner_ticket_id).filter(Boolean));
+  const inDrum = d.tickets.filter((t) => !taken.has(t.id));
+  const toNotify = d.prizes.filter((p) => p.winner_ticket_id && !p.winner_notified_at).length;
+  const url = `https://kleff.es/solidario/${d.event.slug}/premios`;
+
+  const startDraw = async (prize: Prize) => {
+    if (!inDrum.length) { toast.error("No quedan números sin premio en el bombo."); return; }
+    setStage({ prize, rolling: inDrum[0]!.number, result: null });
+    timer.current = setInterval(() => setStage((s) => s && !s.result ? { ...s, rolling: inDrum[Math.floor(Math.random() * inDrum.length)]!.number } : s), 70);
+    try {
+      const [r] = await Promise.all([draw({ data: { prizeId: prize.id } }), new Promise((ok) => setTimeout(ok, 2400))]);
+      setStage({ prize, rolling: null, result: { number: r.number, nickname: r.nickname } });
+      await reload();
+    } catch (e) { setStage(null); err(e); } finally { if (timer.current) clearInterval(timer.current); }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 lg:grid-cols-2">
+        <div className="space-y-2 rounded-lg border bg-card p-4">
+          <div className="font-medium">Página de premios</div>
+          <p className="text-sm text-muted-foreground">Página pública con cada premio, su foto y quién lo ha donado. Se actualiza sola con lo que añadas aquí y se enlaza desde el formulario.</p>
+          <div className="flex flex-wrap items-center gap-2 text-sm"><code className="break-all rounded bg-muted px-2 py-1 text-xs">{url}</code><Button size="sm" variant="outline" onClick={() => copy(url)}><Copy className="mr-1 h-4 w-4" />Copiar</Button><Button size="sm" variant="outline" asChild><a href={`/solidario/${d.event.slug}/premios`} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-4 w-4" />Abrir</a></Button></div>
+        </div>
+        <div className="space-y-3 rounded-lg border bg-card p-4">
+          <div className="font-medium">Sorteo</div>
+          <p className="text-sm text-muted-foreground">{inDrum.length} {inDrum.length === 1 ? "número" : "números"} en el bombo. Cada número opta a un solo premio; quien tiene más números tiene más opciones.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" disabled={!toNotify || busy} onClick={async () => { if (!confirm(`¿Enviar el correo a las personas premiadas? Quedan ${toNotify} premios por avisar.`)) return; setBusy(true); try { const r = await notify({ data: { eventId: d.event.id } }); toast.success(`Correos enviados: ${r.sent} de ${r.people} personas`); await reload(); } catch (e) { err(e); } finally { setBusy(false); } }}><Send className="mr-1 h-4 w-4" />Avisar a premiados ({toNotify})</Button>
+            <label className="flex items-center gap-2 text-sm"><Switch checked={d.event.results_published} onCheckedChange={async (v) => { try { await publish({ data: { id: d.event.id, published: v } }); toast.success(v ? "Resultados publicados" : "Resultados ocultos"); await reload(); } catch (e) { err(e); } }} />Publicar resultados</label>
+          </div>
+          <p className="text-xs text-muted-foreground">Al publicar, la página de premios muestra el número y el pseudónimo ganador de cada premio. Nunca correos.</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between"><h3 className="font-medium">Premios</h3><Button size="sm" onClick={() => setEdit({ title: "", donor: "", description: "", image_url: "", sort_order: d.prizes.length ? Math.max(...d.prizes.map((p) => p.sort_order)) + 1 : 1 })}><Plus className="mr-1 h-4 w-4" />Añadir premio</Button></div>
+      <div className="divide-y rounded-lg border bg-card">
+        {d.prizes.map((p) => {
+          const t = p.winner_ticket_id ? ticketById.get(p.winner_ticket_id) : null;
+          const who = t ? people.get(t.email_key) : null;
+          return (
+            <div key={p.id} className="flex flex-wrap items-center gap-3 p-3">
+              {p.image_url ? <img src={p.image_url} alt="" className="h-16 w-16 rounded-md object-cover" loading="lazy" /> : <div className="flex h-16 w-16 items-center justify-center rounded-md bg-muted"><Gift className="h-6 w-6 text-muted-foreground" /></div>}
+              <div className="min-w-0 flex-1 basis-48">
+                <div className="font-medium">{p.title}</div>
+                <div className="text-xs text-muted-foreground">{p.donor ? `Donado por ${p.donor}` : "Sin donante indicado"}</div>
+                {t && <div className="mt-1 flex flex-wrap items-center gap-2 text-sm"><Badge><Trophy className="mr-1 h-3 w-3" />{ticketLabel(t.number)} · {who?.nickname ?? "—"}</Badge><span className="text-xs text-muted-foreground">{who?.email}{p.winner_notified_at ? " · avisado" : " · sin avisar"}</span></div>}
+              </div>
+              <div className="flex items-center gap-1">
+                {t
+                  ? <Button size="sm" variant="ghost" onClick={async () => { if (!confirm(`¿Anular el resultado de «${p.title}»? El número ${ticketLabel(t.number)} vuelve al bombo.`)) return; try { await clear({ data: { prizeId: p.id } }); await reload(); } catch (e) { err(e); } }}>Anular</Button>
+                  : <Button size="sm" disabled={!!stage} onClick={() => startDraw(p)}><Shuffle className="mr-1 h-4 w-4" />Sortear</Button>}
+                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: p.id, title: p.title, donor: p.donor, description: p.description, image_url: p.image_url ?? "", sort_order: p.sort_order })}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" title="Eliminar" onClick={async () => { if (!confirm(`¿Eliminar el premio «${p.title}»?`)) return; try { await del({ data: { id: p.id } }); await reload(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            </div>
+          );
+        })}
+        {!d.prizes.length && <p className="p-4 text-sm text-muted-foreground">Añade los juegos y regalos que se van a sortear.</p>}
+      </div>
+
+      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{edit?.id ? "Editar premio" : "Añadir premio"}</DialogTitle></DialogHeader>
+          {edit && (
+            <div className="space-y-3">
+              <ImagePicker url={edit.image_url} onChange={(u) => setEdit({ ...edit, image_url: u })} height="h-40" onUploadingChange={setUploading} />
+              <div><Label>Premio</Label><Input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Catan" /></div>
+              <div><Label>Donado por</Label><Input value={edit.donor} onChange={(e) => setEdit({ ...edit, donor: e.target.value })} placeholder="Devir" /></div>
+              <div><Label>Descripción (opcional)</Label><Textarea rows={2} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
+              <div className="w-28"><Label>Orden</Label><Input type="number" min={0} value={edit.sort_order} onChange={(e) => setEdit({ ...edit, sort_order: Number(e.target.value) })} /></div>
+            </div>
+          )}
+          <DialogFooter><Button disabled={uploading || !edit?.title.trim()} onClick={async () => { if (!edit) return; try { await save({ data: { ...edit, eventId: d.event.id } }); setEdit(null); await reload(); } catch (e) { err(e); } }}>{uploading ? "Subiendo imagen…" : "Guardar"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!stage} onOpenChange={(o) => { if (!o && stage?.result) setStage(null); }}>
+        <DialogContent className="text-center">
+          <DialogHeader><DialogTitle className="text-center">{stage?.prize.title}</DialogTitle></DialogHeader>
+          {stage && (
+            <div className="space-y-3 py-4" aria-live="polite">
+              <div className={`font-display text-7xl tabular-nums ${stage.result ? "text-primary" : "text-muted-foreground"}`}>{ticketLabel(stage.result?.number ?? stage.rolling ?? 0)}</div>
+              {stage.result ? <><div className="text-2xl font-medium">{stage.result.nickname}</div><p className="text-sm text-muted-foreground">Número premiado. Avisa a las personas premiadas cuando termines el sorteo.</p></> : <p className="text-sm text-muted-foreground">Girando el bombo…</p>}
+            </div>
+          )}
+          {stage?.result && <DialogFooter className="sm:justify-center"><Button onClick={() => setStage(null)}>Continuar</Button></DialogFooter>}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function toLocalInput(iso: string | null) {
+  if (!iso) return "";
+  const dt = new Date(iso);
+  return new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function Settings({ d, reload }: P) {
+  const save = useServerFn(solidarioAdminUpdate);
+  const e = d.event;
+  const [f, setF] = useState({
+    title: e.title, slug: e.slug, date: toLocalInput(e.event_date), location: e.location ?? "", cover_url: e.cover_url ?? "", status: e.status,
+    description: e.description, payment_info: e.payment_info, legal_info: e.legal_info, prizes_intro: e.prizes_intro,
+    per: String(e.euros_per_ticket).replace(".", ","), bonus: e.bonus_enabled, every: String(e.bonus_every).replace(".", ","), extra: e.bonus_tickets,
+  });
+  const [uploading, setUploading] = useState(false);
+  const qrRef = useRef<HTMLDivElement>(null);
+  const url = `https://kleff.es/${f.slug}`;
+  const per = parseAmount(f.per), every = parseAmount(f.every);
+  const rules = per && every ? { euros_per_ticket: per, bonus_enabled: f.bonus, bonus_every: every, bonus_tickets: Number(f.extra) || 1 } : null;
+  const downloadQr = () => {
+    const c = qrRef.current?.querySelector("canvas");
+    if (!c) return;
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = `qr-${e.slug}.png`;
+    a.click();
+  };
+  const submit = async () => {
+    if (!rules) { toast.error("Revisa los importes de las reglas de la rifa."); return; }
+    try {
+      await save({ data: { id: e.id, title: f.title, slug: f.slug, event_date: f.date ? new Date(f.date).toISOString() : null, location: f.location, cover_url: f.cover_url, status: f.status, description: f.description, payment_info: f.payment_info, legal_info: f.legal_info, prizes_intro: f.prizes_intro, ...rules } });
+      toast.success("Guardado");
+      await reload();
+    } catch (x) { err(x); }
+  };
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+      <div className="space-y-5">
+        <section className="space-y-3">
+          <div><Label>Título</Label><Input value={f.title} onChange={(x) => setF({ ...f, title: x.target.value })} /></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><Label>Fecha y hora</Label><Input type="datetime-local" value={f.date} onChange={(x) => setF({ ...f, date: x.target.value })} /></div>
+            <div><Label>Lugar</Label><Input value={f.location} onChange={(x) => setF({ ...f, location: x.target.value })} /></div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
+            <div><Label>Enlace</Label><div className="flex items-center gap-1 text-sm text-muted-foreground">kleff.es/<Input value={f.slug} onChange={(x) => setF({ ...f, slug: x.target.value })} /></div></div>
+            <div><Label>Estado</Label>
+              <select className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={f.status} onChange={(x) => setF({ ...f, status: x.target.value as typeof f.status })}>
+                <option value="draft">Borrador (no visible)</option><option value="open">Abierto</option><option value="closed">Cerrado (sin formulario)</option>
+              </select>
+            </div>
+          </div>
+          <div><Label>Imagen de cabecera</Label><ImagePicker url={f.cover_url} onChange={(u) => setF({ ...f, cover_url: u })} height="h-48" onUploadingChange={setUploading} /></div>
+        </section>
+
+        <section className="space-y-3 rounded-lg border bg-card p-4">
+          <h3 className="font-medium">Reglas de la rifa</h3>
+          <div className="flex flex-wrap items-end gap-2 text-sm"><span className="pb-2.5">1 número por cada</span><Input className="w-24" inputMode="decimal" value={f.per} onChange={(x) => setF({ ...f, per: x.target.value })} /><span className="pb-2.5">€ aportados</span></div>
+          <label className="flex items-center gap-3 text-sm"><Switch checked={f.bonus} onCheckedChange={(v) => setF({ ...f, bonus: v })} /><span className="font-medium">Números extra por tramo</span></label>
+          {f.bonus && <div className="flex flex-wrap items-end gap-2 text-sm"><Input className="w-20" type="number" min={1} max={100} value={f.extra} onChange={(x) => setF({ ...f, extra: Number(x.target.value) })} /><span className="pb-2.5">números extra por cada</span><Input className="w-24" inputMode="decimal" value={f.every} onChange={(x) => setF({ ...f, every: x.target.value })} /><span className="pb-2.5">€</span></div>}
+          {rules && <p className="text-sm text-muted-foreground">{describeRules(rules)}. Ejemplos: {[5, 10, 20, 50].map((a) => `${a} € → ${ticketsFor(a, rules)}`).join(" · ")} números.</p>}
+          <p className="text-xs text-muted-foreground">Los números se calculan sobre el total validado de cada persona (mismo correo). Fija las reglas antes de validar pagos: los números ya emitidos solo se recalculan cuando esa persona vuelve a aportar o editas su importe.</p>
+        </section>
+
+        <section className="space-y-3">
+          <div><Label>Información del evento</Label><Textarea rows={6} value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} placeholder="Qué es el evento, a quién va destinada la recaudación…" /></div>
+          <div><Label>Cómo hacer el abono</Label><Textarea rows={4} value={f.payment_info} onChange={(x) => setF({ ...f, payment_info: x.target.value })} placeholder="Bizum al 600 000 000 o transferencia a ES00…" /><p className="mt-1 text-xs text-muted-foreground">El formulario y los correos añaden solos el aviso de indicar el pseudónimo en el concepto.</p></div>
+          <div><Label>Información legal</Label><Textarea rows={4} value={f.legal_info} onChange={(x) => setF({ ...f, legal_info: x.target.value })} /></div>
+          <div><Label>Texto de la página de premios</Label><Textarea rows={3} value={f.prizes_intro} onChange={(x) => setF({ ...f, prizes_intro: x.target.value })} placeholder="Gracias a las editoriales y personas que han donado estos juegos…" /></div>
+        </section>
+        <Button onClick={submit} disabled={uploading}>{uploading ? "Subiendo imagen…" : "Guardar"}</Button>
+      </div>
+      <div className="h-fit space-y-2 rounded-lg border bg-card p-4 text-center">
+        <div ref={qrRef} className="mx-auto w-fit rounded bg-background p-2"><QRCodeCanvas value={url} size={1024} marginSize={2} style={{ width: 200, height: 200 }} /></div>
+        <div className="break-all text-xs text-muted-foreground">{url}</div>
+        <div className="flex justify-center gap-2">
+          <Button size="sm" variant="outline" onClick={downloadQr}><Download className="mr-1 h-4 w-4" />QR</Button>
+          <Button size="sm" variant="outline" onClick={() => copy(url)}><Copy className="mr-1 h-4 w-4" />Enlace</Button>
+        </div>
+      </div>
+    </div>
+  );
+}

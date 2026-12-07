@@ -6,7 +6,7 @@ const INK = "#1a1a1a";
 const CREAM = "#faf6ef";
 const BORDER = "#1a1a1a";
 
-function escape(s: string): string {
+export function escape(s: string): string {
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -23,7 +23,7 @@ interface LayoutOpts {
   ctaUrl?: string;
 }
 
-function layout({ title, preview, bodyHtml, ctaLabel, ctaUrl }: LayoutOpts): string {
+export function layout({ title, preview, bodyHtml, ctaLabel, ctaUrl }: LayoutOpts): string {
   const cta =
     ctaLabel && ctaUrl
       ? `<div style="text-align:center;margin:28px 0 8px;">

@@ -57,6 +57,7 @@ import { Route as AdminPollsRouteImport } from './routes/admin.polls'
 import { Route as AdminRegistrationsRouteImport } from './routes/admin.registrations'
 import { Route as AdminRentalsRouteImport } from './routes/admin.rentals'
 import { Route as AdminRetosRouteImport } from './routes/admin.retos'
+import { Route as AdminSolidarioRouteImport } from './routes/admin.solidario'
 import { Route as AdminTeamRouteImport } from './routes/admin.team'
 import { Route as AdminUsuariosRouteImport } from './routes/admin.usuarios'
 import { Route as AppIndexRouteImport } from './routes/app.index'
@@ -113,6 +114,7 @@ import { Route as InscripcionSlugRouteImport } from './routes/inscripcion.$slug'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as JSlugRouteImport } from './routes/j.$slug'
 import { Route as RetosSlugRouteImport } from './routes/retos.$slug'
+import { Route as SolidarioSlugRouteImport } from './routes/solidario.$slug'
 import { Route as VerificarIdRouteImport } from './routes/verificar.$id'
 import { Route as EventSlugCancelarParticipantIdRouteImport } from './routes/$eventSlug.cancelar.$participantId'
 import { Route as ActividadesJuegosIndexRouteImport } from './routes/actividades_.juegos.index'
@@ -166,6 +168,7 @@ import { Route as EventIdTablesRouteImport } from './routes/event.$id.tables'
 import { Route as InscripcionBajaTokenRouteImport } from './routes/inscripcion.baja.$token'
 import { Route as SSeriesSlugIndexRouteImport } from './routes/s.$seriesSlug.index'
 import { Route as SSeriesSlugJoinRouteImport } from './routes/s.$seriesSlug.join'
+import { Route as SolidarioSlugPremiosRouteImport } from './routes/solidario.$slug_.premios'
 import { Route as ActividadesJuegosGameIdIndexRouteImport } from './routes/actividades_.juegos.$gameId.index'
 import { Route as ActividadesJuegosInvitacionTokenRouteImport } from './routes/actividades_.juegos.invitacion.$token'
 import { Route as ActividadesJuegosJugarIndexRouteImport } from './routes/actividades_.juegos.jugar.index'
@@ -422,6 +425,11 @@ const AdminRentalsRoute = AdminRentalsRouteImport.update({
 const AdminRetosRoute = AdminRetosRouteImport.update({
   id: '/retos',
   path: '/retos',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSolidarioRoute = AdminSolidarioRouteImport.update({
+  id: '/solidario',
+  path: '/solidario',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTeamRoute = AdminTeamRouteImport.update({
@@ -704,6 +712,11 @@ const RetosSlugRoute = RetosSlugRouteImport.update({
   path: '/retos/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SolidarioSlugRoute = SolidarioSlugRouteImport.update({
+  id: '/solidario/$slug',
+  path: '/solidario/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VerificarIdRoute = VerificarIdRouteImport.update({
   id: '/verificar/$id',
   path: '/verificar/$id',
@@ -974,6 +987,11 @@ const SSeriesSlugJoinRoute = SSeriesSlugJoinRouteImport.update({
   path: '/s/$seriesSlug/join',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SolidarioSlugPremiosRoute = SolidarioSlugPremiosRouteImport.update({
+  id: '/solidario/$slug_/premios',
+  path: '/solidario/$slug/premios',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ActividadesJuegosGameIdIndexRoute =
   ActividadesJuegosGameIdIndexRouteImport.update({
     id: '/actividades_/juegos/$gameId/',
@@ -1117,6 +1135,7 @@ export interface FileRoutesByFullPath {
   '/admin/registrations': typeof AdminRegistrationsRouteWithChildren
   '/admin/rentals': typeof AdminRentalsRouteWithChildren
   '/admin/retos': typeof AdminRetosRoute
+  '/admin/solidario': typeof AdminSolidarioRoute
   '/admin/team': typeof AdminTeamRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/app/carnet': typeof AppCarnetRoute
@@ -1170,6 +1189,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/j/$slug': typeof JSlugRoute
   '/retos/$slug': typeof RetosSlugRoute
+  '/solidario/$slug': typeof SolidarioSlugRoute
   '/verificar/$id': typeof VerificarIdRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
@@ -1217,6 +1237,7 @@ export interface FileRoutesByFullPath {
   '/event/$id/tables': typeof EventIdTablesRoute
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
+  '/solidario/$slug/premios': typeof SolidarioSlugPremiosRoute
   '/actividades/juegos/': typeof ActividadesJuegosIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/content/': typeof AdminContentIndexRoute
@@ -1284,6 +1305,7 @@ export interface FileRoutesByTo {
   '/admin/members': typeof AdminMembersRoute
   '/admin/polls': typeof AdminPollsRoute
   '/admin/retos': typeof AdminRetosRoute
+  '/admin/solidario': typeof AdminSolidarioRoute
   '/admin/team': typeof AdminTeamRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/app/carnet': typeof AppCarnetRoute
@@ -1336,6 +1358,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/j/$slug': typeof JSlugRoute
   '/retos/$slug': typeof RetosSlugRoute
+  '/solidario/$slug': typeof SolidarioSlugRoute
   '/verificar/$id': typeof VerificarIdRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
@@ -1383,6 +1406,7 @@ export interface FileRoutesByTo {
   '/event/$id/tables': typeof EventIdTablesRoute
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
+  '/solidario/$slug/premios': typeof SolidarioSlugPremiosRoute
   '/actividades/juegos': typeof ActividadesJuegosIndexRoute
   '/admin/blog': typeof AdminBlogIndexRoute
   '/admin/content': typeof AdminContentIndexRoute
@@ -1459,6 +1483,7 @@ export interface FileRoutesById {
   '/admin/registrations': typeof AdminRegistrationsRouteWithChildren
   '/admin/rentals': typeof AdminRentalsRouteWithChildren
   '/admin/retos': typeof AdminRetosRoute
+  '/admin/solidario': typeof AdminSolidarioRoute
   '/admin/team': typeof AdminTeamRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/app/carnet': typeof AppCarnetRoute
@@ -1512,6 +1537,7 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/j/$slug': typeof JSlugRoute
   '/retos/$slug': typeof RetosSlugRoute
+  '/solidario/$slug': typeof SolidarioSlugRoute
   '/verificar/$id': typeof VerificarIdRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
@@ -1559,6 +1585,7 @@ export interface FileRoutesById {
   '/event/$id/tables': typeof EventIdTablesRoute
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
+  '/solidario/$slug_/premios': typeof SolidarioSlugPremiosRoute
   '/actividades_/juegos/': typeof ActividadesJuegosIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/content/': typeof AdminContentIndexRoute
@@ -1636,6 +1663,7 @@ export interface FileRouteTypes {
     | '/admin/registrations'
     | '/admin/rentals'
     | '/admin/retos'
+    | '/admin/solidario'
     | '/admin/team'
     | '/admin/usuarios'
     | '/app/carnet'
@@ -1689,6 +1717,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/j/$slug'
     | '/retos/$slug'
+    | '/solidario/$slug'
     | '/verificar/$id'
     | '/admin/'
     | '/app/'
@@ -1736,6 +1765,7 @@ export interface FileRouteTypes {
     | '/event/$id/tables'
     | '/inscripcion/baja/$token'
     | '/s/$seriesSlug/join'
+    | '/solidario/$slug/premios'
     | '/actividades/juegos/'
     | '/admin/blog/'
     | '/admin/content/'
@@ -1803,6 +1833,7 @@ export interface FileRouteTypes {
     | '/admin/members'
     | '/admin/polls'
     | '/admin/retos'
+    | '/admin/solidario'
     | '/admin/team'
     | '/admin/usuarios'
     | '/app/carnet'
@@ -1855,6 +1886,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/j/$slug'
     | '/retos/$slug'
+    | '/solidario/$slug'
     | '/verificar/$id'
     | '/admin'
     | '/app'
@@ -1902,6 +1934,7 @@ export interface FileRouteTypes {
     | '/event/$id/tables'
     | '/inscripcion/baja/$token'
     | '/s/$seriesSlug/join'
+    | '/solidario/$slug/premios'
     | '/actividades/juegos'
     | '/admin/blog'
     | '/admin/content'
@@ -1977,6 +2010,7 @@ export interface FileRouteTypes {
     | '/admin/registrations'
     | '/admin/rentals'
     | '/admin/retos'
+    | '/admin/solidario'
     | '/admin/team'
     | '/admin/usuarios'
     | '/app/carnet'
@@ -2030,6 +2064,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/j/$slug'
     | '/retos/$slug'
+    | '/solidario/$slug'
     | '/verificar/$id'
     | '/admin/'
     | '/app/'
@@ -2077,6 +2112,7 @@ export interface FileRouteTypes {
     | '/event/$id/tables'
     | '/inscripcion/baja/$token'
     | '/s/$seriesSlug/join'
+    | '/solidario/$slug_/premios'
     | '/actividades_/juegos/'
     | '/admin/blog/'
     | '/admin/content/'
@@ -2183,6 +2219,7 @@ export interface RootRouteChildren {
   InviteTokenRoute: typeof InviteTokenRoute
   JSlugRoute: typeof JSlugRoute
   RetosSlugRoute: typeof RetosSlugRoute
+  SolidarioSlugRoute: typeof SolidarioSlugRoute
   VerificarIdRoute: typeof VerificarIdRoute
   CaIndexRoute: typeof CaIndexRoute
   EnIndexRoute: typeof EnIndexRoute
@@ -2200,6 +2237,7 @@ export interface RootRouteChildren {
   EventIdTablesRoute: typeof EventIdTablesRoute
   InscripcionBajaTokenRoute: typeof InscripcionBajaTokenRoute
   SSeriesSlugJoinRoute: typeof SSeriesSlugJoinRoute
+  SolidarioSlugPremiosRoute: typeof SolidarioSlugPremiosRoute
   ActividadesJuegosIndexRoute: typeof ActividadesJuegosIndexRoute
   SSeriesSlugIndexRoute: typeof SSeriesSlugIndexRoute
   ActividadesJuegosInvitacionTokenRoute: typeof ActividadesJuegosInvitacionTokenRoute
@@ -2553,6 +2591,13 @@ declare module '@tanstack/react-router' {
       path: '/retos'
       fullPath: '/admin/retos'
       preLoaderRoute: typeof AdminRetosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/solidario': {
+      id: '/admin/solidario'
+      path: '/solidario'
+      fullPath: '/admin/solidario'
+      preLoaderRoute: typeof AdminSolidarioRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/team': {
@@ -2947,6 +2992,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RetosSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/solidario/$slug': {
+      id: '/solidario/$slug'
+      path: '/solidario/$slug'
+      fullPath: '/solidario/$slug'
+      preLoaderRoute: typeof SolidarioSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/verificar/$id': {
       id: '/verificar/$id'
       path: '/verificar/$id'
@@ -3318,6 +3370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSeriesSlugJoinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/solidario/$slug_/premios': {
+      id: '/solidario/$slug_/premios'
+      path: '/solidario/$slug/premios'
+      fullPath: '/solidario/$slug/premios'
+      preLoaderRoute: typeof SolidarioSlugPremiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/actividades_/juegos/$gameId/': {
       id: '/actividades_/juegos/$gameId/'
       path: '/actividades/juegos/$gameId'
@@ -3568,6 +3627,7 @@ interface AdminRouteChildren {
   AdminRegistrationsRoute: typeof AdminRegistrationsRouteWithChildren
   AdminRentalsRoute: typeof AdminRentalsRouteWithChildren
   AdminRetosRoute: typeof AdminRetosRoute
+  AdminSolidarioRoute: typeof AdminSolidarioRoute
   AdminTeamRoute: typeof AdminTeamRoute
   AdminUsuariosRoute: typeof AdminUsuariosRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -3591,6 +3651,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminRegistrationsRoute: AdminRegistrationsRouteWithChildren,
   AdminRentalsRoute: AdminRentalsRouteWithChildren,
   AdminRetosRoute: AdminRetosRoute,
+  AdminSolidarioRoute: AdminSolidarioRoute,
   AdminTeamRoute: AdminTeamRoute,
   AdminUsuariosRoute: AdminUsuariosRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -3724,6 +3785,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteTokenRoute: InviteTokenRoute,
   JSlugRoute: JSlugRoute,
   RetosSlugRoute: RetosSlugRoute,
+  SolidarioSlugRoute: SolidarioSlugRoute,
   VerificarIdRoute: VerificarIdRoute,
   CaIndexRoute: CaIndexRoute,
   EnIndexRoute: EnIndexRoute,
@@ -3741,6 +3803,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventIdTablesRoute: EventIdTablesRoute,
   InscripcionBajaTokenRoute: InscripcionBajaTokenRoute,
   SSeriesSlugJoinRoute: SSeriesSlugJoinRoute,
+  SolidarioSlugPremiosRoute: SolidarioSlugPremiosRoute,
   ActividadesJuegosIndexRoute: ActividadesJuegosIndexRoute,
   SSeriesSlugIndexRoute: SSeriesSlugIndexRoute,
   ActividadesJuegosInvitacionTokenRoute: ActividadesJuegosInvitacionTokenRoute,

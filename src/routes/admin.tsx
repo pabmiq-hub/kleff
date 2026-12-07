@@ -21,7 +21,7 @@ import {
   KeyRound,
   Menu,
   X,
-  Drama, Target, Music,
+  Drama, Target, Music, HeartHandshake,
 } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
@@ -80,6 +80,7 @@ function AdminLayout() {
         { label: "Juegos", to: "/actividades/juegos", icon: <Drama className="h-4 w-4" />, show: sa },
         { label: "Retos", to: "/admin/retos", icon: <Target className="h-4 w-4" />, show: sa },
         { label: "Hitster", to: "/admin/hitster", icon: <Music className="h-4 w-4" />, show: sa },
+        { label: "Solidario", to: "/admin/solidario", icon: <HeartHandshake className="h-4 w-4" />, show: sa },
         { label: "Alquiler", to: "/admin/rentals", icon: <Dices className="h-4 w-4" />, show: sa },
       ],
     },

@@ -64,6 +64,13 @@
       "when": 1796499304723,
       "tag": "0008_kon_auto_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796674130059,
+      "tag": "0009_solidario",
+      "breakpoints": true
     }
   ]
 }

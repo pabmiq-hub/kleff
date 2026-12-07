@@ -4610,6 +4610,215 @@ export type Database = {
           },
         ]
       }
+      solidario_donations: {
+        Row: {
+          amount: number
+          confirmed_at: string | null
+          created_at: string
+          email: string
+          email_key: string
+          event_id: string
+          id: string
+          is_repeat: boolean
+          nickname: string
+          reminder_sent_at: string | null
+          reminders: number
+          status: string
+          tickets_email_sent_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          confirmed_at?: string | null
+          created_at?: string
+          email: string
+          email_key: string
+          event_id: string
+          id?: string
+          is_repeat?: boolean
+          nickname: string
+          reminder_sent_at?: string | null
+          reminders?: number
+          status?: string
+          tickets_email_sent_at?: string | null
+        }
+        Update: {
+          amount?: number
+          confirmed_at?: string | null
+          created_at?: string
+          email?: string
+          email_key?: string
+          event_id?: string
+          id?: string
+          is_repeat?: boolean
+          nickname?: string
+          reminder_sent_at?: string | null
+          reminders?: number
+          status?: string
+          tickets_email_sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solidario_donations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "solidario_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      solidario_events: {
+        Row: {
+          bonus_enabled: boolean
+          bonus_every: number
+          bonus_tickets: number
+          cover_url: string | null
+          created_at: string
+          description: string
+          euros_per_ticket: number
+          event_date: string | null
+          id: string
+          legal_info: string
+          location: string | null
+          payment_info: string
+          prizes_intro: string
+          results_published: boolean
+          slug: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          bonus_enabled?: boolean
+          bonus_every?: number
+          bonus_tickets?: number
+          cover_url?: string | null
+          created_at?: string
+          description?: string
+          euros_per_ticket?: number
+          event_date?: string | null
+          id?: string
+          legal_info?: string
+          location?: string | null
+          payment_info?: string
+          prizes_intro?: string
+          results_published?: boolean
+          slug: string
+          status?: string
+          title: string
+        }
+        Update: {
+          bonus_enabled?: boolean
+          bonus_every?: number
+          bonus_tickets?: number
+          cover_url?: string | null
+          created_at?: string
+          description?: string
+          euros_per_ticket?: number
+          event_date?: string | null
+          id?: string
+          legal_info?: string
+          location?: string | null
+          payment_info?: string
+          prizes_intro?: string
+          results_published?: boolean
+          slug?: string
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      solidario_prizes: {
+        Row: {
+          created_at: string
+          description: string
+          donor: string
+          drawn_at: string | null
+          event_id: string
+          id: string
+          image_url: string | null
+          sort_order: number
+          title: string
+          winner_notified_at: string | null
+          winner_ticket_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          donor?: string
+          drawn_at?: string | null
+          event_id: string
+          id?: string
+          image_url?: string | null
+          sort_order?: number
+          title: string
+          winner_notified_at?: string | null
+          winner_ticket_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          donor?: string
+          drawn_at?: string | null
+          event_id?: string
+          id?: string
+          image_url?: string | null
+          sort_order?: number
+          title?: string
+          winner_notified_at?: string | null
+          winner_ticket_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solidario_prizes_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "solidario_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solidario_prizes_winner_ticket_id_fkey"
+            columns: ["winner_ticket_id"]
+            isOneToOne: true
+            referencedRelation: "solidario_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      solidario_tickets: {
+        Row: {
+          created_at: string
+          email_key: string
+          event_id: string
+          id: string
+          number: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_key: string
+          event_id: string
+          id?: string
+          number: number
+        }
+        Update: {
+          created_at?: string
+          email_key?: string
+          event_id?: string
+          id?: string
+          number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solidario_tickets_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "solidario_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppressed_emails: {
         Row: {
           created_at: string
@@ -5149,6 +5358,10 @@ export type Database = {
       send_rental_due_reminders: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      solidario_sync_tickets: {
+        Args: { _email_key: string; _event: string }
+        Returns: Json
       }
     }
     Enums: {

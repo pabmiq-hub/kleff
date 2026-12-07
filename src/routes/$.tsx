@@ -8,6 +8,7 @@ import { getPublishedForm } from "@/lib/registrations.functions";
 import { resolveKonEvent } from "@/lib/kon-public.functions";
 import { retosResolveSlug } from "@/lib/retos.functions";
 import { hitsterResolveSlug } from "@/lib/hitster.functions";
+import { solidarioResolveSlug } from "@/lib/solidario.functions";
 import { PublicRegistrationPage } from "@/components/pages/PublicRegistrationPage";
 import { PublicEventPage } from "@/konektum/pages/PublicEventPage";
 import ParticipantJoin from "@/konektum/pages/ParticipantJoin";
@@ -76,6 +77,9 @@ export const Route = createFileRoute("/$")({
           // 6) Hitster game at root -> /hitster/<slug>.
           const hitster = await hitsterResolveSlug({ data: { slug: slugCandidate } });
           if (hitster) throw redirect({ to: "/hitster/$slug", params: { slug: hitster.slug }, replace: true });
+          // 7) Solidario edition at root -> /solidario/<slug>.
+          const solidario = await solidarioResolveSlug({ data: { slug: slugCandidate } });
+          if (solidario) throw redirect({ to: "/solidario/$slug", params: { slug: solidario.slug }, replace: true });
         }
 
       }
