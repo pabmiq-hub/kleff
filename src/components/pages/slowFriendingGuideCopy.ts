@@ -82,7 +82,7 @@ export interface GuideCopy {
     guideButton: string;
     otherEvents: string;
   };
-  meta: { footerLink: string; guideTitle: string; guideDescription: string; gamesTitle: string; gamesDescription: string };
+  meta: { footerLink: string; accountLink: string; guideTitle: string; guideDescription: string; gamesTitle: string; gamesDescription: string };
 }
 
 const es: GuideCopy = {
@@ -251,6 +251,7 @@ const es: GuideCopy = {
   },
   meta: {
     footerLink: "Guía de Slow Friending",
+    accountLink: "Mis eventos y conexiones",
     guideTitle: "Guía de Slow Friending — Cómo funciona el evento | KLEFF",
     guideDescription:
       "Guía paso a paso de Slow Friending: check-in, rondas, selecciones, Repetir, Super Like y Flechazo. Todo lo que necesitas saber antes de venir.",
@@ -426,6 +427,7 @@ const ca: GuideCopy = {
   },
   meta: {
     footerLink: "Guia de Slow Friending",
+    accountLink: "Els meus esdeveniments i connexions",
     guideTitle: "Guia de Slow Friending — Com funciona l'esdeveniment | KLEFF",
     guideDescription:
       "Guia pas a pas de Slow Friending: check-in, rondes, seleccions, Repetir, Super Like i Flechazo. Tot el que has de saber abans de venir.",
@@ -601,6 +603,7 @@ const en: GuideCopy = {
   },
   meta: {
     footerLink: "Slow Friending guide",
+    accountLink: "My events & connections",
     guideTitle: "Slow Friending guide — How the event works | KLEFF",
     guideDescription:
       "Step-by-step Slow Friending guide: check-in, rounds, selections, Repeat, Super Like and Flechazo. Everything you need to know before you come.",

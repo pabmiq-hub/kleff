@@ -4,9 +4,10 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   solidarioAdminList, solidarioAdminCreate, solidarioAdminDelete, solidarioAdminGet, solidarioAdminUpdate, solidarioAdminPublish,
   solidarioAdminConfirm, solidarioAdminSetStatus, solidarioAdminSaveDonation, solidarioAdminDeleteDonation, solidarioAdminResend,
-  solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners,
+  solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners, solidarioAdminTranslate,
 } from "@/lib/solidario.functions";
 import { describeRules, euros, formatTickets, parseAmount, ticketLabel, ticketsFor } from "@/lib/solidario";
+import { SOL_LANG_NAMES, type SolLang } from "@/lib/solidario-i18n";
 import { ImagePicker } from "@/components/cms/ImagePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, BellRing, Check, Copy, Download, ExternalLink, Gift, Mail, MoreVertical, Pencil, Plus, Send, Shuffle, Trash2, Trophy } from "lucide-react";
+import { ArrowLeft, BellRing, Check, Copy, Download, ExternalLink, Gift, Languages, Mail, MoreVertical, Pencil, Plus, Send, Shuffle, Trash2, Trophy } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
 
@@ -36,6 +37,24 @@ const copy = (t: string) => { void navigator.clipboard.writeText(t); toast.succe
 function AdminSolidarioPage() {
   const [selected, setSelected] = useState<string | null>(null);
   return selected ? <EditionDetail id={selected} onBack={() => setSelected(null)} /> : <EditionList onOpen={setSelected} />;
+}
+
+type Tr = Record<"ca" | "en", Record<string, string>>;
+const trOf = (i18n: unknown): Tr => { const x = (i18n ?? {}) as Partial<Tr>; return { ca: { ...x.ca }, en: { ...x.en } }; };
+const LANG_SHORT: Record<string, string> = { es: "ES", ca: "CA", en: "EN" };
+
+/** Pestañas de idioma de los textos del organizador. El castellano es la base; lo vacío se muestra en castellano. */
+function LangTabs({ lang, onChange, filled }: { lang: SolLang; onChange: (l: SolLang) => void; filled: (l: "ca" | "en") => boolean }) {
+  return (
+    <div className="inline-flex gap-1 rounded-lg border bg-muted p-1" role="tablist" aria-label="Idioma de los textos">
+      {(["es", "ca", "en"] as const).map((l) => (
+        <button key={l} type="button" role="tab" aria-selected={lang === l} onClick={() => onChange(l)}
+          className={`rounded-md px-3 py-1.5 text-sm ${lang === l ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>
+          {SOL_LANG_NAMES[l]}{l !== "es" && !filled(l) && <span className="ml-1 text-xs text-muted-foreground">(vacío)</span>}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function EditionList({ onOpen }: { onOpen: (id: string) => void }) {
@@ -229,6 +248,7 @@ function Donations({ d, reload }: P) {
                   <span className="font-medium">{x.nickname}</span>
                   <Badge variant={x.status === "confirmed" ? "default" : x.status === "pending" ? "secondary" : "outline"}>{DSTATUS[x.status]}</Badge>
                   {(x.is_repeat || (counts.get(x.email_key) ?? 0) > 1) && <Badge variant="outline">Repite</Badge>}
+                  {x.language !== "es" && <Badge variant="outline" title="Idioma en el que rellenó el formulario; sus correos salen en este idioma">{LANG_SHORT[x.language] ?? x.language}</Badge>}
                 </div>
                 <div className="truncate text-xs text-muted-foreground">{x.email} · {fmtDay(x.created_at)}{x.status === "pending" && x.reminders > 0 ? ` · ${x.reminders} ${x.reminders === 1 ? "recordatorio" : "recordatorios"}` : ""}</div>
                 {x.status === "confirmed" && p && <div className="mt-1 text-xs">{p.numbers.length ? <>{p.numbers.length} {p.numbers.length === 1 ? "número" : "números"}: <span className="font-medium">{formatTickets(p.numbers)}</span></> : "Sin números todavía"}{p.total !== x.amount ? ` · total aportado ${euros(p.total)}` : ""}{!x.tickets_email_sent_at && <span className="text-destructive"> · correo no enviado</span>}</div>}
@@ -314,7 +334,9 @@ function Prizes({ d, reload }: P) {
   const notify = useServerFn(solidarioAdminNotifyWinners);
   const publish = useServerFn(solidarioAdminPublish);
   const people = usePeople(d);
-  const [edit, setEdit] = useState<{ id?: string; title: string; donor: string; description: string; image_url: string; sort_order: number } | null>(null);
+  const translate = useServerFn(solidarioAdminTranslate);
+  const [edit, setEdit] = useState<{ id?: string; title: string; donor: string; description: string; image_url: string; sort_order: number; i18n: Tr } | null>(null);
+  const [translating, setTranslating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<{ prize: Prize; rolling: number | null; result: { number: number; nickname: string } | null } | null>(null);
@@ -357,7 +379,7 @@ function Prizes({ d, reload }: P) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between"><h3 className="font-medium">Premios</h3><Button size="sm" onClick={() => setEdit({ title: "", donor: "", description: "", image_url: "", sort_order: d.prizes.length ? Math.max(...d.prizes.map((p) => p.sort_order)) + 1 : 1 })}><Plus className="mr-1 h-4 w-4" />Añadir premio</Button></div>
+      <div className="flex items-center justify-between"><h3 className="font-medium">Premios</h3><Button size="sm" onClick={() => setEdit({ title: "", donor: "", description: "", image_url: "", sort_order: d.prizes.length ? Math.max(...d.prizes.map((p) => p.sort_order)) + 1 : 1, i18n: trOf(null) })}><Plus className="mr-1 h-4 w-4" />Añadir premio</Button></div>
       <div className="divide-y rounded-lg border bg-card">
         {d.prizes.map((p) => {
           const t = p.winner_ticket_id ? ticketById.get(p.winner_ticket_id) : null;
@@ -374,7 +396,7 @@ function Prizes({ d, reload }: P) {
                 {t
                   ? <Button size="sm" variant="ghost" onClick={async () => { if (!confirm(`¿Anular el resultado de «${p.title}»? El número ${ticketLabel(t.number)} vuelve al bombo.`)) return; try { await clear({ data: { prizeId: p.id } }); await reload(); } catch (e) { err(e); } }}>Anular</Button>
                   : <Button size="sm" disabled={!!stage} onClick={() => startDraw(p)}><Shuffle className="mr-1 h-4 w-4" />Sortear</Button>}
-                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: p.id, title: p.title, donor: p.donor, description: p.description, image_url: p.image_url ?? "", sort_order: p.sort_order })}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: p.id, title: p.title, donor: p.donor, description: p.description, image_url: p.image_url ?? "", sort_order: p.sort_order, i18n: trOf(p.i18n) })}><Pencil className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" title="Eliminar" onClick={async () => { if (!confirm(`¿Eliminar el premio «${p.title}»?`)) return; try { await del({ data: { id: p.id } }); await reload(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
               </div>
             </div>
@@ -393,6 +415,26 @@ function Prizes({ d, reload }: P) {
               <div><Label>Donado por</Label><Input value={edit.donor} onChange={(e) => setEdit({ ...edit, donor: e.target.value })} placeholder="Devir" /></div>
               <div><Label>Descripción (opcional)</Label><Textarea rows={2} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
               <div className="w-28"><Label>Orden</Label><Input type="number" min={0} value={edit.sort_order} onChange={(e) => setEdit({ ...edit, sort_order: Number(e.target.value) })} /></div>
+              <details className="rounded-lg border p-3" open={!!(edit.i18n.ca.title || edit.i18n.en.title || edit.i18n.ca.description || edit.i18n.en.description)}>
+                <summary className="cursor-pointer text-sm font-medium">Catalán e inglés (opcional)</summary>
+                <p className="mt-2 text-xs text-muted-foreground">Lo que dejes vacío se muestra en castellano. Los títulos de juegos no suelen necesitar traducción.</p>
+                <div className="mt-3 space-y-3">
+                  {(["ca", "en"] as const).map((l) => (
+                    <div key={l} className="space-y-2">
+                      <Label>{SOL_LANG_NAMES[l]}</Label>
+                      <Input value={edit.i18n[l].title ?? ""} placeholder={edit.title || "Premio"} onChange={(e) => setEdit({ ...edit, i18n: { ...edit.i18n, [l]: { ...edit.i18n[l], title: e.target.value } } })} />
+                      <Textarea rows={2} value={edit.i18n[l].description ?? ""} placeholder={edit.description || "Descripción"} onChange={(e) => setEdit({ ...edit, i18n: { ...edit.i18n, [l]: { ...edit.i18n[l], description: e.target.value } } })} />
+                    </div>
+                  ))}
+                  <Button type="button" size="sm" variant="outline" disabled={translating || !edit.description.trim()} onClick={async () => {
+                    setTranslating(true);
+                    try {
+                      const r = await translate({ data: { texts: { description: edit.description } } });
+                      setEdit((c) => c && ({ ...c, i18n: { ca: { ...c.i18n.ca, description: c.i18n.ca.description?.trim() ? c.i18n.ca.description : r.ca.description ?? "" }, en: { ...c.i18n.en, description: c.i18n.en.description?.trim() ? c.i18n.en.description : r.en.description ?? "" } } }));
+                    } catch (e) { err(e); } finally { setTranslating(false); }
+                  }}><Languages className="mr-1 h-4 w-4" />{translating ? "Traduciendo…" : "Traducir la descripción"}</Button>
+                </div>
+              </details>
             </div>
           )}
           <DialogFooter><Button disabled={uploading || !edit?.title.trim()} onClick={async () => { if (!edit) return; try { await save({ data: { ...edit, eventId: d.event.id } }); setEdit(null); await reload(); } catch (e) { err(e); } }}>{uploading ? "Subiendo imagen…" : "Guardar"}</Button></DialogFooter>
@@ -423,6 +465,10 @@ function toLocalInput(iso: string | null) {
 
 function Settings({ d, reload }: P) {
   const save = useServerFn(solidarioAdminUpdate);
+  const translate = useServerFn(solidarioAdminTranslate);
+  const [lang, setLang] = useState<SolLang>("es");
+  const [tr, setTr] = useState<Tr>(() => trOf(d.event.i18n));
+  const [translating, setTranslating] = useState(false);
   const e = d.event;
   const [f, setF] = useState({
     title: e.title, slug: e.slug, date: toLocalInput(e.event_date), location: e.location ?? "", cover_url: e.cover_url ?? "", status: e.status,
@@ -445,7 +491,7 @@ function Settings({ d, reload }: P) {
   const submit = async () => {
     if (!rules) { toast.error("Revisa los importes de las reglas de la rifa."); return; }
     try {
-      await save({ data: { id: e.id, title: f.title, slug: f.slug, event_date: f.date ? new Date(f.date).toISOString() : null, location: f.location, cover_url: f.cover_url, status: f.status, description: f.description, payment_info: f.payment_info, legal_info: f.legal_info, prizes_intro: f.prizes_intro, ...rules } });
+      await save({ data: { id: e.id, title: f.title, slug: f.slug, event_date: f.date ? new Date(f.date).toISOString() : null, location: f.location, cover_url: f.cover_url, status: f.status, description: f.description, payment_info: f.payment_info, legal_info: f.legal_info, prizes_intro: f.prizes_intro, i18n: tr, ...rules } });
       toast.success("Guardado");
       await reload();
     } catch (x) { err(x); }
@@ -479,11 +525,43 @@ function Settings({ d, reload }: P) {
           <p className="text-xs text-muted-foreground">Los números se calculan sobre el total validado de cada persona (mismo correo). Fija las reglas antes de validar pagos: los números ya emitidos solo se recalculan cuando esa persona vuelve a aportar o editas su importe.</p>
         </section>
 
-        <section className="space-y-3">
-          <div><Label>Información del evento</Label><Textarea rows={6} value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} placeholder="Qué es el evento, a quién va destinada la recaudación…" /></div>
-          <div><Label>Cómo hacer el abono</Label><Textarea rows={4} value={f.payment_info} onChange={(x) => setF({ ...f, payment_info: x.target.value })} placeholder="Bizum al 600 000 000 o transferencia a ES00…" /><p className="mt-1 text-xs text-muted-foreground">El formulario y los correos añaden solos el aviso de indicar el pseudónimo en el concepto.</p></div>
-          <div><Label>Información legal</Label><Textarea rows={4} value={f.legal_info} onChange={(x) => setF({ ...f, legal_info: x.target.value })} /></div>
-          <div><Label>Texto de la página de premios</Label><Textarea rows={3} value={f.prizes_intro} onChange={(x) => setF({ ...f, prizes_intro: x.target.value })} placeholder="Gracias a las editoriales y personas que han donado estos juegos…" /></div>
+        <section className="space-y-3 rounded-lg border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-medium">Textos</h3>
+            <LangTabs lang={lang} onChange={setLang} filled={(l) => Object.values(tr[l]).some((v) => v.trim())} />
+          </div>
+          {lang === "es" ? (
+            <>
+              <p className="text-xs text-muted-foreground">Es una sola edición con un solo enlace: la página lleva un selector ES / CA / EN. Escribe aquí en castellano y añade el catalán y el inglés en sus pestañas.</p>
+              <div><Label>Información del evento</Label><Textarea rows={6} value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} placeholder="Qué es el evento, a quién va destinada la recaudación…" /></div>
+              <div><Label>Cómo hacer el abono</Label><Textarea rows={4} value={f.payment_info} onChange={(x) => setF({ ...f, payment_info: x.target.value })} placeholder="Bizum al 600 000 000 o transferencia a ES00…" /><p className="mt-1 text-xs text-muted-foreground">El formulario y los correos añaden solos el aviso de indicar el pseudónimo en el concepto.</p></div>
+              <div><Label>Información legal</Label><Textarea rows={4} value={f.legal_info} onChange={(x) => setF({ ...f, legal_info: x.target.value })} /></div>
+              <div><Label>Texto de la página de premios</Label><Textarea rows={3} value={f.prizes_intro} onChange={(x) => setF({ ...f, prizes_intro: x.target.value })} placeholder="Gracias a las editoriales y personas que han donado estos juegos…" /></div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">Lo que dejes vacío se muestra en castellano. Los botones y avisos de la página ya están traducidos.</p>
+                <Button type="button" size="sm" variant="outline" disabled={translating} onClick={async () => {
+                  setTranslating(true);
+                  try {
+                    const r = await translate({ data: { texts: { title: f.title, location: f.location, description: f.description, payment_info: f.payment_info, legal_info: f.legal_info, prizes_intro: f.prizes_intro } } });
+                    // Solo rellena lo vacío: nunca pisa una traducción ya escrita.
+                    setTr((c) => { const n = trOf(c); for (const l of ["ca", "en"] as const) for (const [k, v] of Object.entries(r[l])) if (!n[l][k]?.trim()) n[l][k] = v; return n; });
+                    toast.success("Traducción lista en catalán e inglés. Revísala y guarda.");
+                  } catch (x) { err(x); } finally { setTranslating(false); }
+                }}><Languages className="mr-1 h-4 w-4" />{translating ? "Traduciendo…" : "Rellenar lo vacío con traducción automática"}</Button>
+              </div>
+              {([["title", "Título", 0, f.title], ["location", "Lugar", 0, f.location], ["description", "Información del evento", 6, f.description], ["payment_info", "Cómo hacer el abono", 4, f.payment_info], ["legal_info", "Información legal", 4, f.legal_info], ["prizes_intro", "Texto de la página de premios", 3, f.prizes_intro]] as const).map(([key, label, rows, base]) => (
+                <div key={`${lang}-${key}`}>
+                  <Label>{label} · {SOL_LANG_NAMES[lang]}</Label>
+                  {rows
+                    ? <Textarea rows={rows} value={tr[lang][key] ?? ""} placeholder={base} onChange={(x) => setTr({ ...tr, [lang]: { ...tr[lang], [key]: x.target.value } })} />
+                    : <Input value={tr[lang][key] ?? ""} placeholder={base} onChange={(x) => setTr({ ...tr, [lang]: { ...tr[lang], [key]: x.target.value } })} />}
+                </div>
+              ))}
+            </>
+          )}
         </section>
         <Button onClick={submit} disabled={uploading}>{uploading ? "Subiendo imagen…" : "Guardar"}</Button>
       </div>

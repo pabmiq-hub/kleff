@@ -221,7 +221,7 @@ serve(async (req) => {
     // Fetch preferences for all tablemates + existing selections + super like/crush info in parallel
     const [preferencesResult, selectionsResult, sentSuperLikeResult, receivedSuperLikeResult, existingCrushResult, superLikeRewardsResult, crushRewardsResult, receivedCrushResult, repeatRequestsResult, repeatRewardsResult] = await Promise.all([
       tablemateIds.size > 0
-        ? supabase.from('participants').select('id, name, first_name, last_name, preference, dating_preference, gender').in('id', Array.from(tablemateIds))
+        ? supabase.from('participants').select('id, name, first_name, last_name, preference, dating_preference, gender, global_participant_id').in('id', Array.from(tablemateIds))
         : Promise.resolve({ data: [], error: null }),
       supabase.from('participant_selections').select('selected_id, selection_type, is_super_like').eq('event_id', eventId).eq('selector_id', participant.id),
       // Has this participant already sent a super like?
@@ -252,6 +252,23 @@ serve(async (req) => {
       }
     }
 
+    // Tablemates who saved an avatar in "Mi cuenta". Only a flag is read here: the image
+    // itself is served by /api/public/kon-avatar/<participant id>, so this payload (polled
+    // during the event) never carries image data. A failure here just means no avatars.
+    const withAvatar = new Set<string>();
+    try {
+      const profileOf = new Map<string, string>();
+      for (const p of (preferencesResult.data || []) as any[]) if (p.global_participant_id) profileOf.set(p.id, p.global_participant_id);
+      const profileIds = [...new Set(profileOf.values())];
+      if (profileIds.length) {
+        const { data: profiles } = await supabase.from('global_participants').select('id').in('id', profileIds).not('avatar_url', 'is', null);
+        const saved = new Set((profiles || []).map((g: any) => g.id));
+        for (const [pid, gid] of profileOf) if (saved.has(gid)) withAvatar.add(pid);
+      }
+    } catch (err) {
+      console.error('[get-table-assignments] avatars unavailable', err);
+    }
+
     // Build final assignments with anonymized names and preferences
     const finalAssignments = assignments.map(a => ({
       round: a.round,
@@ -262,6 +279,7 @@ serve(async (req) => {
         preference: preferencesMap.get(tm.id)?.preference || null,
         dating_preference: preferencesMap.get(tm.id)?.dating_preference || null,
         gender: preferencesMap.get(tm.id)?.gender || null,
+        avatar_url: withAvatar.has(tm.id) ? `/api/public/kon-avatar/${tm.id}` : null,
       }))
     }));
 

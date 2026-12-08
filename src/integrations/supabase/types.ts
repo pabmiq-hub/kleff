@@ -4620,6 +4620,7 @@ export type Database = {
           event_id: string
           id: string
           is_repeat: boolean
+          language: string
           nickname: string
           reminder_sent_at: string | null
           reminders: number
@@ -4636,6 +4637,7 @@ export type Database = {
           event_id: string
           id?: string
           is_repeat?: boolean
+          language?: string
           nickname: string
           reminder_sent_at?: string | null
           reminders?: number
@@ -4651,6 +4653,7 @@ export type Database = {
           event_id?: string
           id?: string
           is_repeat?: boolean
+          language?: string
           nickname?: string
           reminder_sent_at?: string | null
           reminders?: number
@@ -4677,6 +4680,7 @@ export type Database = {
           description: string
           euros_per_ticket: number
           event_date: string | null
+          i18n: NonNullable<Json>
           id: string
           legal_info: string
           location: string | null
@@ -4697,6 +4701,7 @@ export type Database = {
           description?: string
           euros_per_ticket?: number
           event_date?: string | null
+          i18n?: NonNullable<Json>
           id?: string
           legal_info?: string
           location?: string | null
@@ -4716,6 +4721,7 @@ export type Database = {
           description?: string
           euros_per_ticket?: number
           event_date?: string | null
+          i18n?: NonNullable<Json>
           id?: string
           legal_info?: string
           location?: string | null
@@ -4735,6 +4741,7 @@ export type Database = {
           donor: string
           drawn_at: string | null
           event_id: string
+          i18n: NonNullable<Json>
           id: string
           image_url: string | null
           sort_order: number
@@ -4749,6 +4756,7 @@ export type Database = {
           donor?: string
           drawn_at?: string | null
           event_id: string
+          i18n?: NonNullable<Json>
           id?: string
           image_url?: string | null
           sort_order?: number
@@ -4762,6 +4770,7 @@ export type Database = {
           donor?: string
           drawn_at?: string | null
           event_id?: string
+          i18n?: NonNullable<Json>
           id?: string
           image_url?: string | null
           sort_order?: number

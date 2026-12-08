@@ -1,3 +1,4 @@
+import { clockOffset, secondsLeft } from "@/lib/hitster";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -79,7 +80,8 @@ export function HitsterHostPanel({ gameId, collabToken, onBack }: HitsterHostPan
   const removeCollabFn = useServerFn(hitsterAdminRemoveCollaborator);
 
   const qKey = ["hitster-host", gameId, collabToken ?? "admin"];
-  const { data, isLoading, error } = useQuery({
+  const clockRef = useRef<number | null>(null);
+  const { data, isLoading, error, dataUpdatedAt } = useQuery({
     queryKey: qKey,
     queryFn: () => getFn({ data: { gameId, collabToken } }),
     refetchInterval: 2000,
@@ -192,10 +194,9 @@ export function HitsterHostPanel({ gameId, collabToken, onBack }: HitsterHostPan
   const publicUrl = `${origin}/${game.slug}`;
   const cats = HITSTER_CATEGORIES[game.side];
 
-  const serverDelta = data.serverNow - nowTick;
-  const remainingSec = currentRound
-    ? Math.max(0, Math.ceil((new Date(currentRound.ends_at).getTime() - (nowTick + serverDelta)) / 1000))
-    : 0;
+  // El desfase se mide al recibir cada respuesta; entre consultas cuenta el reloj del dispositivo.
+  clockRef.current = clockOffset(clockRef.current, data.serverNow, dataUpdatedAt);
+  const remainingSec = currentRound ? secondsLeft(currentRound.ends_at, nowTick, clockRef.current) : 0;
 
   const winners = participants.filter((p) => game.winner_participant_ids.includes(p.id));
   const tied = participants.filter((p) => game.tiebreak_participant_ids.includes(p.id));

@@ -283,3 +283,16 @@ export function evaluateGameOutcome(params: {
   }
   return { status: "playing", winnerIds: [], tiebreakIds: [] };
 }
+/**
+ * Diferencia entre el reloj del servidor y el del dispositivo, medida al recibir cada respuesta.
+ * Cada muestra queda corta por lo que tardó la red, así que la mayor es la más fiel.
+ */
+export function clockOffset(prev: number | null, serverNow: number, receivedAt: number): number {
+  const sample = serverNow - receivedAt;
+  return prev === null ? sample : Math.max(prev, sample);
+}
+
+/** Segundos que quedan de ronda según el reloj del dispositivo corregido: baja de uno en uno entre consultas. */
+export function secondsLeft(endsAt: string | number, deviceNow: number, offset: number): number {
+  return Math.max(0, Math.ceil((new Date(endsAt).getTime() - (deviceNow + offset)) / 1000));
+}

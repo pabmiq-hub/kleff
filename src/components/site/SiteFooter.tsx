@@ -68,6 +68,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link to="/mi-cuenta" className="hover:text-coral transition-colors font-medium">
+                {guideCopy[guideLang(locale)].meta.accountLink}
+              </Link>
+            </li>
+            <li>
               <Link to={href("/contact")} className="hover:text-coral transition-colors font-medium">
                 {t.nav.contact}
               </Link>

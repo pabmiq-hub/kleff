@@ -18,11 +18,13 @@ ALTER TABLE public.kon_reminder_claims ENABLE ROW LEVEL SECURITY;
 -- Los eventos nuevos recuerdan solos 24 h antes, salvo que se cambie en Ajustes.
 ALTER TABLE public.kon_events ALTER COLUMN reminder_mode SET DEFAULT '24h';
 
--- Tarea programada (solo en la base propia): cada 15 minutos llama a la web para
--- enviar los recordatorios que toquen. Repetirla no envía nada dos veces.
+-- Tarea programada (solo en la base propia): un envío al día a las 18:00 de Madrid.
+-- pg_cron va en UTC, así que se llama en las dos horas UTC posibles (verano/invierno)
+-- y la web ignora la que no es las 18:00; dentro de esa hora se repite cada 10 minutos
+-- para terminar lotes grandes y reintentar fallos. Repetirla no envía nada dos veces.
 SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = 'kon-event-reminders';
 SELECT cron.schedule(
   'kon-event-reminders',
-  '*/15 * * * *',
+  '*/10 16,17 * * *',
   $$ select net.http_post(url:='https://kleff.es/api/public/hooks/kon-reminders', headers:='{"Content-Type": "application/json"}'::jsonb, body:='{}'::jsonb, timeout_milliseconds:=120000) $$
 );

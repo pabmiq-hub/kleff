@@ -69,5 +69,18 @@ export function guideEmailBlock(event: GuideBlockEvent, primaryColor: string): s
         <a href="${SITE}${guidePath(lang)}" target="_blank" style="display: inline-block; margin: 4px; padding: 11px 20px; background: ${primaryColor}; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">📖 ${c.guide}</a>
         ${gamesButton}
       </div>
+      ${accountEmailNote(event.language, primaryColor)}
     </div>`;
+}
+
+const ACCOUNT: Record<GuideLang, [string, string]> = {
+  es: ["Tus eventos, tus conexiones y tu avatar, siempre a mano en", "Mi cuenta"],
+  ca: ["Els teus esdeveniments, les teves connexions i el teu avatar, sempre a mà a", "El meu compte"],
+  en: ["Your events, your connections and your avatar, always at hand in", "My account"],
+};
+
+/** One-line pointer to the participant account ("Mi cuenta"), in the event's language. */
+export function accountEmailNote(language: unknown, primaryColor = "#E5563D"): string {
+  const [text, label] = ACCOUNT[guideLang(language)];
+  return `<p style="margin: 18px 0 0; text-align: center; color: #6b7280; font-size: 13px; line-height: 1.5;">${text} <a href="${SITE}/mi-cuenta" target="_blank" style="color: ${primaryColor}; font-weight: 600;">${label}</a>.</p>`;
 }

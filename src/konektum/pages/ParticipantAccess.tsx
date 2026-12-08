@@ -5,7 +5,7 @@ import { useParams, useSearchParams, Link } from "@/konektum/router";
 import { Button } from "@/konektum/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/konektum/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/konektum/ui/tabs";
-import { BookOpen, Dices, ExternalLink } from "lucide-react";
+import { UserRound, BookOpen, Dices, ExternalLink } from "lucide-react";
 import { guidePath, gamesPath } from "@/konektum/lib/eventGames";
 import { getSlowFriendingHub } from "@/lib/kon-guide.functions";
 import { ArrowLeft, Sparkles, AlertCircle, Loader2, Users, Smile, CheckCircle, Clock, Heart, KeyRound, Table2, Lock, MinusCircle, HelpCircle, Repeat2, Pencil, Send, Gamepad2 } from "lucide-react";
@@ -61,7 +61,7 @@ interface MatchSelection {
 interface TableAssignment {
   round: number;
   table: number;
-  tablemates: { id: string; name: string; preference?: string | null; dating_preference?: string | null; gender?: string | null }[];
+  tablemates: { id: string; name: string; preference?: string | null; dating_preference?: string | null; gender?: string | null; avatar_url?: string | null }[];
 }
 
 interface ExistingSelection {
@@ -1479,7 +1479,10 @@ const ParticipantAccess = () => {
                             <p className="text-xs text-muted-foreground mb-1">{t.access.tablemates}</p>
                             <div className="flex flex-wrap gap-1">
                               {assignment.tablemates.map(tm => (
-                                <Badge key={tm.id} variant="outline" className="text-xs">{tm.name}</Badge>
+                                <Badge key={tm.id} variant="outline" className={`text-xs ${tm.avatar_url ? "gap-1.5 py-0.5 pl-0.5" : ""}`}>
+                                  {tm.avatar_url && <img src={tm.avatar_url} alt="" width={24} height={24} loading="lazy" className="h-6 w-6 rounded-full bg-muted object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
+                                  {tm.name}
+                                </Badge>
                               ))}
                             </div>
                           </div>
@@ -1837,6 +1840,16 @@ const ParticipantAccess = () => {
                       <ExternalLink className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                     </a>
                   )}
+                  <a
+                    href="/mi-cuenta"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-11 items-center gap-2 rounded-lg border p-3 text-sm font-semibold bg-background hover:bg-muted/60 transition-colors"
+                  >
+                    <UserRound className="w-4 h-4 text-primary shrink-0" />
+                    <span className="flex-1">{eventLang === 'es' ? 'Mi cuenta: eventos, conexiones y avatar' : 'My account: events, connections and avatar'}</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  </a>
                 </div>
 
                 <button

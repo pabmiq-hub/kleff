@@ -1,57 +1,65 @@
 // Correos de Solidario (solo servidor). Reutilizan la plantilla de marca de KLEFF.
 import { escape, layout } from "@/lib/email/templates.server";
 import { sendEmailSafe } from "@/lib/email/send.server";
-import { describeRules, euros, formatTickets, ticketLabel, type TicketRules } from "@/lib/solidario";
+import { euros, formatTickets, ticketLabel, type TicketRules } from "@/lib/solidario";
+import { describeRulesIn, solCopy, solPath, type SolLang } from "@/lib/solidario-i18n";
 
 const SITE = "https://kleff.es";
 const nl2br = (s: string) => escape(s).replace(/\n/g, "<br>");
 const box = (html: string) => `<div style="background:#ffffff;border:1px solid #e5e0d5;border-radius:12px;padding:14px 16px;margin:16px 0;">${html}</div>`;
 
 type Ev = { title: string; slug: string; payment_info: string } & TicketRules;
+// La plantilla de marca lleva el pie en castellano: se cambia por el del idioma de la persona.
+const wrap = (lang: SolLang, o: Parameters<typeof layout>[0]) =>
+  layout(o).replace('<html lang="es">', `<html lang="${lang}">`).replace(solCopy.es.mailFooter, solCopy[lang].mailFooter);
 const send = (to: string, subject: string, html: string, type: string) =>
   sendEmailSafe({ to, subject, html, tags: [{ name: "type", value: type }] }).then(Boolean);
+const prizesCta = (ev: Ev, lang: SolLang) => ({ ctaLabel: solCopy[lang].seePrizes, ctaUrl: `${SITE}${solPath(lang, ev.slug, true)}` });
 
-/** Al rellenar el formulario, y también como recordatorio de abono pendiente. */
-export function sendPaymentEmail(ev: Ev, d: { nickname: string; email: string; amount: number }, reminder: boolean) {
+/** Al rellenar el formulario, y también como recordatorio de abono pendiente. `ev` llega ya en el idioma de la persona. */
+export function sendPaymentEmail(ev: Ev, d: { nickname: string; email: string; amount: number; lang: SolLang }, reminder: boolean) {
+  const t = solCopy[d.lang];
+  const title = escape(ev.title), amount = euros(d.amount);
   const body = `
-    <h1 style="font-size:22px;margin:0 0 12px;">${reminder ? "Tu aportación sigue pendiente" : "¡Gracias por sumarte!"}</h1>
-    <p>Hola, <strong>${escape(d.nickname)}</strong>:</p>
-    <p>${reminder
-      ? `Te apuntaste a <strong>${escape(ev.title)}</strong> con una aportación de <strong>${euros(d.amount)}</strong>, pero todavía no nos consta el abono.`
-      : `Hemos recibido tu inscripción a <strong>${escape(ev.title)}</strong> con una aportación de <strong>${euros(d.amount)}</strong>.`}</p>
-    ${box(`<strong>Cómo hacer el abono</strong><br>${nl2br(ev.payment_info || "Por Bizum o transferencia.")}<br><br>Indica tu pseudónimo en el concepto: <strong>${escape(d.nickname)}</strong>`)}
-    <p>En cuanto validemos el pago te enviaremos tus números para la rifa (${escape(describeRules(ev))}).</p>
-    ${reminder ? `<p style="font-size:13px;color:#6b6b6b;">Si ya lo has abonado o al final no puedes participar, responde a este correo y lo arreglamos.</p>` : ""}`;
-  return send(d.email, reminder ? `Recordatorio: tu aportación a ${ev.title}` : `Tu aportación a ${ev.title}`,
-    layout({ title: ev.title, preview: `Aportación de ${euros(d.amount)} pendiente de abono`, bodyHtml: body, ctaLabel: "Ver los premios", ctaUrl: `${SITE}/solidario/${ev.slug}/premios` }),
+    <h1 style="font-size:22px;margin:0 0 12px;">${reminder ? t.mailPendingTitle : t.mailReceivedTitle}</h1>
+    <p>${t.mailHello(escape(d.nickname))}</p>
+    <p>${reminder ? t.mailPendingText(title, amount) : t.mailReceivedText(title, amount)}</p>
+    ${box(`<strong>${t.howToPay}</strong><br>${nl2br(ev.payment_info || t.payFallback)}<br><br>${t.mailConcept} <strong>${escape(d.nickname)}</strong>`)}
+    <p>${t.mailAfterPay(escape(describeRulesIn(ev, d.lang)))}</p>
+    ${reminder ? `<p style="font-size:13px;color:#6b6b6b;">${t.mailPendingHelp}</p>` : ""}`;
+  return send(d.email, reminder ? t.mailPendingSubject(ev.title) : t.mailReceivedSubject(ev.title),
+    wrap(d.lang, { title: ev.title, preview: t.mailPendingPreview(amount), bodyHtml: body, ...prizesCta(ev, d.lang) }),
     reminder ? "solidario_reminder" : "solidario_received");
 }
 
 /** Al validar el pago (y al reenviar): total de números y su numeración. */
-export function sendTicketsEmail(ev: Ev, p: { nickname: string; email: string; total: number; numbers: number[]; added: number[] }) {
+export function sendTicketsEmail(ev: Ev, p: { nickname: string; email: string; total: number; numbers: number[]; added: number[]; lang: SolLang }) {
+  const t = solCopy[p.lang];
   const n = p.numbers.length;
   const isTopUp = p.added.length > 0 && p.added.length < n;
+  const rules = escape(describeRulesIn(ev, p.lang));
   const body = `
-    <h1 style="font-size:22px;margin:0 0 12px;">${n ? "¡Ya tienes tus números!" : "Aportación recibida"}</h1>
-    <p>Hola, <strong>${escape(p.nickname)}</strong>:</p>
-    <p>Hemos validado tu aportación a <strong>${escape(ev.title)}</strong>. Llevas aportados <strong>${euros(p.total)}</strong>. ¡Mil gracias!</p>
-    ${isTopUp ? `<p>Has sumado <strong>${p.added.length}</strong> ${p.added.length === 1 ? "número nuevo" : "números nuevos"}: ${escape(formatTickets(p.added))}.</p>` : ""}
+    <h1 style="font-size:22px;margin:0 0 12px;">${n ? t.mailTicketsTitle : t.mailNoTicketsTitle}</h1>
+    <p>${t.mailHello(escape(p.nickname))}</p>
+    <p>${t.mailValidated(escape(ev.title), euros(p.total))}</p>
+    ${isTopUp ? `<p>${t.mailTopUp(p.added.length, escape(formatTickets(p.added)))}</p>` : ""}
     ${n
-      ? box(`<div style="font-size:13px;color:#6b6b6b;">Tus números para la rifa</div><div style="font-size:30px;font-weight:700;">${n} ${n === 1 ? "número" : "números"}</div><div style="font-size:17px;font-weight:600;margin-top:6px;">${escape(formatTickets(p.numbers))}</div>`)
-      : `<p>Con este importe todavía no llegas a un número para la rifa (${escape(describeRules(ev))}). Si haces otra aportación con este mismo correo, se sumará a la anterior.</p>`}
-    <p style="font-size:13px;color:#6b6b6b;">Guarda este correo: si te toca algún premio te avisaremos aquí.</p>`;
-  return send(p.email, n ? `Tus ${n} números para ${ev.title}` : `Aportación recibida · ${ev.title}`,
-    layout({ title: ev.title, preview: n ? `Tus números: ${formatTickets(p.numbers)}` : "Aportación recibida", bodyHtml: body, ctaLabel: "Ver los premios", ctaUrl: `${SITE}/solidario/${ev.slug}/premios` }),
+      ? box(`<div style="font-size:13px;color:#6b6b6b;">${t.mailYourNumbers}</div><div style="font-size:30px;font-weight:700;">${t.mailCount(n)}</div><div style="font-size:17px;font-weight:600;margin-top:6px;">${escape(formatTickets(p.numbers))}</div>`)
+      : `<p>${t.mailNotEnough(rules)}</p>`}
+    <p style="font-size:13px;color:#6b6b6b;">${t.mailKeep}</p>`;
+  return send(p.email, n ? t.mailTicketsSubject(n, ev.title) : t.mailNoTicketsSubject(ev.title),
+    wrap(p.lang, { title: ev.title, preview: n ? t.mailTicketsPreview(formatTickets(p.numbers)) : t.mailNoTicketsTitle, bodyHtml: body, ...prizesCta(ev, p.lang) }),
     "solidario_tickets");
 }
 
 /** A cada persona premiada: sus números ganadores y el premio de cada uno. */
-export function sendWinnerEmail(ev: Ev, p: { nickname: string; email: string; wins: { number: number; prize: string; donor: string }[] }) {
-  const rows = p.wins.map((w) => `<div style="padding:8px 0;border-top:1px solid #e5e0d5;"><strong>${ticketLabel(w.number)}</strong> · ${escape(w.prize)}${w.donor ? `<br><span style="font-size:13px;color:#6b6b6b;">Donado por ${escape(w.donor)}</span>` : ""}</div>`).join("");
+export function sendWinnerEmail(ev: Ev, p: { nickname: string; email: string; lang: SolLang; wins: { number: number; prize: string; donor: string }[] }) {
+  const t = solCopy[p.lang];
+  const rows = p.wins.map((w) => `<div style="padding:8px 0;border-top:1px solid #e5e0d5;"><strong>${ticketLabel(w.number)}</strong> · ${escape(w.prize)}${w.donor ? `<br><span style="font-size:13px;color:#6b6b6b;">${t.donatedBy} ${escape(w.donor)}</span>` : ""}</div>`).join("");
   const body = `
-    <h1 style="font-size:22px;margin:0 0 12px;">¡Enhorabuena, ${escape(p.nickname)}!</h1>
-    <p>En la rifa de <strong>${escape(ev.title)}</strong> ${p.wins.length === 1 ? "ha salido uno de tus números" : `han salido ${p.wins.length} de tus números`}:</p>
+    <h1 style="font-size:22px;margin:0 0 12px;">${t.mailWinTitle(escape(p.nickname))}</h1>
+    <p>${t.mailWinText(escape(ev.title), p.wins.length)}</p>
     ${box(rows)}
-    <p>Responde a este correo y te contamos cómo recoger ${p.wins.length === 1 ? "tu premio" : "tus premios"}. ¡Gracias por tu aportación!</p>`;
-  return send(p.email, `¡Te ha tocado un premio en ${ev.title}!`, layout({ title: ev.title, preview: "Uno de tus números ha sido premiado", bodyHtml: body }), "solidario_winner");
+    <p>${t.mailWinCollect(p.wins.length)}</p>`;
+  return send(p.email, t.mailWinSubject(ev.title), wrap(p.lang, { title: ev.title, preview: t.mailWinPreview, bodyHtml: body }), "solidario_winner");
 }

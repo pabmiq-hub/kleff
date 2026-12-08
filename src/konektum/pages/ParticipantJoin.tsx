@@ -1415,7 +1415,7 @@ const ParticipantJoin = ({
                       </div>
 
                       <div className="space-y-2" data-field-error={hasErr("phone") ? "true" : undefined}>
-                        <Label htmlFor="phone" className={hasErr("phone") ? "text-destructive" : undefined}>{t.join.phoneLabel} *</Label>
+                        <Label htmlFor="phone" className={hasErr("phone") ? "text-destructive" : undefined}>{t.join.phoneLabel.replace(/\s*\*\s*$/, "")} *</Label>
                         <Input id="phone" type="tel" value={phone} onChange={(e) => { setPhone(e.target.value); clearErr("phone"); }} placeholder={t.join.phonePlaceholder} aria-invalid={hasErr("phone")} className={hasErr("phone") ? errorInputClass : undefined} />
                         <FieldError show={hasErr("phone")} message={fieldErrorMessage(eventLang)} />
                       </div>

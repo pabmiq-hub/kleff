@@ -160,6 +160,8 @@ import { Route as AppRentalsActiveRouteImport } from './routes/app.rentals.activ
 import { Route as AppRentalsHistoryRouteImport } from './routes/app.rentals.history'
 import { Route as AppRentalsRequestsRouteImport } from './routes/app.rentals.requests'
 import { Route as AuthLudoyaCallbackRouteImport } from './routes/auth.ludoya.callback'
+import { Route as CaSolidarioSlugRouteImport } from './routes/ca.solidario.$slug'
+import { Route as EnSolidarioSlugRouteImport } from './routes/en.solidario.$slug'
 import { Route as EventIdAccessRouteImport } from './routes/event.$id.access'
 import { Route as EventIdCheckinRouteImport } from './routes/event.$id.checkin'
 import { Route as EventIdJoinRouteImport } from './routes/event.$id.join'
@@ -180,8 +182,11 @@ import { Route as AdminKonektumEventosNuevoRouteImport } from './routes/admin.ko
 import { Route as ApiPublicHooksEventThanksRouteImport } from './routes/api.public.hooks.event-thanks'
 import { Route as ApiPublicHooksFeaturedDispatchRouteImport } from './routes/api.public.hooks.featured-dispatch'
 import { Route as ApiPublicHooksKonRemindersRouteImport } from './routes/api.public.hooks.kon-reminders'
+import { Route as ApiPublicKonAvatarIdRouteImport } from './routes/api.public.kon-avatar.$id'
 import { Route as ApiPublicKonFnRouteImport } from './routes/api.public.kon.$fn'
 import { Route as ApiPublicRegistroIcsTokenRouteImport } from './routes/api.public.registro-ics.$token'
+import { Route as CaSolidarioSlugPremiosRouteImport } from './routes/ca.solidario.$slug_.premios'
+import { Route as EnSolidarioSlugPremiosRouteImport } from './routes/en.solidario.$slug_.premios'
 import { Route as EventIdCancelParticipantIdRouteImport } from './routes/event.$id.cancel.$participantId'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
 import { Route as ActividadesJuegosGameIdPartidasSessionIdRouteImport } from './routes/actividades_.juegos.$gameId.partidas.$sessionId'
@@ -947,6 +952,16 @@ const AuthLudoyaCallbackRoute = AuthLudoyaCallbackRouteImport.update({
   path: '/auth/ludoya/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CaSolidarioSlugRoute = CaSolidarioSlugRouteImport.update({
+  id: '/ca/solidario/$slug',
+  path: '/ca/solidario/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnSolidarioSlugRoute = EnSolidarioSlugRouteImport.update({
+  id: '/en/solidario/$slug',
+  path: '/en/solidario/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EventIdAccessRoute = EventIdAccessRouteImport.update({
   id: '/event/$id/access',
   path: '/event/$id/access',
@@ -1057,6 +1072,11 @@ const ApiPublicHooksKonRemindersRoute =
     path: '/api/public/hooks/kon-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicKonAvatarIdRoute = ApiPublicKonAvatarIdRouteImport.update({
+  id: '/api/public/kon-avatar/$id',
+  path: '/api/public/kon-avatar/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicKonFnRoute = ApiPublicKonFnRouteImport.update({
   id: '/api/public/kon/$fn',
   path: '/api/public/kon/$fn',
@@ -1068,6 +1088,16 @@ const ApiPublicRegistroIcsTokenRoute =
     path: '/api/public/registro-ics/$token',
     getParentRoute: () => rootRouteImport,
   } as any)
+const CaSolidarioSlugPremiosRoute = CaSolidarioSlugPremiosRouteImport.update({
+  id: '/ca/solidario/$slug_/premios',
+  path: '/ca/solidario/$slug/premios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnSolidarioSlugPremiosRoute = EnSolidarioSlugPremiosRouteImport.update({
+  id: '/en/solidario/$slug_/premios',
+  path: '/en/solidario/$slug/premios',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EventIdCancelParticipantIdRoute =
   EventIdCancelParticipantIdRouteImport.update({
     id: '/event/$id/cancel/$participantId',
@@ -1230,6 +1260,8 @@ export interface FileRoutesByFullPath {
   '/app/rentals/history': typeof AppRentalsHistoryRoute
   '/app/rentals/requests': typeof AppRentalsRequestsRoute
   '/auth/ludoya/callback': typeof AuthLudoyaCallbackRoute
+  '/ca/solidario/$slug': typeof CaSolidarioSlugRoute
+  '/en/solidario/$slug': typeof EnSolidarioSlugRoute
   '/event/$id/access': typeof EventIdAccessRoute
   '/event/$id/checkin': typeof EventIdCheckinRoute
   '/event/$id/join': typeof EventIdJoinRoute
@@ -1256,8 +1288,11 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/event-thanks': typeof ApiPublicHooksEventThanksRoute
   '/api/public/hooks/featured-dispatch': typeof ApiPublicHooksFeaturedDispatchRoute
   '/api/public/hooks/kon-reminders': typeof ApiPublicHooksKonRemindersRoute
+  '/api/public/kon-avatar/$id': typeof ApiPublicKonAvatarIdRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
+  '/ca/solidario/$slug/premios': typeof CaSolidarioSlugPremiosRoute
+  '/en/solidario/$slug/premios': typeof EnSolidarioSlugPremiosRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/actividades/juegos/$gameId/': typeof ActividadesJuegosGameIdIndexRoute
@@ -1399,6 +1434,8 @@ export interface FileRoutesByTo {
   '/app/rentals/history': typeof AppRentalsHistoryRoute
   '/app/rentals/requests': typeof AppRentalsRequestsRoute
   '/auth/ludoya/callback': typeof AuthLudoyaCallbackRoute
+  '/ca/solidario/$slug': typeof CaSolidarioSlugRoute
+  '/en/solidario/$slug': typeof EnSolidarioSlugRoute
   '/event/$id/access': typeof EventIdAccessRoute
   '/event/$id/checkin': typeof EventIdCheckinRoute
   '/event/$id/join': typeof EventIdJoinRoute
@@ -1425,8 +1462,11 @@ export interface FileRoutesByTo {
   '/api/public/hooks/event-thanks': typeof ApiPublicHooksEventThanksRoute
   '/api/public/hooks/featured-dispatch': typeof ApiPublicHooksFeaturedDispatchRoute
   '/api/public/hooks/kon-reminders': typeof ApiPublicHooksKonRemindersRoute
+  '/api/public/kon-avatar/$id': typeof ApiPublicKonAvatarIdRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
+  '/ca/solidario/$slug/premios': typeof CaSolidarioSlugPremiosRoute
+  '/en/solidario/$slug/premios': typeof EnSolidarioSlugPremiosRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/actividades/juegos/$gameId': typeof ActividadesJuegosGameIdIndexRoute
@@ -1578,6 +1618,8 @@ export interface FileRoutesById {
   '/app/rentals/history': typeof AppRentalsHistoryRoute
   '/app/rentals/requests': typeof AppRentalsRequestsRoute
   '/auth/ludoya/callback': typeof AuthLudoyaCallbackRoute
+  '/ca/solidario/$slug': typeof CaSolidarioSlugRoute
+  '/en/solidario/$slug': typeof EnSolidarioSlugRoute
   '/event/$id/access': typeof EventIdAccessRoute
   '/event/$id/checkin': typeof EventIdCheckinRoute
   '/event/$id/join': typeof EventIdJoinRoute
@@ -1604,8 +1646,11 @@ export interface FileRoutesById {
   '/api/public/hooks/event-thanks': typeof ApiPublicHooksEventThanksRoute
   '/api/public/hooks/featured-dispatch': typeof ApiPublicHooksFeaturedDispatchRoute
   '/api/public/hooks/kon-reminders': typeof ApiPublicHooksKonRemindersRoute
+  '/api/public/kon-avatar/$id': typeof ApiPublicKonAvatarIdRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
+  '/ca/solidario/$slug_/premios': typeof CaSolidarioSlugPremiosRoute
+  '/en/solidario/$slug_/premios': typeof EnSolidarioSlugPremiosRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/actividades_/juegos/$gameId/': typeof ActividadesJuegosGameIdIndexRoute
@@ -1758,6 +1803,8 @@ export interface FileRouteTypes {
     | '/app/rentals/history'
     | '/app/rentals/requests'
     | '/auth/ludoya/callback'
+    | '/ca/solidario/$slug'
+    | '/en/solidario/$slug'
     | '/event/$id/access'
     | '/event/$id/checkin'
     | '/event/$id/join'
@@ -1784,8 +1831,11 @@ export interface FileRouteTypes {
     | '/api/public/hooks/event-thanks'
     | '/api/public/hooks/featured-dispatch'
     | '/api/public/hooks/kon-reminders'
+    | '/api/public/kon-avatar/$id'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
+    | '/ca/solidario/$slug/premios'
+    | '/en/solidario/$slug/premios'
     | '/event/$id/cancel/$participantId'
     | '/lovable/email/queue/process'
     | '/actividades/juegos/$gameId/'
@@ -1927,6 +1977,8 @@ export interface FileRouteTypes {
     | '/app/rentals/history'
     | '/app/rentals/requests'
     | '/auth/ludoya/callback'
+    | '/ca/solidario/$slug'
+    | '/en/solidario/$slug'
     | '/event/$id/access'
     | '/event/$id/checkin'
     | '/event/$id/join'
@@ -1953,8 +2005,11 @@ export interface FileRouteTypes {
     | '/api/public/hooks/event-thanks'
     | '/api/public/hooks/featured-dispatch'
     | '/api/public/hooks/kon-reminders'
+    | '/api/public/kon-avatar/$id'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
+    | '/ca/solidario/$slug/premios'
+    | '/en/solidario/$slug/premios'
     | '/event/$id/cancel/$participantId'
     | '/lovable/email/queue/process'
     | '/actividades/juegos/$gameId'
@@ -2105,6 +2160,8 @@ export interface FileRouteTypes {
     | '/app/rentals/history'
     | '/app/rentals/requests'
     | '/auth/ludoya/callback'
+    | '/ca/solidario/$slug'
+    | '/en/solidario/$slug'
     | '/event/$id/access'
     | '/event/$id/checkin'
     | '/event/$id/join'
@@ -2131,8 +2188,11 @@ export interface FileRouteTypes {
     | '/api/public/hooks/event-thanks'
     | '/api/public/hooks/featured-dispatch'
     | '/api/public/hooks/kon-reminders'
+    | '/api/public/kon-avatar/$id'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
+    | '/ca/solidario/$slug_/premios'
+    | '/en/solidario/$slug_/premios'
     | '/event/$id/cancel/$participantId'
     | '/lovable/email/queue/process'
     | '/actividades_/juegos/$gameId/'
@@ -2230,6 +2290,8 @@ export interface RootRouteChildren {
   ApiPublicUploadInviteAvatarRoute: typeof ApiPublicUploadInviteAvatarRoute
   ApiPublicUploadMyAvatarRoute: typeof ApiPublicUploadMyAvatarRoute
   AuthLudoyaCallbackRoute: typeof AuthLudoyaCallbackRoute
+  CaSolidarioSlugRoute: typeof CaSolidarioSlugRoute
+  EnSolidarioSlugRoute: typeof EnSolidarioSlugRoute
   EventIdAccessRoute: typeof EventIdAccessRoute
   EventIdCheckinRoute: typeof EventIdCheckinRoute
   EventIdJoinRoute: typeof EventIdJoinRoute
@@ -2246,8 +2308,11 @@ export interface RootRouteChildren {
   ApiPublicHooksEventThanksRoute: typeof ApiPublicHooksEventThanksRoute
   ApiPublicHooksFeaturedDispatchRoute: typeof ApiPublicHooksFeaturedDispatchRoute
   ApiPublicHooksKonRemindersRoute: typeof ApiPublicHooksKonRemindersRoute
+  ApiPublicKonAvatarIdRoute: typeof ApiPublicKonAvatarIdRoute
   ApiPublicKonFnRoute: typeof ApiPublicKonFnRoute
   ApiPublicRegistroIcsTokenRoute: typeof ApiPublicRegistroIcsTokenRoute
+  CaSolidarioSlugPremiosRoute: typeof CaSolidarioSlugPremiosRoute
+  EnSolidarioSlugPremiosRoute: typeof EnSolidarioSlugPremiosRoute
   EventIdCancelParticipantIdRoute: typeof EventIdCancelParticipantIdRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
   ActividadesJuegosGameIdIndexRoute: typeof ActividadesJuegosGameIdIndexRoute
@@ -3314,6 +3379,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLudoyaCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ca/solidario/$slug': {
+      id: '/ca/solidario/$slug'
+      path: '/ca/solidario/$slug'
+      fullPath: '/ca/solidario/$slug'
+      preLoaderRoute: typeof CaSolidarioSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/solidario/$slug': {
+      id: '/en/solidario/$slug'
+      path: '/en/solidario/$slug'
+      fullPath: '/en/solidario/$slug'
+      preLoaderRoute: typeof EnSolidarioSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/event/$id/access': {
       id: '/event/$id/access'
       path: '/event/$id/access'
@@ -3454,6 +3533,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksKonRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/kon-avatar/$id': {
+      id: '/api/public/kon-avatar/$id'
+      path: '/api/public/kon-avatar/$id'
+      fullPath: '/api/public/kon-avatar/$id'
+      preLoaderRoute: typeof ApiPublicKonAvatarIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/kon/$fn': {
       id: '/api/public/kon/$fn'
       path: '/api/public/kon/$fn'
@@ -3466,6 +3552,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/registro-ics/$token'
       fullPath: '/api/public/registro-ics/$token'
       preLoaderRoute: typeof ApiPublicRegistroIcsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ca/solidario/$slug_/premios': {
+      id: '/ca/solidario/$slug_/premios'
+      path: '/ca/solidario/$slug/premios'
+      fullPath: '/ca/solidario/$slug/premios'
+      preLoaderRoute: typeof CaSolidarioSlugPremiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/solidario/$slug_/premios': {
+      id: '/en/solidario/$slug_/premios'
+      path: '/en/solidario/$slug/premios'
+      fullPath: '/en/solidario/$slug/premios'
+      preLoaderRoute: typeof EnSolidarioSlugPremiosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/event/$id/cancel/$participantId': {
@@ -3796,6 +3896,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicUploadInviteAvatarRoute: ApiPublicUploadInviteAvatarRoute,
   ApiPublicUploadMyAvatarRoute: ApiPublicUploadMyAvatarRoute,
   AuthLudoyaCallbackRoute: AuthLudoyaCallbackRoute,
+  CaSolidarioSlugRoute: CaSolidarioSlugRoute,
+  EnSolidarioSlugRoute: EnSolidarioSlugRoute,
   EventIdAccessRoute: EventIdAccessRoute,
   EventIdCheckinRoute: EventIdCheckinRoute,
   EventIdJoinRoute: EventIdJoinRoute,
@@ -3812,8 +3914,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksEventThanksRoute: ApiPublicHooksEventThanksRoute,
   ApiPublicHooksFeaturedDispatchRoute: ApiPublicHooksFeaturedDispatchRoute,
   ApiPublicHooksKonRemindersRoute: ApiPublicHooksKonRemindersRoute,
+  ApiPublicKonAvatarIdRoute: ApiPublicKonAvatarIdRoute,
   ApiPublicKonFnRoute: ApiPublicKonFnRoute,
   ApiPublicRegistroIcsTokenRoute: ApiPublicRegistroIcsTokenRoute,
+  CaSolidarioSlugPremiosRoute: CaSolidarioSlugPremiosRoute,
+  EnSolidarioSlugPremiosRoute: EnSolidarioSlugPremiosRoute,
   EventIdCancelParticipantIdRoute: EventIdCancelParticipantIdRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
   ActividadesJuegosGameIdIndexRoute: ActividadesJuegosGameIdIndexRoute,

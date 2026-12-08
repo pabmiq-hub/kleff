@@ -66,12 +66,28 @@ export function reminderDueAt(event: ReminderEventLike): Date | null {
   return new Date(start.getTime() - Number(hours[1]) * 3600_000);
 }
 
-/** Due from the configured moment until the event starts; never after. */
+/** The automatic reminders go out once a day, in this Madrid hour. */
+export const REMINDER_RUN_HOUR = 18;
+
+function madridParts(at: Date): { day: string; hour: number } {
+  const shifted = new Date(at.getTime() + madridOffsetMs(at.getTime()));
+  return { day: shifted.toISOString().slice(0, 10), hour: shifted.getUTCHours() };
+}
+
+/** True during the daily sending hour (18:00–18:59 in Madrid, summer and winter). */
+export function isReminderRunHour(now: Date): boolean {
+  return madridParts(now).hour === REMINDER_RUN_HOUR;
+}
+
+/**
+ * Reminders are sent in one daily run, so one is due from the run of the Madrid
+ * day on which its configured moment falls (never a day late) until the event starts.
+ */
 export function isReminderDue(event: ReminderEventLike, now: Date): boolean {
   const due = reminderDueAt(event);
   const start = eventStart(event.date, event.event_time);
   if (!due || !start) return false;
-  return now.getTime() >= due.getTime() && now.getTime() < start.getTime();
+  return madridParts(due).day <= madridParts(now).day && now.getTime() < start.getTime();
 }
 
 export interface ReminderClaimLike {

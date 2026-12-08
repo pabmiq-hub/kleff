@@ -1,0 +1,233 @@
+// Páginas públicas de Solidario, compartidas por las rutas en castellano, catalán e inglés:
+// una sola edición y un solo bote; solo cambia el idioma de lo que se lee.
+import { Link, notFound } from "@tanstack/react-router";
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { solidarioDonate, solidarioPublic } from "@/lib/solidario.functions";
+import { euros, parseAmount, ticketLabel, ticketsFor } from "@/lib/solidario";
+import { describeRulesIn, solCopy, solDate, solPath, SOL_LANGS, type SolLang } from "@/lib/solidario-i18n";
+import { SiteLayout } from "@/components/site/SiteLayout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CalendarDays, Gift, HeartHandshake, MapPin, Ticket, Trophy } from "lucide-react";
+
+type Data = NonNullable<Awaited<ReturnType<typeof solidarioPublic>>>;
+const SITE = "https://kleff.es";
+const FORM = { es: "/solidario/$slug", ca: "/ca/solidario/$slug", en: "/en/solidario/$slug" } as const;
+const PRIZES = { es: "/solidario/$slug/premios", ca: "/ca/solidario/$slug/premios", en: "/en/solidario/$slug/premios" } as const;
+
+export const solidarioLoader = (lang: SolLang) => async ({ params }: { params: { slug: string } }) => {
+  const data = await solidarioPublic({ data: { slug: params.slug, lang } });
+  if (!data) throw notFound();
+  return data;
+};
+
+const alternates = (slug: string, prizes: boolean) => [
+  ...SOL_LANGS.map((l) => ({ rel: "alternate", hrefLang: l, href: `${SITE}${solPath(l, slug, prizes)}` })),
+  { rel: "alternate", hrefLang: "x-default", href: `${SITE}${solPath("es", slug, prizes)}` },
+];
+const unavailable = { meta: [{ title: "No disponible · KLEFF" }, { name: "robots", content: "noindex" }] };
+
+export const solidarioHead = (lang: SolLang) => ({ loaderData, params }: { loaderData?: Data; params: { slug: string } }) => {
+  if (!loaderData) return unavailable;
+  const t = solCopy[lang];
+  const e = loaderData.event;
+  const title = `${e.title} · ${t.metaSuffix}`;
+  const description = (e.description || t.metaFallback).replace(/\s+/g, " ").slice(0, 155);
+  const url = `${SITE}${solPath(lang, params.slug)}`;
+  const image = e.cover_url?.startsWith("https://") ? [{ property: "og:image", content: e.cover_url }, { name: "twitter:image", content: e.cover_url }] : [];
+  return {
+    meta: [
+      { title }, { name: "description", content: description },
+      { property: "og:title", content: title }, { property: "og:description", content: description },
+      { property: "og:type", content: "website" }, { property: "og:url", content: url },
+      { name: "twitter:card", content: image.length ? "summary_large_image" : "summary" }, ...image,
+    ],
+    links: [{ rel: "canonical", href: url }, ...alternates(params.slug, false)],
+  };
+};
+
+export const solidarioPrizesHead = (lang: SolLang) => ({ loaderData, params }: { loaderData?: Data; params: { slug: string } }) => {
+  if (!loaderData) return unavailable;
+  const t = solCopy[lang];
+  const title = t.prizesMeta(loaderData.event.title);
+  const description = (loaderData.event.prizes_intro || t.prizesMetaFallback(loaderData.event.title)).replace(/\s+/g, " ").slice(0, 155);
+  const url = `${SITE}${solPath(lang, params.slug, true)}`;
+  return {
+    meta: [
+      { title }, { name: "description", content: description },
+      { property: "og:title", content: title }, { property: "og:description", content: description },
+      { property: "og:type", content: "website" }, { property: "og:url", content: url },
+      { name: "twitter:card", content: "summary" },
+    ],
+    links: [{ rel: "canonical", href: url }, ...alternates(params.slug, true)],
+  };
+};
+
+export function SolidarioNotFound({ lang, page }: { lang: SolLang; page?: boolean }) {
+  const t = solCopy[lang];
+  return (
+    <SiteLayout>
+      <div className="mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="font-display text-3xl">{page ? t.pageNotFound : t.notFoundTitle}</h1>
+        {!page && <p className="mt-3 text-muted-foreground">{t.notFoundText}</p>}
+      </div>
+    </SiteLayout>
+  );
+}
+
+/** Selector de idioma de la propia página: cambia de idioma sin salir de la edición. */
+function LangPicker({ lang, slug, prizes }: { lang: SolLang; slug: string; prizes?: boolean }) {
+  return (
+    <nav aria-label={solCopy[lang].language} className="inline-flex gap-1 rounded-full border bg-card p-1 text-xs font-medium">
+      {SOL_LANGS.map((l) => (
+        <Link key={l} to={prizes ? PRIZES[l] : FORM[l]} params={{ slug }} hrefLang={l} aria-current={l === lang ? "page" : undefined}
+          className={`rounded-full px-3 py-1.5 uppercase ${l === lang ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>{l}</Link>
+      ))}
+    </nav>
+  );
+}
+
+export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: string; data: Data }) {
+  const { event: e, prizes, resultsPublished } = data;
+  const t = solCopy[lang];
+  const donate = useServerFn(solidarioDonate);
+  const [f, setF] = useState({ nickname: "", email: "", amount: "", repeat: false, consent: false });
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState<{ nickname: string; amount: number } | null>(null);
+  const amount = parseAmount(f.amount);
+  const tickets = amount ? ticketsFor(amount, e) : 0;
+
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setError("");
+    if (!amount) { setError(t.errAmount); return; }
+    setSending(true);
+    try {
+      await donate({ data: { slug, nickname: f.nickname, email: f.email, amount, repeat: f.repeat, consent: f.consent as true, lang } });
+      setDone({ nickname: f.nickname.trim(), amount });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (x) { setError((x as Error).message); } finally { setSending(false); }
+  };
+
+  const paymentBox = (
+    <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+      <div className="mb-1 font-medium">{t.howToPay}</div>
+      <p className="whitespace-pre-line text-muted-foreground">{e.payment_info || t.payFallback}</p>
+      <p className="mt-2">{t.payConcept}{done ? <>: <strong>{done.nickname}</strong></> : "."}</p>
+    </div>
+  );
+  const thanks = done ? t.thanksText(euros(done.amount)) : null;
+  const willGet = amount ? t.willGet(euros(amount), tickets) : null;
+
+  return (
+    <SiteLayout>
+      <article className="mx-auto max-w-2xl space-y-6 px-4 py-8 md:py-12">
+        {e.cover_url && <img src={e.cover_url} alt="" width={1280} height={720} fetchPriority="high" className="aspect-video w-full rounded-2xl border object-cover" />}
+        <header className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-primary"><HeartHandshake className="h-3.5 w-3.5" />{t.badge}</p>
+            <LangPicker lang={lang} slug={slug} />
+          </div>
+          <h1 className="font-display text-3xl md:text-4xl">{e.title}</h1>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+            {e.event_date && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4" />{solDate(e.event_date, lang)}</span>}
+            {e.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{e.location}</span>}
+          </div>
+        </header>
+
+        {done && thanks ? (
+          <section className="space-y-4 rounded-2xl border bg-card p-5">
+            <h2 className="font-display text-2xl">{t.thanks(done.nickname)}</h2>
+            <p>{thanks[0]}<strong>{thanks[1]}</strong>{thanks[2]}</p>
+            {paymentBox}
+            <p className="text-sm text-muted-foreground">{t.mailed}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild><Link to={PRIZES[lang]} params={{ slug }}><Gift className="mr-1.5 h-4 w-4" />{t.seePrizes}</Link></Button>
+              <Button variant="outline" onClick={() => { setDone(null); setF({ ...f, amount: "", repeat: true, consent: false }); }}>{t.another}</Button>
+            </div>
+          </section>
+        ) : (
+          <>
+            {e.description && <section className="rounded-2xl border bg-card p-5"><p className="whitespace-pre-line leading-relaxed">{e.description}</p></section>}
+
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-5">
+              <div className="flex items-start gap-3">
+                <Ticket className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div><div className="font-medium">{t.raffle}</div><div className="text-sm text-muted-foreground">{describeRulesIn(e, lang)}</div></div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm"><Link to={PRIZES[lang]} params={{ slug }}><Gift className="mr-1.5 h-4 w-4" />{t.prizesBtn(prizes.length)}</Link></Button>
+                {resultsPublished && <Button asChild size="sm"><Link to={PRIZES[lang]} params={{ slug }}><Trophy className="mr-1.5 h-4 w-4" />{t.winningNumbers}</Link></Button>}
+              </div>
+            </section>
+
+            {e.status !== "open" ? (
+              <section className="rounded-2xl border bg-muted p-5 text-center"><p className="font-medium">{t.closed}</p><p className="mt-1 text-sm text-muted-foreground">{t.closedThanks}</p></section>
+            ) : (
+              <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-card p-5">
+                <h2 className="font-display text-2xl">{t.formTitle}</h2>
+                <div className="space-y-1.5"><Label htmlFor="sol-nick">{t.nickname}</Label><Input id="sol-nick" required minLength={2} maxLength={40} value={f.nickname} onChange={(x) => setF({ ...f, nickname: x.target.value })} placeholder={t.nicknamePh} autoComplete="nickname" /></div>
+                <div className="space-y-1.5"><Label htmlFor="sol-email">{t.email}</Label><Input id="sol-email" type="email" required maxLength={200} value={f.email} onChange={(x) => setF({ ...f, email: x.target.value })} placeholder={t.emailPh} autoComplete="email" /></div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="sol-amount">{t.amount}</Label>
+                  <Input id="sol-amount" required inputMode="decimal" value={f.amount} onChange={(x) => setF({ ...f, amount: x.target.value })} placeholder="10" />
+                  <p className="text-sm text-muted-foreground" aria-live="polite">
+                    {willGet ? <>{willGet[0]}<strong className="text-foreground">{willGet[1]}</strong>{f.repeat ? t.plusPrevious : ""}.</> : describeRulesIn(e, lang)}
+                  </p>
+                </div>
+                <label className="flex items-start gap-3 text-sm">
+                  <Checkbox className="mt-0.5" checked={f.repeat} onCheckedChange={(v) => setF({ ...f, repeat: v === true })} />
+                  <span>{t.repeat}{f.repeat && <span className="mt-1 block text-muted-foreground">{t.repeatHint}</span>}</span>
+                </label>
+                {paymentBox}
+                <div className="rounded-xl border bg-muted/50 p-4 text-xs text-muted-foreground"><div className="mb-1 font-medium text-foreground">{t.legal}</div><p className="whitespace-pre-line">{e.legal_info}</p></div>
+                <label className="flex items-start gap-3 text-sm"><Checkbox className="mt-0.5" checked={f.consent} onCheckedChange={(v) => setF({ ...f, consent: v === true })} /><span>{t.consent}</span></label>
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                <Button type="submit" size="lg" className="w-full" disabled={sending || !f.consent}>{sending ? t.sending : t.submit}</Button>
+              </form>
+            )}
+          </>
+        )}
+      </article>
+    </SiteLayout>
+  );
+}
+
+export function SolidarioPrizesPage({ lang, slug, data }: { lang: SolLang; slug: string; data: Data }) {
+  const { event: e, prizes, resultsPublished } = data;
+  const t = solCopy[lang];
+  return (
+    <SiteLayout>
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 md:py-12">
+        <header className="max-w-2xl space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-primary">{resultsPublished ? <Trophy className="h-3.5 w-3.5" /> : <Gift className="h-3.5 w-3.5" />}{resultsPublished ? t.winningNumbers : t.prizesBadge}</p>
+            <LangPicker lang={lang} slug={slug} prizes />
+          </div>
+          <h1 className="font-display text-3xl md:text-4xl">{e.title}</h1>
+          {e.prizes_intro && <p className="whitespace-pre-line text-muted-foreground">{e.prizes_intro}</p>}
+          {e.status === "open" && <Button asChild><Link to={FORM[lang]} params={{ slug }}><HeartHandshake className="mr-1.5 h-4 w-4" />{t.join}</Link></Button>}
+        </header>
+        {prizes.length ? (
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+            {prizes.map((p) => (
+              <li key={p.id} className="flex flex-col overflow-hidden rounded-xl border bg-card">
+                {p.image_url ? <img src={p.image_url} alt={p.title} width={600} height={600} loading="lazy" className="aspect-square w-full object-cover" /> : <div className="flex aspect-square w-full items-center justify-center bg-muted"><Gift className="h-10 w-10 text-muted-foreground" /></div>}
+                <div className="flex flex-1 flex-col gap-1 p-3">
+                  <h2 className="font-medium leading-snug">{p.title}</h2>
+                  {p.donor && <p className="text-sm text-muted-foreground">{t.donatedBy} <span className="text-foreground">{p.donor}</span></p>}
+                  {p.description && <p className="whitespace-pre-line text-sm text-muted-foreground">{p.description}</p>}
+                  {p.winner && <p className="mt-auto inline-flex items-center gap-1.5 self-start rounded-full bg-primary px-2.5 py-1 text-sm font-medium text-primary-foreground"><Trophy className="h-3.5 w-3.5" />{ticketLabel(p.winner.number)} · {p.winner.nickname}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-muted-foreground">{t.prizesSoon}</p>}
+      </div>
+    </SiteLayout>
+  );
+}

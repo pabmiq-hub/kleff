@@ -77,9 +77,12 @@ export const Route = createFileRoute("/$")({
           // 6) Hitster game at root -> /hitster/<slug>.
           const hitster = await hitsterResolveSlug({ data: { slug: slugCandidate } });
           if (hitster) throw redirect({ to: "/hitster/$slug", params: { slug: hitster.slug }, replace: true });
-          // 7) Solidario edition at root -> /solidario/<slug>.
-          const solidario = await solidarioResolveSlug({ data: { slug: slugCandidate } });
-          if (solidario) throw redirect({ to: "/solidario/$slug", params: { slug: solidario.slug }, replace: true });
+        }
+        // 7) Solidario edition at root -> /solidario/<slug>, keeping the language of the link.
+        const solidario = await solidarioResolveSlug({ data: { slug: slugCandidate } });
+        if (solidario) {
+          const to = locale === "ca" ? "/ca/solidario/$slug" : locale === "en" ? "/en/solidario/$slug" : "/solidario/$slug";
+          throw redirect({ to, params: { slug: solidario.slug }, replace: true });
         }
 
       }

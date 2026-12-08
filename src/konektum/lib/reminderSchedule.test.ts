@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claimAction, eventStart, isReminderDue, reminderDueAt } from "./reminderSchedule";
+import { claimAction, eventStart, isReminderDue, isReminderRunHour, reminderDueAt } from "./reminderSchedule";
 
 const ev = (over: Record<string, unknown> = {}) => ({
   date: "2026-12-12",
@@ -15,10 +15,23 @@ describe("automatic event reminder", () => {
     expect(eventStart("2026-07-10", "19:00")?.toISOString()).toBe("2026-07-10T17:00:00.000Z");
   });
 
-  it("24h mode is due exactly 24 hours before the start", () => {
+  it("24h mode goes out in the 18:00 run of the day before, never earlier", () => {
     expect(reminderDueAt(ev())?.toISOString()).toBe("2026-12-11T18:00:00.000Z");
-    expect(isReminderDue(ev(), new Date("2026-12-11T17:59:00Z"))).toBe(false);
-    expect(isReminderDue(ev(), new Date("2026-12-11T18:00:00Z"))).toBe(true);
+    expect(isReminderDue(ev(), new Date("2026-12-10T17:00:00Z"))).toBe(false);
+    expect(isReminderDue(ev(), new Date("2026-12-11T17:00:00Z"))).toBe(true);
+    // A late event (21:30) is still reminded the day before, at 18:00.
+    expect(isReminderDue(ev({ event_time: "21:30" }), new Date("2026-12-11T17:00:00Z"))).toBe(true);
+    // A morning event too: 18:00 of the previous day, not two days before.
+    expect(isReminderDue(ev({ event_time: "10:00" }), new Date("2026-12-10T17:00:00Z"))).toBe(false);
+    expect(isReminderDue(ev({ event_time: "10:00" }), new Date("2026-12-11T17:00:00Z"))).toBe(true);
+  });
+
+  it("the daily run happens at 18:00 Madrid time, winter and summer", () => {
+    expect(isReminderRunHour(new Date("2026-12-11T17:00:00Z"))).toBe(true);
+    expect(isReminderRunHour(new Date("2026-12-11T17:50:00Z"))).toBe(true);
+    expect(isReminderRunHour(new Date("2026-12-11T16:00:00Z"))).toBe(false);
+    expect(isReminderRunHour(new Date("2026-07-10T16:00:00Z"))).toBe(true);
+    expect(isReminderRunHour(new Date("2026-07-10T17:00:00Z"))).toBe(false);
   });
 
   it("48h mode is due 48 hours before the start", () => {

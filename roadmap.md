@@ -57,3 +57,8 @@
 - [ ] Konektum cuentas: mostrar el avatar en las mesas del panel del evento, enlazar «Mi cuenta» desde la web/correos, recuperación en formularios personalizados/B2B, doble asterisco en «Teléfono de contacto»; publicar.
 - [x] Konektum guía y juegos: guía interactiva ES/CA/EN, catálogo por evento en /juegos-slow-friending (?evento=), próximos eventos con botón de inscripción, bloque de guía en confirmación y recordatorio según idioma del evento, selector de juegos en Ajustes; 13 pruebas y recorrido móvil/ordenador con evento temporal eliminado.
 - [ ] Konektum guía y juegos: verificar guardar juegos desde Ajustes y los enlaces del panel del participante con sesión real; el recordatorio del evento sigue enviándose solo al pulsar el botón (sin envío automático).
+- [x] Solidario en ES/CA/EN: una sola edición con selector de idioma, pestañas de textos con castellano de respaldo, traducción automática de lo vacío y correos en el idioma de la persona; probado con edición y administrador temporales (borrados).
+- [x] Recordatorios Konektum: un envío al día a las 18:00 de Madrid (repasos cada 10 min dentro de esa hora); activo en kleff.es al publicar.
+- [x] Mi cuenta: enlace en el pie, en el panel del participante y en los correos de confirmación, recordatorio y resultados; avatar junto al nombre en las mesas (imagen servida aparte; no visto en un evento en directo).
+- [x] Konektum: doble asterisco en «Teléfono de contacto».
+- [x] Hitster: cronómetro segundo a segundo (regla probada; no visto en una partida en directo).

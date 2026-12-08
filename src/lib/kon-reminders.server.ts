@@ -1,5 +1,5 @@
-// Automatic Konektum event reminder (server-only). Called by the cron hook
-// every few minutes; safe to run as often as wanted: each participant is
+// Automatic Konektum event reminder (server-only). Called by the cron hook a few
+// times within the daily 18:00 hour (to drain batches and retry failures); safe to repeat: each participant is
 // claimed in kon_reminder_claims before sending, so nobody is reminded twice.
 import { createClient } from "@/lib/kon-fn/client.server";
 import { markInternalCall } from "@/lib/kon-fn/_shared/internalCall";

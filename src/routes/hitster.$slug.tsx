@@ -1,3 +1,4 @@
+import { clockOffset, secondsLeft } from "@/lib/hitster";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -405,7 +406,8 @@ function PlayerDashboard({
   const [tutorialOpen, setTutorialOpen] = useState(firstTime);
 
   const qKey = ["hitster-player", slug, token];
-  const { data, isLoading } = useQuery({
+  const clockRef = useRef<number | null>(null);
+  const { data, isLoading, dataUpdatedAt } = useQuery({
     queryKey: qKey,
     queryFn: () => stateFn({ data: { token } }),
     refetchInterval: 2000,
@@ -476,10 +478,9 @@ function PlayerDashboard({
 
   const { game, me, currentRound, myAnswer, participants } = data;
   const cats = HITSTER_CATEGORIES[game.side];
-  const serverDelta = data.serverNow - nowTick;
-  const remainingSec = currentRound
-    ? Math.max(0, Math.ceil((new Date(currentRound.ends_at).getTime() - (nowTick + serverDelta)) / 1000))
-    : 0;
+  // El desfase se mide al recibir cada respuesta; entre consultas cuenta el reloj del dispositivo.
+  clockRef.current = clockOffset(clockRef.current, data.serverNow, dataUpdatedAt);
+  const remainingSec = currentRound ? secondsLeft(currentRound.ends_at, nowTick, clockRef.current) : 0;
 
   const isTiebreak = game.status === "tiebreak";
   const inTiebreak = isTiebreak && game.tiebreak_participant_ids.includes(me.id);

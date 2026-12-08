@@ -119,3 +119,19 @@ describe("hitster board & rules", () => {
     expect(done).toEqual({ submitted: 2, validated: 2, allDone: true });
   });
 });
+import { clockOffset, secondsLeft } from "./hitster";
+
+describe("cronómetro de la ronda", () => {
+  it("baja segundo a segundo entre dos consultas al servidor", () => {
+    const ends = 100_000; // el servidor va 5 s por delante del móvil
+    const offset = clockOffset(null, 70_000, 65_000);
+    expect(secondsLeft(ends, 65_000, offset)).toBe(30);
+    expect(secondsLeft(ends, 66_000, offset)).toBe(29);
+    expect(secondsLeft(ends, 67_000, offset)).toBe(28);
+    expect(secondsLeft(ends, 99_000, offset)).toBe(0);
+  });
+  it("una respuesta lenta no hace retroceder el reloj", () => {
+    const fast = clockOffset(null, 70_000, 65_050);
+    expect(clockOffset(fast, 72_000, 67_900)).toBe(fast);
+  });
+});

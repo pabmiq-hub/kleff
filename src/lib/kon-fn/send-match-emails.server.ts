@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { accountEmailNote } from "./_shared/guideBlock";
 import { canManageKonektum } from "./_shared/konAccess";
 // Ported from the original Konektum edge function `send-match-emails`.
 let __handler: any = null;
@@ -701,6 +702,8 @@ const handler = async (req: Request): Promise<Response> => {
           ? replaceVariables(tpl.withMatches.subject, { nombre: participant.name, evento: eventName })
           : replaceVariables(tpl.withoutMatches.subject, { nombre: participant.name, evento: eventName });
         html = generateEmailHtml(tpl, participant.name, eventName, friendshipMatches, datingMatches, orgBranding || undefined, socialBranding);
+        // The connections stay available afterwards in the participant account.
+        html = html.replace(/<\/body>/i, `${accountEmailNote(event.language)}</body>`);
         
         if (hasMatches) stats.withMatches++;
         else stats.withoutMatches++;

@@ -45,3 +45,29 @@ describe("formato", () => {
     expect(parseAmount("abc")).toBeNull();
   });
 });
+
+import { cleanTranslations, localize, solPath } from "./solidario-i18n";
+
+describe("Solidario en tres idiomas", () => {
+  const row = { title: "Noche solidaria", description: "Texto en castellano", payment_info: "Bizum" };
+  const i18n = { ca: { title: "Nit solidària", description: "  " }, en: { title: "Charity night", description: "English text" } };
+  const fields = ["title", "description", "payment_info"];
+
+  it("muestra la traducción cuando existe", () => {
+    expect(localize(row, i18n, "en", fields)).toEqual({ title: "Charity night", description: "English text", payment_info: "Bizum" });
+  });
+  it("lo que falta o está en blanco cae al castellano", () => {
+    expect(localize(row, i18n, "ca", fields)).toEqual({ title: "Nit solidària", description: "Texto en castellano", payment_info: "Bizum" });
+    expect(localize(row, null, "ca", fields)).toEqual(row);
+  });
+  it("el castellano nunca se sustituye", () => {
+    expect(localize(row, i18n, "es", fields)).toEqual(row);
+  });
+  it("al guardar solo quedan idiomas y campos conocidos, sin vacíos", () => {
+    expect(cleanTranslations({ ca: { title: " Nit ", otro: "x", description: "" }, fr: { title: "Nuit" }, en: {} }, fields)).toEqual({ ca: { title: "Nit" } });
+  });
+  it("una sola edición: el enlace solo cambia de prefijo", () => {
+    expect(solPath("es", "x-mas")).toBe("/solidario/x-mas");
+    expect(solPath("ca", "x-mas", true)).toBe("/ca/solidario/x-mas/premios");
+  });
+});

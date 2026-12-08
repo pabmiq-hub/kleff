@@ -1,0 +1,313 @@
+// Idiomas de Solidario: una sola edición, tres idiomas. El castellano es la base;
+// las traducciones que falten se muestran en castellano (nunca un hueco en blanco).
+import { euros, type TicketRules } from "./solidario";
+
+export const SOL_LANGS = ["es", "ca", "en"] as const;
+export type SolLang = (typeof SOL_LANGS)[number];
+export const SOL_LANG_NAMES: Record<SolLang, string> = { es: "Castellano", ca: "Català", en: "English" };
+export const solLang = (v: unknown): SolLang => (v === "ca" || v === "en" ? v : "es");
+
+/** Textos del organizador que se pueden traducir. */
+export const EVENT_TEXT_FIELDS = ["title", "location", "description", "payment_info", "legal_info", "prizes_intro"] as const;
+export const PRIZE_TEXT_FIELDS = ["title", "description"] as const;
+export type Translations = Partial<Record<"ca" | "en", Record<string, string>>>;
+
+/** Devuelve la fila con sus textos en el idioma pedido; cada campo vacío cae al castellano. */
+export function localize<T extends Record<string, unknown>>(row: T, i18n: unknown, lang: SolLang, fields: readonly string[]): T {
+  if (lang === "es" || !i18n || typeof i18n !== "object") return row;
+  const tr = (i18n as Translations)[lang];
+  if (!tr || typeof tr !== "object") return row;
+  const out: Record<string, unknown> = { ...row };
+  for (const f of fields) {
+    const v = tr[f];
+    if (typeof v === "string" && v.trim()) out[f] = v;
+  }
+  return out as T;
+}
+
+/** Limpia las traducciones antes de guardarlas: solo idiomas y campos conocidos, sin vacíos. */
+export function cleanTranslations(input: unknown, fields: readonly string[], max = 6000): Translations {
+  const out: Translations = {};
+  if (!input || typeof input !== "object") return out;
+  for (const lang of ["ca", "en"] as const) {
+    const src = (input as Record<string, unknown>)[lang];
+    if (!src || typeof src !== "object") continue;
+    const clean: Record<string, string> = {};
+    for (const f of fields) {
+      const v = (src as Record<string, unknown>)[f];
+      if (typeof v === "string" && v.trim()) clean[f] = v.trim().slice(0, max);
+    }
+    if (Object.keys(clean).length) out[lang] = clean;
+  }
+  return out;
+}
+
+export const solPath = (lang: SolLang, slug: string, prizes = false) =>
+  `${lang === "es" ? "" : `/${lang}`}/solidario/${slug}${prizes ? "/premios" : ""}`;
+
+const DATE_LOCALE: Record<SolLang, string> = { es: "es-ES", ca: "ca-ES", en: "en-GB" };
+export const solDate = (d: string, lang: SolLang) =>
+  new Date(d).toLocaleString(DATE_LOCALE[lang], { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Madrid" });
+
+const nums = (n: number, lang: SolLang) =>
+  lang === "en" ? (n === 1 ? "number" : "numbers") : lang === "ca" ? (n === 1 ? "número" : "números") : n === 1 ? "número" : "números";
+
+export function describeRulesIn(r: TicketRules, lang: SolLang): string {
+  if (lang === "en") return `1 number for every ${euros(r.euros_per_ticket)}` + (r.bonus_enabled ? ` · +${r.bonus_tickets} extra for every ${euros(r.bonus_every)}` : "");
+  if (lang === "ca") return `1 número per cada ${euros(r.euros_per_ticket)}` + (r.bonus_enabled ? ` · +${r.bonus_tickets} extra per cada ${euros(r.bonus_every)}` : "");
+  return `1 número por cada ${euros(r.euros_per_ticket)}` + (r.bonus_enabled ? ` · +${r.bonus_tickets} extra por cada ${euros(r.bonus_every)}` : "");
+}
+
+const es = {
+  badge: "Evento solidario",
+  metaSuffix: "Rifa solidaria de KLEFF",
+  metaFallback: "Haz tu aportación y consigue números para la rifa solidaria de KLEFF.",
+  notFoundTitle: "Este evento solidario no existe",
+  notFoundText: "Puede que el enlace haya cambiado o que aún no esté publicado.",
+  pageNotFound: "Esta página no existe",
+  language: "Idioma",
+  thanks: (n: string) => `¡Gracias, ${n}!`,
+  thanksText: (amount: string) => [`Hemos anotado tu aportación de `, amount, `. Solo falta el abono: cuando lo validemos te enviaremos por correo tus números para la rifa.`] as [string, string, string],
+  mailed: "Te hemos enviado estas mismas instrucciones por correo.",
+  seePrizes: "Ver los premios",
+  another: "Hacer otra aportación",
+  raffle: "Rifa solidaria",
+  prizesBtn: (n: number) => (n > 1 ? `Ver los ${n} premios` : n ? "Ver el premio" : "Premios"),
+  winningNumbers: "Números premiados",
+  closed: "Las aportaciones para este evento están cerradas.",
+  closedThanks: "¡Gracias a todas las personas que habéis participado!",
+  formTitle: "Haz tu aportación",
+  nickname: "Pseudónimo",
+  nicknamePh: "Como quieres aparecer en la rifa",
+  email: "Correo electrónico",
+  emailPh: "Aquí recibirás tus números",
+  amount: "Importe (€)",
+  willGet: (amount: string, n: number) => [`Con ${amount} recibirás `, `${n} ${nums(n, "es")}`] as [string, string],
+  plusPrevious: " (más lo que sume con tus aportaciones anteriores)",
+  repeat: "Ya he hecho antes una aportación para este evento",
+  repeatHint: "Usa el mismo correo que la otra vez y tus nuevos números se sumarán a los que ya tienes.",
+  howToPay: "Cómo hacer el abono",
+  payFallback: "Por Bizum o transferencia.",
+  payConcept: "Indica tu pseudónimo en el concepto, igual que en el formulario",
+  legal: "Información legal",
+  consent: "He leído y acepto la información legal.",
+  sending: "Enviando…",
+  submit: "Enviar mi aportación",
+  errAmount: "Escribe un importe en euros.",
+  errNickname: "Escribe un pseudónimo.",
+  errEmail: "Revisa el correo electrónico.",
+  errConsent: "Debes aceptar la información legal.",
+  errData: "Revisa los datos.",
+  errClosed: "Las aportaciones para este evento están cerradas.",
+  errTooMany: "Ya tienes varias aportaciones pendientes de abono con este correo. Escríbenos a hola@kleff.es si necesitas ayuda.",
+  prizesBadge: "Premios de la rifa",
+  prizesMeta: (t: string) => `Premios de ${t} · KLEFF`,
+  prizesMetaFallback: (t: string) => `Juegos y regalos donados para la rifa solidaria ${t}.`,
+  join: "Quiero participar",
+  donatedBy: "Donado por",
+  prizesSoon: "Muy pronto publicaremos aquí los premios.",
+  // Correos
+  mailFooter: "¿Dudas? Responde a este correo y te contestamos.",
+  mailHello: (n: string) => `Hola, <strong>${n}</strong>:`,
+  mailPendingTitle: "Tu aportación sigue pendiente",
+  mailReceivedTitle: "¡Gracias por sumarte!",
+  mailPendingText: (t: string, a: string) => `Te apuntaste a <strong>${t}</strong> con una aportación de <strong>${a}</strong>, pero todavía no nos consta el abono.`,
+  mailReceivedText: (t: string, a: string) => `Hemos recibido tu inscripción a <strong>${t}</strong> con una aportación de <strong>${a}</strong>.`,
+  mailConcept: "Indica tu pseudónimo en el concepto:",
+  mailAfterPay: (rules: string) => `En cuanto validemos el pago te enviaremos tus números para la rifa (${rules}).`,
+  mailPendingHelp: "Si ya lo has abonado o al final no puedes participar, responde a este correo y lo arreglamos.",
+  mailPendingSubject: (t: string) => `Recordatorio: tu aportación a ${t}`,
+  mailReceivedSubject: (t: string) => `Tu aportación a ${t}`,
+  mailPendingPreview: (a: string) => `Aportación de ${a} pendiente de abono`,
+  mailTicketsTitle: "¡Ya tienes tus números!",
+  mailNoTicketsTitle: "Aportación recibida",
+  mailValidated: (t: string, a: string) => `Hemos validado tu aportación a <strong>${t}</strong>. Llevas aportados <strong>${a}</strong>. ¡Mil gracias!`,
+  mailTopUp: (n: number, list: string) => `Has sumado <strong>${n}</strong> ${n === 1 ? "número nuevo" : "números nuevos"}: ${list}.`,
+  mailYourNumbers: "Tus números para la rifa",
+  mailCount: (n: number) => `${n} ${nums(n, "es")}`,
+  mailNotEnough: (rules: string) => `Con este importe todavía no llegas a un número para la rifa (${rules}). Si haces otra aportación con este mismo correo, se sumará a la anterior.`,
+  mailKeep: "Guarda este correo: si te toca algún premio te avisaremos aquí.",
+  mailTicketsSubject: (n: number, t: string) => `Tus ${n} ${nums(n, "es")} para ${t}`,
+  mailNoTicketsSubject: (t: string) => `Aportación recibida · ${t}`,
+  mailTicketsPreview: (list: string) => `Tus números: ${list}`,
+  mailWinTitle: (n: string) => `¡Enhorabuena, ${n}!`,
+  mailWinText: (t: string, n: number) => `En la rifa de <strong>${t}</strong> ${n === 1 ? "ha salido uno de tus números" : `han salido ${n} de tus números`}:`,
+  mailWinCollect: (n: number) => `Responde a este correo y te contamos cómo recoger ${n === 1 ? "tu premio" : "tus premios"}. ¡Gracias por tu aportación!`,
+  mailWinSubject: (t: string) => `¡Te ha tocado un premio en ${t}!`,
+  mailWinPreview: "Uno de tus números ha sido premiado",
+};
+export type SolCopy = typeof es;
+
+const ca: SolCopy = {
+  badge: "Esdeveniment solidari",
+  metaSuffix: "Rifa solidària de KLEFF",
+  metaFallback: "Fes la teva aportació i aconsegueix números per a la rifa solidària de KLEFF.",
+  notFoundTitle: "Aquest esdeveniment solidari no existeix",
+  notFoundText: "Pot ser que l'enllaç hagi canviat o que encara no estigui publicat.",
+  pageNotFound: "Aquesta pàgina no existeix",
+  language: "Idioma",
+  thanks: (n) => `Gràcies, ${n}!`,
+  thanksText: (amount) => [`Hem anotat la teva aportació de `, amount, `. Només falta l'abonament: quan el validem t'enviarem per correu els teus números per a la rifa.`] as [string, string, string],
+  mailed: "T'hem enviat aquestes mateixes instruccions per correu.",
+  seePrizes: "Veure els premis",
+  another: "Fer una altra aportació",
+  raffle: "Rifa solidària",
+  prizesBtn: (n) => (n > 1 ? `Veure els ${n} premis` : n ? "Veure el premi" : "Premis"),
+  winningNumbers: "Números premiats",
+  closed: "Les aportacions per a aquest esdeveniment estan tancades.",
+  closedThanks: "Gràcies a totes les persones que hi heu participat!",
+  formTitle: "Fes la teva aportació",
+  nickname: "Pseudònim",
+  nicknamePh: "Com vols aparèixer a la rifa",
+  email: "Correu electrònic",
+  emailPh: "Aquí rebràs els teus números",
+  amount: "Import (€)",
+  willGet: (amount, n) => [`Amb ${amount} rebràs `, `${n} ${nums(n, "ca")}`] as [string, string],
+  plusPrevious: " (més el que sumi amb les teves aportacions anteriors)",
+  repeat: "Ja he fet abans una aportació per a aquest esdeveniment",
+  repeatHint: "Fes servir el mateix correu que l'altra vegada i els teus números nous se sumaran als que ja tens.",
+  howToPay: "Com fer l'abonament",
+  payFallback: "Per Bizum o transferència.",
+  payConcept: "Indica el teu pseudònim al concepte, igual que al formulari",
+  legal: "Informació legal",
+  consent: "He llegit i accepto la informació legal.",
+  sending: "Enviant…",
+  submit: "Enviar la meva aportació",
+  errAmount: "Escriu un import en euros.",
+  errNickname: "Escriu un pseudònim.",
+  errEmail: "Revisa el correu electrònic.",
+  errConsent: "Has d'acceptar la informació legal.",
+  errData: "Revisa les dades.",
+  errClosed: "Les aportacions per a aquest esdeveniment estan tancades.",
+  errTooMany: "Ja tens diverses aportacions pendents d'abonament amb aquest correu. Escriu-nos a hola@kleff.es si necessites ajuda.",
+  prizesBadge: "Premis de la rifa",
+  prizesMeta: (t) => `Premis de ${t} · KLEFF`,
+  prizesMetaFallback: (t) => `Jocs i regals donats per a la rifa solidària ${t}.`,
+  join: "Vull participar-hi",
+  donatedBy: "Donat per",
+  prizesSoon: "Ben aviat publicarem aquí els premis.",
+  mailFooter: "Dubtes? Respon a aquest correu i et contestem.",
+  mailHello: (n) => `Hola, <strong>${n}</strong>:`,
+  mailPendingTitle: "La teva aportació continua pendent",
+  mailReceivedTitle: "Gràcies per sumar-t'hi!",
+  mailPendingText: (t, a) => `Et vas apuntar a <strong>${t}</strong> amb una aportació de <strong>${a}</strong>, però encara no ens consta l'abonament.`,
+  mailReceivedText: (t, a) => `Hem rebut la teva inscripció a <strong>${t}</strong> amb una aportació de <strong>${a}</strong>.`,
+  mailConcept: "Indica el teu pseudònim al concepte:",
+  mailAfterPay: (rules) => `Tan bon punt validem el pagament t'enviarem els teus números per a la rifa (${rules}).`,
+  mailPendingHelp: "Si ja l'has abonat o al final no hi pots participar, respon a aquest correu i ho arreglem.",
+  mailPendingSubject: (t) => `Recordatori: la teva aportació a ${t}`,
+  mailReceivedSubject: (t) => `La teva aportació a ${t}`,
+  mailPendingPreview: (a) => `Aportació de ${a} pendent d'abonament`,
+  mailTicketsTitle: "Ja tens els teus números!",
+  mailNoTicketsTitle: "Aportació rebuda",
+  mailValidated: (t, a) => `Hem validat la teva aportació a <strong>${t}</strong>. Portes aportats <strong>${a}</strong>. Moltes gràcies!`,
+  mailTopUp: (n, list) => `Has sumat <strong>${n}</strong> ${n === 1 ? "número nou" : "números nous"}: ${list}.`,
+  mailYourNumbers: "Els teus números per a la rifa",
+  mailCount: (n) => `${n} ${nums(n, "ca")}`,
+  mailNotEnough: (rules) => `Amb aquest import encara no arribes a un número per a la rifa (${rules}). Si fas una altra aportació amb aquest mateix correu, se sumarà a l'anterior.`,
+  mailKeep: "Desa aquest correu: si et toca algun premi t'avisarem aquí.",
+  mailTicketsSubject: (n, t) => `Els teus ${n} ${nums(n, "ca")} per a ${t}`,
+  mailNoTicketsSubject: (t) => `Aportació rebuda · ${t}`,
+  mailTicketsPreview: (list) => `Els teus números: ${list}`,
+  mailWinTitle: (n) => `Enhorabona, ${n}!`,
+  mailWinText: (t, n) => `A la rifa de <strong>${t}</strong> ${n === 1 ? "ha sortit un dels teus números" : `han sortit ${n} dels teus números`}:`,
+  mailWinCollect: (n) => `Respon a aquest correu i t'expliquem com recollir ${n === 1 ? "el teu premi" : "els teus premis"}. Gràcies per la teva aportació!`,
+  mailWinSubject: (t) => `T'ha tocat un premi a ${t}!`,
+  mailWinPreview: "Un dels teus números ha estat premiat",
+};
+
+const en: SolCopy = {
+  badge: "Charity event",
+  metaSuffix: "KLEFF charity raffle",
+  metaFallback: "Make your contribution and get numbers for the KLEFF charity raffle.",
+  notFoundTitle: "This charity event doesn't exist",
+  notFoundText: "The link may have changed or it may not be published yet.",
+  pageNotFound: "This page doesn't exist",
+  language: "Language",
+  thanks: (n) => `Thank you, ${n}!`,
+  thanksText: (amount) => [`We've noted your contribution of `, amount, `. Only the payment is left: once we confirm it, we'll email you your raffle numbers.`] as [string, string, string],
+  mailed: "We've emailed you these same instructions.",
+  seePrizes: "See the prizes",
+  another: "Make another contribution",
+  raffle: "Charity raffle",
+  prizesBtn: (n) => (n > 1 ? `See the ${n} prizes` : n ? "See the prize" : "Prizes"),
+  winningNumbers: "Winning numbers",
+  closed: "Contributions for this event are closed.",
+  closedThanks: "Thank you to everyone who took part!",
+  formTitle: "Make your contribution",
+  nickname: "Nickname",
+  nicknamePh: "How you want to appear in the raffle",
+  email: "Email",
+  emailPh: "You'll receive your numbers here",
+  amount: "Amount (€)",
+  willGet: (amount, n) => [`With ${amount} you'll get `, `${n} ${nums(n, "en")}`] as [string, string],
+  plusPrevious: " (plus whatever it adds up to with your previous contributions)",
+  repeat: "I've already made a contribution to this event",
+  repeatHint: "Use the same email as last time and your new numbers will be added to the ones you already have.",
+  howToPay: "How to pay",
+  payFallback: "By Bizum or bank transfer.",
+  payConcept: "Put your nickname in the payment reference, exactly as in the form",
+  legal: "Legal information",
+  consent: "I have read and accept the legal information.",
+  sending: "Sending…",
+  submit: "Send my contribution",
+  errAmount: "Enter an amount in euros.",
+  errNickname: "Enter a nickname.",
+  errEmail: "Check the email address.",
+  errConsent: "You must accept the legal information.",
+  errData: "Check your details.",
+  errClosed: "Contributions for this event are closed.",
+  errTooMany: "You already have several unpaid contributions with this email. Write to hola@kleff.es if you need help.",
+  prizesBadge: "Raffle prizes",
+  prizesMeta: (t) => `Prizes for ${t} · KLEFF`,
+  prizesMetaFallback: (t) => `Games and gifts donated for the ${t} charity raffle.`,
+  join: "I want to take part",
+  donatedBy: "Donated by",
+  prizesSoon: "We'll publish the prizes here very soon.",
+  mailFooter: "Questions? Reply to this email and we'll get back to you.",
+  mailHello: (n) => `Hi <strong>${n}</strong>,`,
+  mailPendingTitle: "Your contribution is still pending",
+  mailReceivedTitle: "Thank you for joining in!",
+  mailPendingText: (t, a) => `You signed up for <strong>${t}</strong> with a contribution of <strong>${a}</strong>, but we haven't received the payment yet.`,
+  mailReceivedText: (t, a) => `We've received your sign-up for <strong>${t}</strong> with a contribution of <strong>${a}</strong>.`,
+  mailConcept: "Put your nickname in the payment reference:",
+  mailAfterPay: (rules) => `As soon as we confirm the payment we'll send you your raffle numbers (${rules}).`,
+  mailPendingHelp: "If you've already paid or can't take part after all, reply to this email and we'll sort it out.",
+  mailPendingSubject: (t) => `Reminder: your contribution to ${t}`,
+  mailReceivedSubject: (t) => `Your contribution to ${t}`,
+  mailPendingPreview: (a) => `Contribution of ${a} awaiting payment`,
+  mailTicketsTitle: "You've got your numbers!",
+  mailNoTicketsTitle: "Contribution received",
+  mailValidated: (t, a) => `We've confirmed your contribution to <strong>${t}</strong>. You've contributed <strong>${a}</strong> so far. Thank you so much!`,
+  mailTopUp: (n, list) => `You've added <strong>${n}</strong> new ${nums(n, "en")}: ${list}.`,
+  mailYourNumbers: "Your raffle numbers",
+  mailCount: (n) => `${n} ${nums(n, "en")}`,
+  mailNotEnough: (rules) => `This amount isn't enough for a raffle number yet (${rules}). If you make another contribution with this same email, it will be added to this one.`,
+  mailKeep: "Keep this email: if you win a prize we'll let you know here.",
+  mailTicketsSubject: (n, t) => `Your ${n} ${nums(n, "en")} for ${t}`,
+  mailNoTicketsSubject: (t) => `Contribution received · ${t}`,
+  mailTicketsPreview: (list) => `Your numbers: ${list}`,
+  mailWinTitle: (n) => `Congratulations, ${n}!`,
+  mailWinText: (t, n) => `In the <strong>${t}</strong> raffle, ${n === 1 ? "one of your numbers has come up" : `${n} of your numbers have come up`}:`,
+  mailWinCollect: (n) => `Reply to this email and we'll tell you how to collect your ${n === 1 ? "prize" : "prizes"}. Thank you for your contribution!`,
+  mailWinSubject: (t) => `You've won a prize at ${t}!`,
+  mailWinPreview: "One of your numbers has won a prize",
+};
+
+export const solCopy: Record<SolLang, SolCopy> = { es, ca, en };
+
+/** Textos de pago y legal con los que nace una edición nueva, en los tres idiomas. */
+export const DEFAULT_EVENT_TEXTS = {
+  es: {
+    payment_info: "Puedes hacer tu aportación por Bizum o por transferencia. Indica tu pseudónimo en el concepto.",
+    legal_info: "Responsable: KLEFF. Finalidad: gestionar tu aportación y la rifa solidaria. Solo usaremos tu correo para enviarte tus números y avisarte si resultas premiado. Puedes pedir la eliminación de tus datos escribiendo a hola@kleff.es.",
+  },
+  ca: {
+    payment_info: "Pots fer la teva aportació per Bizum o per transferència. Indica el teu pseudònim al concepte.",
+    legal_info: "Responsable: KLEFF. Finalitat: gestionar la teva aportació i la rifa solidària. Només farem servir el teu correu per enviar-te els teus números i avisar-te si resultes premiat. Pots demanar l'eliminació de les teves dades escrivint a hola@kleff.es.",
+  },
+  en: {
+    payment_info: "You can make your contribution by Bizum or bank transfer. Put your nickname in the payment reference.",
+    legal_info: "Data controller: KLEFF. Purpose: to manage your contribution and the charity raffle. We will only use your email to send you your numbers and let you know if you win. You can ask us to delete your data by writing to hola@kleff.es.",
+  },
+};

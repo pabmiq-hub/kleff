@@ -1035,10 +1035,10 @@ const EventSettingsEditor = ({
                 {formReminderMode === "manual"
                   ? "Envía recordatorios manualmente desde el panel del evento"
                   : formReminderMode === "24h"
-                    ? "Se enviará un recordatorio automáticamente 24h antes del evento"
+                    ? "Se enviará solo el día anterior al evento, a las 18:00"
                     : formReminderMode === "48h"
-                      ? "Se enviará un recordatorio automáticamente 48h antes del evento"
-                      : "Se enviará un recordatorio en la fecha y hora configurada"}
+                      ? "Se enviará solo dos días antes del evento, a las 18:00"
+                      : "Se enviará solo el día configurado, a las 18:00"}
               </p>
             </div>
             <Select value={formReminderMode} onValueChange={setFormReminderMode}>
@@ -1047,8 +1047,8 @@ const EventSettingsEditor = ({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="manual">Manual</SelectItem>
-                <SelectItem value="24h">24h antes del evento</SelectItem>
-                <SelectItem value="48h">48h antes del evento</SelectItem>
+                <SelectItem value="24h">El día anterior (18:00)</SelectItem>
+                <SelectItem value="48h">Dos días antes (18:00)</SelectItem>
                 <SelectItem value="custom">Personalizado</SelectItem>
               </SelectContent>
             </Select>
