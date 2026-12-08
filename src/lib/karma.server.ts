@@ -1,4 +1,20 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { isKarmaEnabled, KARMA_DISABLED_MESSAGE } from "@/lib/karma-levels";
+
+export async function karmaEnabled(): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from("karma_settings")
+    .select("enabled")
+    .eq("id", true)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return isKarmaEnabled(data);
+}
+
+/** Member-facing karma calls stop here while the admin has the module switched off. */
+export async function assertKarmaEnabled(): Promise<void> {
+  if (!(await karmaEnabled())) throw new Error(KARMA_DISABLED_MESSAGE);
+}
 
 export async function activeSeasonId(): Promise<string | null> {
   const { data } = await supabaseAdmin

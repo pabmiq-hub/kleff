@@ -64,7 +64,7 @@ export function MemberHeroCard() {
     member_number: number;
     created_at: string;
   } | null>(null);
-  const [karma, setKarma] = useState<{ balance: number; lifetime: number } | null>(null);
+  const [karma, setKarma] = useState<{ enabled: boolean; balance: number; lifetime: number } | null>(null);
   const klefferFn = useServerFn(getMyKlefferProfile);
   const [completion, setCompletion] = useState<number | null>(null);
 
@@ -106,6 +106,8 @@ export function MemberHeroCard() {
     };
   }, [profileFn, karmaFn, klefferFn]);
 
+  // Hidden when the admin switched Karma off (and until we know it is on).
+  const karmaOn = karma?.enabled === true;
   const level = karma ? levelForKarma(karma.lifetime) : null;
   const next = karma ? nextLevelForKarma(karma.lifetime) : null;
   const levelName =
@@ -162,6 +164,7 @@ export function MemberHeroCard() {
           </div>
         </div>
 
+        {karmaOn && (
         <div className="rounded-2xl bg-cream/10 border border-cream/20 p-4">
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 font-semibold">
@@ -181,6 +184,7 @@ export function MemberHeroCard() {
             {karma ? ` · ${karma.lifetime} ${t.lifetime}` : ""}
           </p>
         </div>
+        )}
       </div>
 
       <div className="border-t border-cream/15 px-6 md:px-8 py-3 flex flex-wrap gap-2">
@@ -190,12 +194,14 @@ export function MemberHeroCard() {
         >
           <IdCard className="h-4 w-4" /> {t.card}
         </Link>
-        <Link
-          to="/app/karma"
-          className="inline-flex items-center gap-2 text-sm rounded-full bg-coral text-cream hover:bg-coral/90 transition-colors px-3 py-1.5"
-        >
-          {t.karma} <ArrowRight className="h-4 w-4" />
-        </Link>
+        {karmaOn && (
+          <Link
+            to="/app/karma"
+            className="inline-flex items-center gap-2 text-sm rounded-full bg-coral text-cream hover:bg-coral/90 transition-colors px-3 py-1.5"
+          >
+            {t.karma} <ArrowRight className="h-4 w-4" />
+          </Link>
+        )}
 
         {completion !== null && completion < 100 && (
           <Link

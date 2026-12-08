@@ -1402,6 +1402,7 @@ export type Database = {
       karma_settings: {
         Row: {
           carryover_max: number
+          enabled: boolean
           id: boolean
           updated_at: string
           updated_by: string | null
@@ -1409,12 +1410,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           carryover_max?: number
+          enabled?: boolean
           id?: boolean
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           carryover_max?: number
+          enabled?: boolean
           id?: boolean
           updated_at?: string
           updated_by?: string | null

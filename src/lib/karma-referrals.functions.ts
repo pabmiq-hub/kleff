@@ -10,6 +10,7 @@ export const REFERRAL_LOYALTY_POINTS = 10;
 export const getMyReferrals = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    await (await import("@/lib/karma.server")).assertKarmaEnabled();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("karma_referrals")
@@ -30,6 +31,7 @@ export const createMyReferral = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
+    await (await import("@/lib/karma.server")).assertKarmaEnabled();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("karma_referrals").insert({
       referrer_id: context.userId,

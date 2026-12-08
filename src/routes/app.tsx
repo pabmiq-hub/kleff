@@ -7,6 +7,7 @@ import { AppLanguageSwitcher } from "@/components/app/AppLanguageSwitcher";
 import { useAppLocale } from "@/i18n/app-i18n";
 import { commonDict } from "@/i18n/app/common";
 import { accountDict } from "@/i18n/app/account";
+import { useKarmaEnabled } from "@/components/app/useKarmaEnabled";
 
 export const Route = createFileRoute("/app")({
   head: () => ({
@@ -58,7 +59,7 @@ function AppLayout() {
           <NavLink to="/app/partidas" icon={<Gamepad2 className="h-4 w-4" />} label={c.nav.games} />
           <NavLink to="/app/rentals" icon={<Dices className="h-4 w-4" />} label={c.nav.rentals} />
           <NavLink to="/app/votaciones" icon={<Vote className="h-4 w-4" />} label={c.nav.polls} />
-          <NavLink to="/app/karma" icon={<Sparkles className="h-4 w-4" />} label={c.nav.karma} />
+          <KarmaNavLink label={c.nav.karma} />
           <NavLink to="/app/insignias" icon={<Award className="h-4 w-4" />} label={c.nav.badges} />
         </nav>
         <div className="md:mt-auto">
@@ -98,6 +99,13 @@ function AppLayout() {
     </div>
 
   );
+}
+
+/** Mounted only once signed in; shows nothing while Karma is switched off by the admin. */
+function KarmaNavLink({ label }: { label: string }) {
+  const enabled = useKarmaEnabled();
+  if (!enabled) return null;
+  return <NavLink to="/app/karma" icon={<Sparkles className="h-4 w-4" />} label={label} />;
 }
 
 function NavLink({ to, icon, label, exact }: { to: string; icon: React.ReactNode; label: string; exact?: boolean }) {

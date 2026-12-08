@@ -1,3 +1,10 @@
+/** Karma is on unless the admin switched it off; a missing settings row means on. */
+export function isKarmaEnabled(settings: { enabled?: boolean | null } | null | undefined): boolean {
+  return settings?.enabled !== false;
+}
+
+export const KARMA_DISABLED_MESSAGE = "El programa de Karma está desactivado.";
+
 export type KarmaLevel = {
   key: string;
   name: string;

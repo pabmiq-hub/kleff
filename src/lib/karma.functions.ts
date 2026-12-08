@@ -7,6 +7,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const getKarmaCatalog = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
+    await (await import("@/lib/karma.server")).assertKarmaEnabled();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: categories }, { data: rewards }, { data: season }] = await Promise.all([
       supabaseAdmin
@@ -33,6 +34,7 @@ export const getKarmaCatalog = createServerFn({ method: "POST" })
 export const getMyKarma = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    await (await import("@/lib/karma.server")).assertKarmaEnabled();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { karmaBalance, karmaLifetime, ensureUserCycle, karmaCarryoverMax } = await import(
       "@/lib/karma.server"
@@ -149,6 +151,7 @@ export const submitKarmaEntry = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
+    await (await import("@/lib/karma.server")).assertKarmaEnabled();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { activeSeasonId, categoryUsage } = await import("@/lib/karma.server");
 
@@ -199,6 +202,7 @@ export const redeemKarmaReward = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
+    await (await import("@/lib/karma.server")).assertKarmaEnabled();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { activeSeasonId, karmaBalance } = await import("@/lib/karma.server");
 
@@ -244,6 +248,7 @@ export const redeemKarmaReward = createServerFn({ method: "POST" })
 export const getKarmaRanking = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
+    await (await import("@/lib/karma.server")).assertKarmaEnabled();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const monthStart = new Date();
     monthStart.setDate(1);
@@ -282,6 +287,7 @@ export const setKarmaRankingOptIn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ optIn: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
+    await (await import("@/lib/karma.server")).assertKarmaEnabled();
     const { error } = await context.supabase
       .from("profiles")
       .update({ karma_ranking_opt_in: data.optIn })
@@ -295,10 +301,20 @@ export const setKarmaRankingOptIn = createServerFn({ method: "POST" })
 export const getMyKarmaSummary = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { karmaBalance, karmaLifetime } = await import("@/lib/karma.server");
+    const { karmaBalance, karmaLifetime, karmaEnabled } = await import("@/lib/karma.server");
+    // Switched off: no points leave the server, so nothing in the member area can show them.
+    if (!(await karmaEnabled())) return { enabled: false, balance: 0, lifetime: 0 };
     const [balance, lifetime] = await Promise.all([
       karmaBalance(context.userId),
       karmaLifetime(context.userId),
     ]);
-    return { balance, lifetime };
+    return { enabled: true, balance, lifetime };
+  });
+
+/** Whether members can see Karma at all (menu, card, /app/karma). */
+export const getKarmaStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { karmaEnabled } = await import("@/lib/karma.server");
+    return { enabled: await karmaEnabled() };
   });

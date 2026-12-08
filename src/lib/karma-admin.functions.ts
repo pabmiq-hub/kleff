@@ -219,12 +219,13 @@ export const adminListKarmaConfig = createServerFn({ method: "POST" })
     const [{ data: categories }, { data: rewards }, { data: settings }] = await Promise.all([
       supabaseAdmin.from("karma_categories").select("*").order("sort_order", { ascending: true }),
       supabaseAdmin.from("karma_rewards").select("*").order("sort_order", { ascending: true }),
-      supabaseAdmin.from("karma_settings").select("carryover_max").eq("id", true).maybeSingle(),
+      supabaseAdmin.from("karma_settings").select("carryover_max, enabled").eq("id", true).maybeSingle(),
     ]);
     return {
       categories: categories ?? [],
       rewards: rewards ?? [],
       carryoverMax: settings?.carryover_max ?? 30,
+      enabled: settings?.enabled !== false,
     };
   });
 
@@ -510,6 +511,21 @@ export const adminSaveKarmaSettings = createServerFn({ method: "POST" })
       .upsert({ id: true, carryover_max: data.carryoverMax, updated_by: context.userId });
     if (error) throw new Error(error.message);
     return { success: true };
+  });
+
+/** Switches Karma on or off for the whole member area; points and history are kept. */
+export const adminSetKarmaEnabled = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ enabled: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertSuperAdmin } = await import("@/lib/assert-role.server");
+    await assertSuperAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("karma_settings")
+      .upsert({ id: true, enabled: data.enabled, updated_by: context.userId });
+    if (error) throw new Error(error.message);
+    return { enabled: data.enabled };
   });
 
 /** Lists every member with their current karma cycle window and balance. */

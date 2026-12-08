@@ -11,7 +11,7 @@ type Variant = "light" | "dark";
 /** Level badge for the signed-in member (carnet + profile). */
 export function KarmaLevelBadge({ variant = "light" }: { variant?: Variant }) {
   const fn = useServerFn(getMyKarmaSummary);
-  const [summary, setSummary] = useState<{ balance: number; lifetime: number } | null>(null);
+  const [summary, setSummary] = useState<{ enabled: boolean; balance: number; lifetime: number } | null>(null);
   const { locale } = useAppLocale();
   const t = accountDict[locale];
 
@@ -27,7 +27,7 @@ export function KarmaLevelBadge({ variant = "light" }: { variant?: Variant }) {
     };
   }, [fn]);
 
-  if (!summary) return null;
+  if (!summary || !summary.enabled) return null;
   const level = levelForKarma(summary.lifetime);
 
   const styles =

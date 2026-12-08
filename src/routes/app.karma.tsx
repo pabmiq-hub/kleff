@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useKarmaEnabled } from "@/components/app/useKarmaEnabled";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -84,6 +85,13 @@ type Reward = {
 };
 
 function KarmaPage() {
+  const karmaEnabled = useKarmaEnabled();
+  if (karmaEnabled === false) return <Navigate to="/app" replace />;
+  if (karmaEnabled === null) return null;
+  return <KarmaContent />;
+}
+
+function KarmaContent() {
   const { locale } = useAppLocale();
   const c = commonDict[locale];
   const k = karmaDict[locale];

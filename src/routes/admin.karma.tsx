@@ -15,6 +15,7 @@ import {
   adminListKarmaRedemptions,
   adminDecideKarmaRedemption,
   adminSaveKarmaSettings,
+  adminSetKarmaEnabled,
   adminListKarmaCycles,
 
 } from "@/lib/karma-admin.functions";
@@ -140,6 +141,9 @@ function AdminKarmaPage() {
   const listRedemptions = useServerFn(adminListKarmaRedemptions);
   const decideRedemption = useServerFn(adminDecideKarmaRedemption);
   const saveSettings = useServerFn(adminSaveKarmaSettings);
+  const setEnabledFn = useServerFn(adminSetKarmaEnabled);
+  const [karmaOn, setKarmaOn] = useState(true);
+  const [togglingKarma, setTogglingKarma] = useState(false);
   const listCycles = useServerFn(adminListKarmaCycles);
 
   const loadUsers = useServerFn(listUsers);
@@ -150,7 +154,7 @@ function AdminKarmaPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<"pending" | "approved" | "rejected" | "voided" | "all">("pending");
   const [entries, setEntries] = useState<Awaited<ReturnType<typeof adminListKarmaEntries>>["entries"]>([]);
-  const [config, setConfig] = useState<{ categories: Cat[]; rewards: Rew[]; carryoverMax: number }>({ categories: [], rewards: [], carryoverMax: 30 });
+  const [config, setConfig] = useState<{ categories: Cat[]; rewards: Rew[]; carryoverMax: number; enabled?: boolean }>({ categories: [], rewards: [], carryoverMax: 30 });
   const [cycles, setCycles] = useState<Awaited<ReturnType<typeof adminListKarmaCycles>>["cycles"]>([]);
   const [carryoverInput, setCarryoverInput] = useState(30);
 
@@ -178,6 +182,7 @@ function AdminKarmaPage() {
       setEntries(e.entries);
       setConfig(c as never);
       setCarryoverInput(c.carryoverMax);
+      setKarmaOn(c.enabled);
       setRedemptions(r.redemptions);
       setReferrals(ref.referrals);
       setCycles(cy.cycles);
@@ -227,10 +232,38 @@ function AdminKarmaPage() {
           <h1 className="font-display text-3xl font-bold">Karma</h1>
           <p className="text-ink/60 mt-1">Valida contribuciones, gestiona recompensas y temporadas.</p>
         </div>
-        <Button className="gap-2" onClick={() => setGrantOpen(true)}>
-          <Plus className="h-4 w-4" /> Asignar puntos
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 rounded-lg border-2 border-ink/15 bg-card px-3 py-2 text-sm font-medium">
+            <Switch
+              checked={karmaOn}
+              disabled={loading || togglingKarma}
+              aria-label="Karma activo para los socios"
+              onCheckedChange={(next) => {
+                setTogglingKarma(true);
+                setKarmaOn(next);
+                void setEnabledFn({ data: { enabled: next } })
+                  .then(() => toast.success(next ? "Karma activado" : "Karma desactivado: los socios ya no lo ven"))
+                  .catch((err: unknown) => {
+                    setKarmaOn(!next);
+                    toast.error(err instanceof Error ? err.message : "No se pudo cambiar");
+                  })
+                  .finally(() => setTogglingKarma(false));
+              }}
+            />
+            {karmaOn ? "Activo" : "Desactivado"}
+          </label>
+          <Button className="gap-2" onClick={() => setGrantOpen(true)}>
+            <Plus className="h-4 w-4" /> Asignar puntos
+          </Button>
+        </div>
       </header>
+
+      {!karmaOn && !loading && (
+        <p className="rounded-xl border-2 border-ink/15 bg-card px-4 py-3 text-sm text-ink/70">
+          Karma está desactivado: los socios no lo ven en su menú, su tarjeta ni su carnet, y no pueden pedir puntos ni
+          canjear recompensas. Los puntos y el historial se conservan.
+        </p>
+      )}
 
       <Tabs defaultValue="entries">
         <TabsList>

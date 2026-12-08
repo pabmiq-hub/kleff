@@ -78,6 +78,13 @@
       "when": 1796718330580,
       "tag": "0010_solidario_i18n",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796733433249,
+      "tag": "0011_karma_enabled",
+      "breakpoints": true
     }
   ]
 }
