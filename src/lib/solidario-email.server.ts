@@ -2,10 +2,10 @@
 import { escape, layout } from "@/lib/email/templates.server";
 import { sendEmailSafe } from "@/lib/email/send.server";
 import { euros, formatTickets, ticketLabel, type PaymentMethod, type TicketRules } from "@/lib/solidario";
+import { richHtml } from "@/lib/solidario-rich";
 import { describeRulesIn, solCopy, solPath, type SolLang } from "@/lib/solidario-i18n";
 
 const SITE = "https://kleff.es";
-const nl2br = (s: string) => escape(s).replace(/\n/g, "<br>");
 const box = (html: string) => `<div style="background:#ffffff;border:1px solid #e5e0d5;border-radius:12px;padding:14px 16px;margin:16px 0;">${html}</div>`;
 
 type Ev = { title: string; slug: string; payment_info: string } & TicketRules;
@@ -24,7 +24,7 @@ export function sendPaymentEmail(ev: Ev, d: { nickname: string; email: string; a
     <h1 style="font-size:22px;margin:0 0 12px;">${reminder ? t.mailPendingTitle : t.mailReceivedTitle}</h1>
     <p>${t.mailHello(escape(d.nickname))}</p>
     <p>${reminder ? t.mailPendingText(title, amount) : t.mailReceivedText(title, amount)}</p>
-    ${box(`<strong>${t.howToPay}</strong><br>${d.method ? `${t.mailMethod} <strong>${t.methods[d.method]}</strong><br><br>` : ""}${nl2br(ev.payment_info || t.payFallback)}<br><br>${d.method === "cash" ? `${t.payCash}:` : t.mailConcept} <strong>${escape(d.nickname)}</strong>`)}
+    ${box(`<strong>${t.howToPay}</strong><br>${d.method ? `${t.mailMethod} <strong>${t.methods[d.method]}</strong><br>` : ""}<br>${richHtml(ev.payment_info || t.payFallback)}<br>${d.method === "cash" ? `${t.payCash}:` : t.mailConcept} <strong>${escape(d.nickname)}</strong>`)}
     <p>${t.mailAfterPay(escape(describeRulesIn(ev, d.lang)))}</p>
     ${reminder ? `<p style="font-size:13px;color:#6b6b6b;">${t.mailPendingHelp}</p>` : ""}`;
   return send(d.email, reminder ? t.mailPendingSubject(ev.title) : t.mailReceivedSubject(ev.title),

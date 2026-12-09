@@ -9,6 +9,7 @@ import {
 import { describeRules, euros, formatTickets, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { SOL_LANG_NAMES, type SolLang } from "@/lib/solidario-i18n";
+import { RichTextarea } from "@/components/solidario/RichText";
 import { ImagePicker } from "@/components/cms/ImagePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -522,6 +523,11 @@ function Settings({ d, reload }: P) {
   const [lang, setLang] = useState<SolLang>("es");
   const [tr, setTr] = useState<Tr>(() => trOf(d.event.i18n));
   const [translating, setTranslating] = useState(false);
+  const [auto, setAuto] = useState(true);
+  const [saving, setSaving] = useState(false);
+  // Traducciones retocadas a mano en esta visita: la traducción automática al guardar no las pisa.
+  const manual = useRef(new Set<string>());
+  const setManual = (l: "ca" | "en", key: string, v: string) => { manual.current.add(`${l}.${key}`); setTr((c) => ({ ...c, [l]: { ...c[l], [key]: v } })); };
   const e = d.event;
   const [f, setF] = useState({
     title: e.title, slug: e.slug, date: toLocalInput(e.event_date), location: e.location ?? "", cover_url: e.cover_url ?? "", status: e.status,
@@ -541,13 +547,36 @@ function Settings({ d, reload }: P) {
     a.download = `qr-${e.slug}.png`;
     a.click();
   };
+  const base = (): Record<string, string> => ({ title: f.title, location: f.location, description: f.description, payment_info: f.payment_info, legal_info: f.legal_info, prizes_intro: f.prizes_intro });
+  const saved: Record<string, string> = { title: e.title, location: e.location ?? "", description: e.description, payment_info: e.payment_info, legal_info: e.legal_info, prizes_intro: e.prizes_intro };
   const submit = async () => {
     if (!rules) { toast.error("Revisa los importes de las reglas de la rifa."); return; }
+    setSaving(true);
     try {
-      await save({ data: { id: e.id, title: f.title, slug: f.slug, event_date: f.date ? new Date(f.date).toISOString() : null, location: f.location, cover_url: f.cover_url, status: f.status, description: f.description, payment_info: f.payment_info, legal_info: f.legal_info, prizes_intro: f.prizes_intro, i18n: tr, ...rules } });
-      toast.success("Guardado");
+      let i18n = tr, translated = false, failed = false;
+      if (auto) {
+        // Se traduce lo que ha cambiado en castellano y lo que aún no tiene traducción; lo retocado a mano se respeta.
+        const texts = base();
+        const stale = (l: "ca" | "en", k: string) => !manual.current.has(`${l}.${k}`) && (texts[k] !== saved[k] || !tr[l][k]?.trim());
+        const need = Object.entries(texts).filter(([k, v]) => v.trim() && (stale("ca", k) || stale("en", k)));
+        const next = trOf(tr);
+        for (const l of ["ca", "en"] as const) for (const [k, v] of Object.entries(texts)) if (!v.trim()) delete next[l][k];
+        if (need.length) {
+          try {
+            const r = await translate({ data: { texts: Object.fromEntries(need) } });
+            for (const l of ["ca", "en"] as const) for (const [k, v] of Object.entries(r[l])) if (stale(l, k)) next[l][k] = v;
+            translated = true;
+          } catch { failed = true; }
+        }
+        i18n = next;
+        setTr(next);
+      }
+      await save({ data: { id: e.id, title: f.title, slug: f.slug, event_date: f.date ? new Date(f.date).toISOString() : null, location: f.location, cover_url: f.cover_url, status: f.status, description: f.description, payment_info: f.payment_info, legal_info: f.legal_info, prizes_intro: f.prizes_intro, i18n, ...rules } });
+      manual.current.clear();
+      if (failed) toast.warning("Guardado, pero la traducción automática ha fallado. Vuelve a guardar para reintentarla.");
+      else toast.success(translated ? "Guardado y traducido al catalán y al inglés" : "Guardado");
       await reload();
-    } catch (x) { err(x); }
+    } catch (x) { err(x); } finally { setSaving(false); }
   };
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
@@ -585,38 +614,39 @@ function Settings({ d, reload }: P) {
           </div>
           {lang === "es" ? (
             <>
-              <p className="text-xs text-muted-foreground">Es una sola edición con un solo enlace: la página lleva un selector ES / CA / EN. Escribe aquí en castellano y añade el catalán y el inglés en sus pestañas.</p>
-              <div><Label>Información del evento</Label><Textarea rows={6} value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} placeholder="Qué es el evento, a quién va destinada la recaudación…" /></div>
-              <div><Label>Cómo hacer el abono</Label><Textarea rows={4} value={f.payment_info} onChange={(x) => setF({ ...f, payment_info: x.target.value })} placeholder="Bizum al 600 000 000 o transferencia a ES00…" /><p className="mt-1 text-xs text-muted-foreground">El formulario y los correos añaden solos el aviso de indicar el pseudónimo en el concepto.</p></div>
-              <div><Label>Información legal</Label><Textarea rows={4} value={f.legal_info} onChange={(x) => setF({ ...f, legal_info: x.target.value })} /></div>
-              <div><Label>Texto de la página de premios</Label><Textarea rows={3} value={f.prizes_intro} onChange={(x) => setF({ ...f, prizes_intro: x.target.value })} placeholder="Gracias a las editoriales y personas que han donado estos juegos…" /></div>
+              <p className="text-xs text-muted-foreground">Es una sola edición con un solo enlace: la página lleva un selector ES / CA / EN. Escribe aquí en castellano; con los botones de cada cuadro puedes poner negrita, cursiva y listas.</p>
+              <label className="flex items-start gap-3 rounded-md border bg-muted/40 p-3 text-sm"><Switch checked={auto} onCheckedChange={setAuto} /><span><span className="font-medium">Traducir al catalán y al inglés al guardar</span><span className="block text-xs text-muted-foreground">Se traduce solo lo que cambies en castellano y lo que aún no tenga traducción. Lo que retoques a mano en las otras pestañas se respeta.</span></span></label>
+              <div><Label>Información del evento</Label><RichTextarea rows={6} value={f.description} onChange={(v) => setF({ ...f, description: v })} placeholder="Qué es el evento, a quién va destinada la recaudación…" /></div>
+              <div><Label>Cómo hacer el abono</Label><RichTextarea rows={4} value={f.payment_info} onChange={(v) => setF({ ...f, payment_info: v })} placeholder="Bizum al 600 000 000 o transferencia a ES00…" /><p className="mt-1 text-xs text-muted-foreground">El formulario y los correos añaden solos el aviso de indicar el pseudónimo en el concepto.</p></div>
+              <div><Label>Información legal</Label><RichTextarea rows={4} value={f.legal_info} onChange={(v) => setF({ ...f, legal_info: v })} /></div>
+              <div><Label>Texto de la página de premios</Label><RichTextarea rows={3} value={f.prizes_intro} onChange={(v) => setF({ ...f, prizes_intro: v })} placeholder="Gracias a las editoriales y personas que han donado estos juegos…" /></div>
             </>
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">Lo que dejes vacío se muestra en castellano. Los botones y avisos de la página ya están traducidos.</p>
+                <p className="text-xs text-muted-foreground">Estos textos se traducen solos al guardar. Puedes retocarlos aquí; lo que dejes vacío se muestra en castellano.</p>
                 <Button type="button" size="sm" variant="outline" disabled={translating} onClick={async () => {
+                  if (!confirm("Se volverán a traducir todos los textos desde el castellano y se sustituirán los de catalán e inglés. ¿Continuar?")) return;
                   setTranslating(true);
                   try {
-                    const r = await translate({ data: { texts: { title: f.title, location: f.location, description: f.description, payment_info: f.payment_info, legal_info: f.legal_info, prizes_intro: f.prizes_intro } } });
-                    // Solo rellena lo vacío: nunca pisa una traducción ya escrita.
-                    setTr((c) => { const n = trOf(c); for (const l of ["ca", "en"] as const) for (const [k, v] of Object.entries(r[l])) if (!n[l][k]?.trim()) n[l][k] = v; return n; });
+                    const r = await translate({ data: { texts: base() } });
+                    setTr((c) => { const n = trOf(c); for (const l of ["ca", "en"] as const) for (const [k, v] of Object.entries(r[l])) { n[l][k] = v; manual.current.add(`${l}.${k}`); } return n; });
                     toast.success("Traducción lista en catalán e inglés. Revísala y guarda.");
                   } catch (x) { err(x); } finally { setTranslating(false); }
-                }}><Languages className="mr-1 h-4 w-4" />{translating ? "Traduciendo…" : "Rellenar lo vacío con traducción automática"}</Button>
+                }}><Languages className="mr-1 h-4 w-4" />{translating ? "Traduciendo…" : "Traducir todo de nuevo"}</Button>
               </div>
               {([["title", "Título", 0, f.title], ["location", "Lugar", 0, f.location], ["description", "Información del evento", 6, f.description], ["payment_info", "Cómo hacer el abono", 4, f.payment_info], ["legal_info", "Información legal", 4, f.legal_info], ["prizes_intro", "Texto de la página de premios", 3, f.prizes_intro]] as const).map(([key, label, rows, base]) => (
                 <div key={`${lang}-${key}`}>
                   <Label>{label} · {SOL_LANG_NAMES[lang]}</Label>
                   {rows
-                    ? <Textarea rows={rows} value={tr[lang][key] ?? ""} placeholder={base} onChange={(x) => setTr({ ...tr, [lang]: { ...tr[lang], [key]: x.target.value } })} />
-                    : <Input value={tr[lang][key] ?? ""} placeholder={base} onChange={(x) => setTr({ ...tr, [lang]: { ...tr[lang], [key]: x.target.value } })} />}
+                    ? <RichTextarea rows={rows} value={tr[lang][key] ?? ""} placeholder={base} onChange={(v) => setManual(lang, key, v)} />
+                    : <Input value={tr[lang][key] ?? ""} placeholder={base} onChange={(x) => setManual(lang, key, x.target.value)} />}
                 </div>
               ))}
             </>
           )}
         </section>
-        <Button onClick={submit} disabled={uploading}>{uploading ? "Subiendo imagen…" : "Guardar"}</Button>
+        <Button onClick={submit} disabled={uploading || saving}>{uploading ? "Subiendo imagen…" : saving ? "Guardando…" : "Guardar"}</Button>
       </div>
       <div className="h-fit space-y-2 rounded-lg border bg-card p-4 text-center">
         <div ref={qrRef} className="mx-auto w-fit rounded bg-background p-2"><QRCodeCanvas value={url} size={1024} marginSize={2} style={{ width: 200, height: 200 }} /></div>

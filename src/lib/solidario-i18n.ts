@@ -49,6 +49,14 @@ const DATE_LOCALE: Record<SolLang, string> = { es: "es-ES", ca: "ca-ES", en: "en
 export const solDate = (d: string, lang: SolLang) =>
   new Date(d).toLocaleString(DATE_LOCALE[lang], { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Madrid" });
 
+/** Día y hora por separado, para destacarlos en la cabecera del evento. */
+export const solDay = (d: string, lang: SolLang) => {
+  const day = new Date(d).toLocaleDateString(DATE_LOCALE[lang], { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
+  return day.charAt(0).toUpperCase() + day.slice(1);
+};
+export const solTime = (d: string, lang: SolLang) =>
+  new Date(d).toLocaleTimeString(DATE_LOCALE[lang], { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Madrid" });
+
 const nums = (n: number, lang: SolLang) =>
   lang === "en" ? (n === 1 ? "number" : "numbers") : lang === "ca" ? (n === 1 ? "número" : "números") : n === 1 ? "número" : "números";
 
@@ -60,6 +68,9 @@ export function describeRulesIn(r: TicketRules, lang: SolLang): string {
 
 const es = {
   badge: "Evento solidario",
+  when: "Cuándo",
+  where: "Dónde",
+  atTime: (h: string) => `a las ${h} h`,
   metaSuffix: "Rifa solidaria de KLEFF",
   metaFallback: "Haz tu aportación y consigue números para la rifa solidaria de KLEFF.",
   notFoundTitle: "Este evento solidario no existe",
@@ -145,6 +156,9 @@ export type SolCopy = typeof es;
 
 const ca: SolCopy = {
   badge: "Esdeveniment solidari",
+  when: "Quan",
+  where: "On",
+  atTime: (h: string) => `a les ${h} h`,
   metaSuffix: "Rifa solidària de KLEFF",
   metaFallback: "Fes la teva aportació i aconsegueix números per a la rifa solidària de KLEFF.",
   notFoundTitle: "Aquest esdeveniment solidari no existeix",
@@ -228,6 +242,9 @@ const ca: SolCopy = {
 
 const en: SolCopy = {
   badge: "Charity event",
+  when: "When",
+  where: "Where",
+  atTime: (h: string) => `at ${h}`,
   metaSuffix: "KLEFF charity raffle",
   metaFallback: "Make your contribution and get numbers for the KLEFF charity raffle.",
   notFoundTitle: "This charity event doesn't exist",

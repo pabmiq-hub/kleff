@@ -455,7 +455,7 @@ export const solidarioAdminTranslate = createServerFn({ method: "POST" })
     const { aiText } = await import("./ai.server");
     const out = await aiText({
       tag: "[solidario]", json: true,
-      system: 'Eres traductor de un club de juegos de mesa de Barcelona. Traduce del castellano al catalán y al inglés los textos de un evento benéfico con rifa. Conserva saltos de línea, nombres propios, títulos de juegos, importes, teléfonos, IBAN, correos y enlaces sin cambios. Responde solo con JSON: {"ca": {<clave>: <texto>}, "en": {<clave>: <texto>}} con las mismas claves recibidas.',
+      system: 'Eres traductor de un club de juegos de mesa de Barcelona. Traduce del castellano al catalán y al inglés los textos de un evento benéfico con rifa. Conserva exactamente el formato: los saltos de línea, las marcas de negrita (**texto**) y cursiva (*texto*) alrededor de las mismas palabras traducidas, y los guiones o números con que empieza cada línea de una lista. Conserva también nombres propios, títulos de juegos, importes, teléfonos, IBAN, correos y enlaces sin cambios. Responde solo con JSON: {"ca": {<clave>: <texto>}, "en": {<clave>: <texto>}} con las mismas claves recibidas.',
       user: JSON.stringify(texts),
     });
     let parsed: any = null;

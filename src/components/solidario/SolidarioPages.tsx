@@ -6,7 +6,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { solidarioDonate, solidarioPublic } from "@/lib/solidario.functions";
 import { euros, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
-import { describeRulesIn, solCopy, solDate, solPath, SOL_LANGS, type SolLang } from "@/lib/solidario-i18n";
+import { describeRulesIn, solCopy, solDay, solPath, solTime, SOL_LANGS, type SolLang } from "@/lib/solidario-i18n";
+import { RichText } from "@/components/solidario/RichText";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -119,7 +120,7 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
   const paymentBox = (
     <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
       <div className="mb-1 font-medium">{t.howToPay}</div>
-      <p className="whitespace-pre-line text-muted-foreground">{e.payment_info || t.payFallback}</p>
+      <RichText text={e.payment_info || t.payFallback} className="text-muted-foreground" />
       <p className="mt-2">{(done?.method ?? f.method) === "cash" ? t.payCash : t.payConcept}{done ? <>: <strong>{done.nickname}</strong></> : "."}</p>
     </div>
   );
@@ -136,10 +137,28 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
             <LangPicker lang={lang} slug={slug} />
           </div>
           <h1 className="font-display text-3xl md:text-4xl">{e.title}</h1>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-            {e.event_date && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4" />{solDate(e.event_date, lang)}</span>}
-            {e.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{e.location}</span>}
-          </div>
+          {(e.event_date || e.location) && (
+            <dl className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2">
+              {e.event_date && (
+                <div className="flex items-start gap-3 bg-card p-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"><CalendarDays className="h-5 w-5" /></span>
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-primary">{t.when}</dt>
+                    <dd className="text-base font-semibold leading-snug"><time dateTime={e.event_date}>{solDay(e.event_date, lang)}</time><span className="block font-display text-xl">{t.atTime(solTime(e.event_date, lang))}</span></dd>
+                  </div>
+                </div>
+              )}
+              {e.location && (
+                <div className={`flex items-start gap-3 bg-card p-4 ${e.event_date ? "" : "sm:col-span-2"}`}>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"><MapPin className="h-5 w-5" /></span>
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-primary">{t.where}</dt>
+                    <dd className="whitespace-pre-line break-words text-base font-semibold leading-snug">{e.location}</dd>
+                  </div>
+                </div>
+              )}
+            </dl>
+          )}
         </header>
 
         {done && thanks ? (
@@ -155,7 +174,7 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
           </section>
         ) : (
           <>
-            {e.description && <section className="rounded-2xl border bg-card p-5"><p className="whitespace-pre-line leading-relaxed">{e.description}</p></section>}
+            {e.description && <section className="rounded-2xl border bg-card p-5"><RichText text={e.description} className="leading-relaxed" /></section>}
 
             <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-5">
               <div className="flex items-start gap-3">
@@ -198,7 +217,7 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
                   <span>{t.repeat}{f.repeat && <span className="mt-1 block text-muted-foreground">{t.repeatHint}</span>}</span>
                 </label>
                 {paymentBox}
-                <div className="rounded-xl border bg-muted/50 p-4 text-xs text-muted-foreground"><div className="mb-1 font-medium text-foreground">{t.legal}</div><p className="whitespace-pre-line">{e.legal_info}</p></div>
+                <div className="rounded-xl border bg-muted/50 p-4 text-xs text-muted-foreground"><div className="mb-1 font-medium text-foreground">{t.legal}</div><RichText text={e.legal_info} /></div>
                 <label className="flex items-start gap-3 text-sm"><Checkbox className="mt-0.5" checked={f.consent} onCheckedChange={(v) => setF({ ...f, consent: v === true })} /><span>{t.consent}</span></label>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <Button type="submit" size="lg" className="w-full" disabled={sending || !f.consent}>{sending ? t.sending : t.submit}</Button>
@@ -223,7 +242,7 @@ export function SolidarioPrizesPage({ lang, slug, data }: { lang: SolLang; slug:
             <LangPicker lang={lang} slug={slug} prizes />
           </div>
           <h1 className="font-display text-3xl md:text-4xl">{e.title}</h1>
-          {e.prizes_intro && <p className="whitespace-pre-line text-muted-foreground">{e.prizes_intro}</p>}
+          <RichText text={e.prizes_intro} className="text-muted-foreground" />
           {e.status === "open" && <Button asChild><Link to={FORM[lang]} params={{ slug }}><HeartHandshake className="mr-1.5 h-4 w-4" />{t.join}</Link></Button>}
         </header>
         {prizes.length ? (
@@ -234,7 +253,7 @@ export function SolidarioPrizesPage({ lang, slug, data }: { lang: SolLang; slug:
                 <div className="flex flex-1 flex-col gap-1 p-3">
                   <h2 className="font-medium leading-snug">{p.title}</h2>
                   {p.donor && <p className="text-sm text-muted-foreground">{t.donatedBy} <span className="text-foreground">{p.donor}</span></p>}
-                  {p.description && <p className="whitespace-pre-line text-sm text-muted-foreground">{p.description}</p>}
+                  <RichText text={p.description} className="text-sm text-muted-foreground" />
                   {p.winner && <p className="mt-auto inline-flex items-center gap-1.5 self-start rounded-full bg-primary px-2.5 py-1 text-sm font-medium text-primary-foreground"><Trophy className="h-3.5 w-3.5" />{ticketLabel(p.winner.number)} · {p.winner.nickname}</p>}
                 </div>
               </li>
