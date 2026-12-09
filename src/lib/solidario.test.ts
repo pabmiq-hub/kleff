@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTickets, parseAmount, pickIndex, ticketsFor } from "./solidario";
+import { formatTickets, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, ticketsFor } from "./solidario";
 
 const base = { euros_per_ticket: 3, bonus_enabled: false, bonus_every: 10, bonus_tickets: 1 };
 
@@ -46,7 +46,7 @@ describe("formato", () => {
   });
 });
 
-import { cleanTranslations, localize, solPath } from "./solidario-i18n";
+import { cleanTranslations, localize, solCopy, solPath } from "./solidario-i18n";
 
 describe("Solidario en tres idiomas", () => {
   const row = { title: "Noche solidaria", description: "Texto en castellano", payment_info: "Bizum" };
@@ -69,5 +69,17 @@ describe("Solidario en tres idiomas", () => {
   it("una sola edición: el enlace solo cambia de prefijo", () => {
     expect(solPath("es", "x-mas")).toBe("/solidario/x-mas");
     expect(solPath("ca", "x-mas", true)).toBe("/ca/solidario/x-mas/premios");
+  });
+});
+
+describe("forma de abono", () => {
+  it("se pregunta entre transferencia, Bizum y efectivo", () => {
+    expect([...PAYMENT_METHODS]).toEqual(["transfer", "bizum", "cash"]);
+    expect(PAYMENT_METHODS.map((m) => solCopy.es.methods[m])).toEqual(["Transferencia", "Bizum", "Efectivo"]);
+  });
+  it("no acepta otra forma de abono", () => {
+    expect(paymentMethod("cash")).toBe("cash");
+    expect(paymentMethod("tarjeta")).toBeNull();
+    expect(paymentMethod(null)).toBeNull();
   });
 });

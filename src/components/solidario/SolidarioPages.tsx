@@ -4,7 +4,8 @@ import { Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { solidarioDonate, solidarioPublic } from "@/lib/solidario.functions";
-import { euros, parseAmount, ticketLabel, ticketsFor } from "@/lib/solidario";
+import { euros, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
+import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { describeRulesIn, solCopy, solDate, solPath, SOL_LANGS, type SolLang } from "@/lib/solidario-i18n";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
@@ -94,10 +95,10 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
   const { event: e, prizes, resultsPublished } = data;
   const t = solCopy[lang];
   const donate = useServerFn(solidarioDonate);
-  const [f, setF] = useState({ nickname: "", email: "", amount: "", repeat: false, consent: false });
+  const [f, setF] = useState<{ nickname: string; email: string; amount: string; method: PaymentMethod | ""; repeat: boolean; consent: boolean }>({ nickname: "", email: "", amount: "", method: "", repeat: false, consent: false });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ nickname: string; amount: number } | null>(null);
+  const [done, setDone] = useState<{ nickname: string; amount: number; method: PaymentMethod } | null>(null);
   const amount = parseAmount(f.amount);
   const tickets = amount ? ticketsFor(amount, e) : 0;
 
@@ -105,10 +106,12 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
     ev.preventDefault();
     setError("");
     if (!amount) { setError(t.errAmount); return; }
+    const method = f.method;
+    if (!method) { setError(t.errMethod); return; }
     setSending(true);
     try {
-      await donate({ data: { slug, nickname: f.nickname, email: f.email, amount, repeat: f.repeat, consent: f.consent as true, lang } });
-      setDone({ nickname: f.nickname.trim(), amount });
+      await donate({ data: { slug, nickname: f.nickname, email: f.email, amount, method, repeat: f.repeat, consent: f.consent as true, lang } });
+      setDone({ nickname: f.nickname.trim(), amount, method });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (x) { setError((x as Error).message); } finally { setSending(false); }
   };
@@ -117,7 +120,7 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
     <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
       <div className="mb-1 font-medium">{t.howToPay}</div>
       <p className="whitespace-pre-line text-muted-foreground">{e.payment_info || t.payFallback}</p>
-      <p className="mt-2">{t.payConcept}{done ? <>: <strong>{done.nickname}</strong></> : "."}</p>
+      <p className="mt-2">{(done?.method ?? f.method) === "cash" ? t.payCash : t.payConcept}{done ? <>: <strong>{done.nickname}</strong></> : "."}</p>
     </div>
   );
   const thanks = done ? t.thanksText(euros(done.amount)) : null;
@@ -179,6 +182,17 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
                     {willGet ? <>{willGet[0]}<strong className="text-foreground">{willGet[1]}</strong>{f.repeat ? t.plusPrevious : ""}.</> : describeRulesIn(e, lang)}
                   </p>
                 </div>
+                <fieldset className="space-y-1.5">
+                  <legend className="text-sm font-medium leading-none">{t.method}</legend>
+                  <div className="grid grid-cols-3 gap-2 pt-1.5">
+                    {PAYMENT_METHODS.map((m) => (
+                      <label key={m} className={`flex cursor-pointer items-center justify-center rounded-lg border px-2 py-3 text-center text-sm font-medium focus-within:ring-2 focus-within:ring-ring ${f.method === m ? "border-primary bg-primary/10 text-primary" : "bg-background hover:bg-muted"}`}>
+                        <input type="radio" name="sol-method" value={m} required className="sr-only" checked={f.method === m} onChange={() => setF({ ...f, method: m })} />
+                        {t.methods[m]}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <label className="flex items-start gap-3 text-sm">
                   <Checkbox className="mt-0.5" checked={f.repeat} onCheckedChange={(v) => setF({ ...f, repeat: v === true })} />
                   <span>{t.repeat}{f.repeat && <span className="mt-1 block text-muted-foreground">{t.repeatHint}</span>}</span>
@@ -216,7 +230,7 @@ export function SolidarioPrizesPage({ lang, slug, data }: { lang: SolLang; slug:
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
             {prizes.map((p) => (
               <li key={p.id} className="flex flex-col overflow-hidden rounded-xl border bg-card">
-                {p.image_url ? <img src={p.image_url} alt={p.title} width={600} height={600} loading="lazy" className="aspect-square w-full object-cover" /> : <div className="flex aspect-square w-full items-center justify-center bg-muted"><Gift className="h-10 w-10 text-muted-foreground" /></div>}
+                {p.image_url ? <img src={getLudoyaImageUrl(p.image_url)} alt={p.title} width={600} height={600} loading="lazy" className="aspect-square w-full bg-muted object-contain" /> : <div className="flex aspect-square w-full items-center justify-center bg-muted"><Gift className="h-10 w-10 text-muted-foreground" /></div>}
                 <div className="flex flex-1 flex-col gap-1 p-3">
                   <h2 className="font-medium leading-snug">{p.title}</h2>
                   {p.donor && <p className="text-sm text-muted-foreground">{t.donatedBy} <span className="text-foreground">{p.donor}</span></p>}

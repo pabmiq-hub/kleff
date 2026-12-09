@@ -11,6 +11,11 @@ export function ticketsFor(total: number, r: TicketRules): number {
   return base + bonus;
 }
 
+/** Cómo dice la persona que hará el abono. Solo orienta dónde buscar el pago: validar sigue siendo manual. */
+export const PAYMENT_METHODS = ["transfer", "bizum", "cash"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const paymentMethod = (v: unknown): PaymentMethod | null => (PAYMENT_METHODS as readonly unknown[]).includes(v) ? (v as PaymentMethod) : null;
+
 export const emailKey = (v: string) => v.trim().toLowerCase();
 
 /** Acepta «12», «12,5» o «12.50 €». Devuelve null si no es un importe válido. */

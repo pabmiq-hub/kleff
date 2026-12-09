@@ -4,9 +4,10 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   solidarioAdminList, solidarioAdminCreate, solidarioAdminDelete, solidarioAdminGet, solidarioAdminUpdate, solidarioAdminPublish,
   solidarioAdminConfirm, solidarioAdminSetStatus, solidarioAdminSaveDonation, solidarioAdminDeleteDonation, solidarioAdminResend,
-  solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners, solidarioAdminTranslate,
+  solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners, solidarioAdminTranslate, solidarioAdminSearchGames,
 } from "@/lib/solidario.functions";
-import { describeRules, euros, formatTickets, parseAmount, ticketLabel, ticketsFor } from "@/lib/solidario";
+import { describeRules, euros, formatTickets, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
+import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { SOL_LANG_NAMES, type SolLang } from "@/lib/solidario-i18n";
 import { ImagePicker } from "@/components/cms/ImagePicker";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, BellRing, Check, Copy, Download, ExternalLink, Gift, Languages, Mail, MoreVertical, Pencil, Plus, Send, Shuffle, Trash2, Trophy } from "lucide-react";
+import { ArrowLeft, BellRing, Check, Copy, Download, ExternalLink, Gift, Languages, Mail, MoreVertical, Pencil, Plus, Search, Send, Shuffle, Trash2, Trophy } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/admin/solidario")({
 });
 
 const STATUS: Record<string, string> = { draft: "Borrador", open: "Abierto", closed: "Cerrado" };
+const METHOD: Record<PaymentMethod, string> = { transfer: "Transferencia", bizum: "Bizum", cash: "Efectivo" };
 const DSTATUS: Record<string, string> = { pending: "Pendiente", confirmed: "Validada", cancelled: "Cancelada" };
 const err = (e: unknown) => toast.error((e as Error).message);
 const fmtDate = (d: string | null) => d ? new Date(d).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Madrid" }) : "Sin fecha";
@@ -192,7 +194,7 @@ function Donations({ d, reload }: P) {
   const [filter, setFilter] = useState<"all" | Donation["status"]>("all");
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [edit, setEdit] = useState<{ id?: string; nickname: string; email: string; amount: string; confirmed: boolean } | null>(null);
+  const [edit, setEdit] = useState<{ id?: string; nickname: string; email: string; amount: string; method: PaymentMethod | ""; confirmed: boolean } | null>(null);
 
   const counts = useMemo(() => { const c = new Map<string, number>(); for (const x of d.donations) if (x.status !== "cancelled") c.set(x.email_key, (c.get(x.email_key) ?? 0) + 1); return c; }, [d]);
   const sum = (s: Donation["status"]) => d.donations.filter((x) => x.status === s).reduce((a, x) => a + x.amount, 0);
@@ -211,7 +213,7 @@ function Donations({ d, reload }: P) {
     const amount = parseAmount(edit.amount);
     if (!amount) { toast.error("Escribe un importe válido."); return; }
     void run("edit", async () => {
-      const r = await save({ data: { id: edit.id, eventId: d.event.id, nickname: edit.nickname, email: edit.email, amount } });
+      const r = await save({ data: { id: edit.id, eventId: d.event.id, nickname: edit.nickname, email: edit.email, amount, method: edit.method || null } });
       const c = changes(r);
       toast.success(c ? `Guardado. ${c}. Reenvía sus números para avisarle.` : "Guardado");
       setEdit(null);
@@ -235,7 +237,7 @@ function Donations({ d, reload }: P) {
         <Input className="h-9 w-48" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="ml-auto flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={!pending.length || busy === "all"} onClick={() => { if (!confirm(`¿Enviar un recordatorio de abono a las ${pending.length} aportaciones pendientes?`)) return; void run("all", async () => { const r = await remind({ data: { eventId: d.event.id } }); toast.success(`Recordatorios enviados: ${r.sent} de ${r.total}`); }); }}><BellRing className="mr-1 h-4 w-4" />Recordar a pendientes ({pending.length})</Button>
-          <Button size="sm" onClick={() => setEdit({ nickname: "", email: "", amount: "", confirmed: false })}><Plus className="mr-1 h-4 w-4" />Añadir</Button>
+          <Button size="sm" onClick={() => setEdit({ nickname: "", email: "", amount: "", method: "", confirmed: false })}><Plus className="mr-1 h-4 w-4" />Añadir</Button>
         </div>
       </div>
       <div className="divide-y rounded-lg border bg-card">
@@ -248,6 +250,7 @@ function Donations({ d, reload }: P) {
                   <span className="font-medium">{x.nickname}</span>
                   <Badge variant={x.status === "confirmed" ? "default" : x.status === "pending" ? "secondary" : "outline"}>{DSTATUS[x.status]}</Badge>
                   {(x.is_repeat || (counts.get(x.email_key) ?? 0) > 1) && <Badge variant="outline">Repite</Badge>}
+                  {x.method && <Badge variant="outline" title="Cómo dijo que haría el abono">{METHOD[x.method]}</Badge>}
                   {x.language !== "es" && <Badge variant="outline" title="Idioma en el que rellenó el formulario; sus correos salen en este idioma">{LANG_SHORT[x.language] ?? x.language}</Badge>}
                 </div>
                 <div className="truncate text-xs text-muted-foreground">{x.email} · {fmtDay(x.created_at)}{x.status === "pending" && x.reminders > 0 ? ` · ${x.reminders} ${x.reminders === 1 ? "recordatorio" : "recordatorios"}` : ""}</div>
@@ -258,7 +261,7 @@ function Donations({ d, reload }: P) {
                 {x.status === "pending" && <Button size="sm" disabled={busy === x.id} onClick={() => validate(x)}><Check className="mr-1 h-4 w-4" />Validar pago</Button>}
                 {x.status === "pending" && <Button size="icon" variant="ghost" title="Enviar recordatorio de abono" disabled={busy === x.id} onClick={() => run(x.id, async () => { const r = await remind({ data: { eventId: d.event.id, id: x.id } }); if (r.sent) toast.success("Recordatorio enviado"); else toast.error("No se ha podido enviar el recordatorio."); })}><BellRing className="h-4 w-4" /></Button>}
                 {x.status === "confirmed" && <Button size="sm" variant="outline" disabled={busy === x.id} onClick={() => run(x.id, async () => { await resend({ data: { id: x.id } }); toast.success("Números reenviados por correo"); })}><Mail className="mr-1 h-4 w-4" />Reenviar números</Button>}
-                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: x.id, nickname: x.nickname, email: x.email, amount: String(x.amount).replace(".", ","), confirmed: x.status === "confirmed" })}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: x.id, nickname: x.nickname, email: x.email, amount: String(x.amount).replace(".", ","), method: x.method ?? "", confirmed: x.status === "confirmed" })}><Pencil className="h-4 w-4" /></Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label="Más acciones"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -281,6 +284,12 @@ function Donations({ d, reload }: P) {
               <div><Label>Pseudónimo</Label><Input value={edit.nickname} onChange={(e) => setEdit({ ...edit, nickname: e.target.value })} /></div>
               <div><Label>Correo electrónico</Label><Input type="email" value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></div>
               <div><Label>Importe (€)</Label><Input inputMode="decimal" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} /></div>
+              <div><Label htmlFor="sol-edit-method">Forma de abono</Label>
+                <select id="sol-edit-method" className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={edit.method} onChange={(e) => setEdit({ ...edit, method: e.target.value as PaymentMethod | "" })}>
+                  <option value="">Sin indicar</option>
+                  {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{METHOD[m]}</option>)}
+                </select>
+              </div>
               <p className="text-xs text-muted-foreground">{edit.id ? (edit.confirmed ? "Al cambiar el importe se ajustan sus números. No se envía ningún correo: usa «Reenviar números» después." : "Los números se emiten al validar el pago.") : "Se añade como pendiente; valida el pago para emitir sus números y enviarle el correo."}</p>
             </div>
           )}
@@ -386,7 +395,7 @@ function Prizes({ d, reload }: P) {
           const who = t ? people.get(t.email_key) : null;
           return (
             <div key={p.id} className="flex flex-wrap items-center gap-3 p-3">
-              {p.image_url ? <img src={p.image_url} alt="" className="h-16 w-16 rounded-md object-cover" loading="lazy" /> : <div className="flex h-16 w-16 items-center justify-center rounded-md bg-muted"><Gift className="h-6 w-6 text-muted-foreground" /></div>}
+              {p.image_url ? <img src={getLudoyaImageUrl(p.image_url)} alt="" className="h-16 w-16 rounded-md bg-muted object-contain" loading="lazy" /> : <div className="flex h-16 w-16 items-center justify-center rounded-md bg-muted"><Gift className="h-6 w-6 text-muted-foreground" /></div>}
               <div className="min-w-0 flex-1 basis-48">
                 <div className="font-medium">{p.title}</div>
                 <div className="text-xs text-muted-foreground">{p.donor ? `Donado por ${p.donor}` : "Sin donante indicado"}</div>
@@ -410,7 +419,8 @@ function Prizes({ d, reload }: P) {
           <DialogHeader><DialogTitle>{edit?.id ? "Editar premio" : "Añadir premio"}</DialogTitle></DialogHeader>
           {edit && (
             <div className="space-y-3">
-              <ImagePicker url={edit.image_url} onChange={(u) => setEdit({ ...edit, image_url: u })} height="h-40" onUploadingChange={setUploading} />
+              <GameSearch onPick={(g) => setEdit((c) => c && ({ ...c, title: g.title, image_url: g.image_url }))} />
+              <ImagePicker url={getLudoyaImageUrl(edit.image_url)} onChange={(u) => setEdit({ ...edit, image_url: u })} height="h-40" onUploadingChange={setUploading} />
               <div><Label>Premio</Label><Input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Catan" /></div>
               <div><Label>Donado por</Label><Input value={edit.donor} onChange={(e) => setEdit({ ...edit, donor: e.target.value })} placeholder="Devir" /></div>
               <div><Label>Descripción (opcional)</Label><Textarea rows={2} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
@@ -453,6 +463,49 @@ function Prizes({ d, reload }: P) {
           {stage?.result && <DialogFooter className="sm:justify-center"><Button onClick={() => setStage(null)}>Continuar</Button></DialogFooter>}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+type GameHit = Awaited<ReturnType<typeof solidarioAdminSearchGames>>[number];
+/** Busca un juego en la ludoteca del club y en Ludoya para rellenar el premio con su título y la imagen de su caja. */
+function GameSearch({ onPick }: { onPick: (g: GameHit) => void }) {
+  const search = useServerFn(solidarioAdminSearchGames);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<GameHit[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { setHits(null); setLoading(false); return; }
+    let live = true;
+    setLoading(true);
+    const id = setTimeout(() => {
+      search({ data: { q: term } }).then((r) => { if (live) setHits(r); }).catch((e) => { if (live) { setHits([]); err(e); } }).finally(() => { if (live) setLoading(false); });
+    }, 350);
+    return () => { live = false; clearTimeout(id); };
+  }, [q, search]);
+  return (
+    <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+      <Label htmlFor="sol-game-search">Buscar el juego (ludoteca y Ludoya)</Label>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input id="sol-game-search" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Catan, Wingspan, Dixit…" autoComplete="off" />
+      </div>
+      {loading && <p className="text-xs text-muted-foreground">Buscando…</p>}
+      {!loading && hits && !hits.length && <p className="text-xs text-muted-foreground">No hay juegos con ese nombre. Puedes escribir el premio y subir su foto a mano.</p>}
+      {!!hits?.length && (
+        <ul className="max-h-56 divide-y overflow-y-auto rounded-md border bg-background">
+          {hits.map((g) => (
+            <li key={`${g.source}-${g.title}-${g.year ?? ""}-${g.image_url}`}>
+              <button type="button" className="flex w-full items-center gap-3 p-2 text-left hover:bg-muted" onClick={() => { onPick(g); setQ(""); }}>
+                <img src={getLudoyaImageUrl(g.image_url)} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded bg-muted object-contain" />
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{g.title}</span><span className="block text-xs text-muted-foreground">{[g.year, g.source === "club" ? "Ludoteca KLEFF" : "Ludoya"].filter(Boolean).join(" · ")}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted-foreground">Al elegir un juego se rellenan el nombre y la imagen de su caja; después puedes cambiarlos.</p>
     </div>
   );
 }

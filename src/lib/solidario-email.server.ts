@@ -1,7 +1,7 @@
 // Correos de Solidario (solo servidor). Reutilizan la plantilla de marca de KLEFF.
 import { escape, layout } from "@/lib/email/templates.server";
 import { sendEmailSafe } from "@/lib/email/send.server";
-import { euros, formatTickets, ticketLabel, type TicketRules } from "@/lib/solidario";
+import { euros, formatTickets, ticketLabel, type PaymentMethod, type TicketRules } from "@/lib/solidario";
 import { describeRulesIn, solCopy, solPath, type SolLang } from "@/lib/solidario-i18n";
 
 const SITE = "https://kleff.es";
@@ -17,14 +17,14 @@ const send = (to: string, subject: string, html: string, type: string) =>
 const prizesCta = (ev: Ev, lang: SolLang) => ({ ctaLabel: solCopy[lang].seePrizes, ctaUrl: `${SITE}${solPath(lang, ev.slug, true)}` });
 
 /** Al rellenar el formulario, y también como recordatorio de abono pendiente. `ev` llega ya en el idioma de la persona. */
-export function sendPaymentEmail(ev: Ev, d: { nickname: string; email: string; amount: number; lang: SolLang }, reminder: boolean) {
+export function sendPaymentEmail(ev: Ev, d: { nickname: string; email: string; amount: number; lang: SolLang; method?: PaymentMethod | null }, reminder: boolean) {
   const t = solCopy[d.lang];
   const title = escape(ev.title), amount = euros(d.amount);
   const body = `
     <h1 style="font-size:22px;margin:0 0 12px;">${reminder ? t.mailPendingTitle : t.mailReceivedTitle}</h1>
     <p>${t.mailHello(escape(d.nickname))}</p>
     <p>${reminder ? t.mailPendingText(title, amount) : t.mailReceivedText(title, amount)}</p>
-    ${box(`<strong>${t.howToPay}</strong><br>${nl2br(ev.payment_info || t.payFallback)}<br><br>${t.mailConcept} <strong>${escape(d.nickname)}</strong>`)}
+    ${box(`<strong>${t.howToPay}</strong><br>${d.method ? `${t.mailMethod} <strong>${t.methods[d.method]}</strong><br><br>` : ""}${nl2br(ev.payment_info || t.payFallback)}<br><br>${d.method === "cash" ? `${t.payCash}:` : t.mailConcept} <strong>${escape(d.nickname)}</strong>`)}
     <p>${t.mailAfterPay(escape(describeRulesIn(ev, d.lang)))}</p>
     ${reminder ? `<p style="font-size:13px;color:#6b6b6b;">${t.mailPendingHelp}</p>` : ""}`;
   return send(d.email, reminder ? t.mailPendingSubject(ev.title) : t.mailReceivedSubject(ev.title),

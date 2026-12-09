@@ -4625,6 +4625,7 @@ export type Database = {
           is_repeat: boolean
           language: string
           nickname: string
+          payment_method: string | null
           reminder_sent_at: string | null
           reminders: number
           status: string
@@ -4642,6 +4643,7 @@ export type Database = {
           is_repeat?: boolean
           language?: string
           nickname: string
+          payment_method?: string | null
           reminder_sent_at?: string | null
           reminders?: number
           status?: string
@@ -4658,6 +4660,7 @@ export type Database = {
           is_repeat?: boolean
           language?: string
           nickname?: string
+          payment_method?: string | null
           reminder_sent_at?: string | null
           reminders?: number
           status?: string
