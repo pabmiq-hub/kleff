@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { optimizeImage, isSupportedImage } from "@/lib/image-optimize";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Upload, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { MemberAvatarPicker, avatarConfigToFile } from "@/components/app/MemberAvatarPicker";
+import type { AvatarConfig } from "@/components/retos/AvatarEditor";
 
 import { KarmaLevelBadge } from "@/components/app/KarmaLevelBadge";
 import { useAppLocale } from "@/i18n/app-i18n";
@@ -42,7 +44,7 @@ function ProfilePage() {
     avatarUrl: "",
     dateOfBirth: "",
   });
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [avatarCfg, setAvatarCfg] = useState<AvatarConfig | null>(null);
 
 
 
@@ -78,12 +80,19 @@ function ProfilePage() {
     }
     setSubmitting(true);
     try {
+      let avatarUrl = form.avatarUrl;
+      if (avatarCfg) {
+        // A drawn avatar is uploaded only now, so trying several costs nothing.
+        avatarUrl = await uploadAvatarFile(await avatarConfigToFile(avatarCfg));
+        setAvatarCfg(null);
+        setForm((f) => ({ ...f, avatarUrl }));
+      }
       await updateFn({
         data: {
           fullName: form.fullName,
           username: form.username,
           gender: form.gender,
-          avatarUrl: form.avatarUrl || null,
+          avatarUrl: avatarUrl || null,
           dateOfBirth: form.dateOfBirth,
         },
       });
@@ -93,6 +102,21 @@ function ProfilePage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const uploadAvatarFile = async (file: File): Promise<string> => {
+    const { data: sess } = await supabase.auth.getSession();
+    const token = sess.session?.access_token;
+    if (!token) throw new Error(t.profile.invalidSessionError);
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch("/api/public/upload-my-avatar", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return ((await res.json()) as { url: string }).url;
   };
 
   const handleAvatarUpload = async (file: File) => {
@@ -111,19 +135,9 @@ function ProfilePage() {
         maxBytes: 1024 * 1024,
       });
       setOptimizing(false);
-      const { data: sess } = await supabase.auth.getSession();
-      const token = sess.session?.access_token;
-      if (!token) throw new Error(t.profile.invalidSessionError);
-      const fd = new FormData();
-      fd.append("file", optimized);
-      const res = await fetch("/api/public/upload-my-avatar", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: fd,
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const json = (await res.json()) as { url: string };
-      setForm((f) => ({ ...f, avatarUrl: json.url }));
+      const url = await uploadAvatarFile(optimized);
+      setAvatarCfg(null);
+      setForm((f) => ({ ...f, avatarUrl: url }));
       toast.success(t.profile.photoUpdated);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t.profile.photoUploadError);
@@ -154,53 +168,16 @@ function ProfilePage() {
 
       <form onSubmit={handleSubmit} className="space-y-5 bg-card border-2 border-ink rounded-2xl p-6 shadow-tactile-sm">
         {/* Avatar */}
-        <div className="flex items-center gap-4">
-          <div className="h-20 w-20 rounded-full border-2 border-ink overflow-hidden bg-cream-deep shrink-0">
-            {form.avatarUrl ? (
-              <img loading="lazy" decoding="async" src={form.avatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <div className="h-full w-full flex items-center justify-center text-ink/30 text-xs">{t.profile.noPhoto}</div>
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void handleAvatarUpload(f);
-                e.target.value = "";
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              {optimizing
-                ? t.profile.optimizingImage
-                : uploading
-                  ? t.profile.uploading
-                  : form.avatarUrl
-                    ? t.profile.changePhoto
-                    : t.profile.uploadPhoto}
-            </Button>
-            {form.avatarUrl && (
-              <button
-                type="button"
-                className="text-xs text-muted-foreground hover:text-coral-deep text-left"
-                onClick={() => setForm((f) => ({ ...f, avatarUrl: "" }))}
-              >
-                {t.profile.removePhoto}
-              </button>
-            )}
-          </div>
-        </div>
+        <MemberAvatarPicker
+          lang={locale}
+          photoUrl={form.avatarUrl || null}
+          config={avatarCfg}
+          uploading={uploading}
+          onConfig={setAvatarCfg}
+          onFile={(f) => void handleAvatarUpload(f)}
+          onRemove={() => { setAvatarCfg(null); setForm((f) => ({ ...f, avatarUrl: "" })); }}
+        />
+        {optimizing && <p className="text-xs text-muted-foreground">{t.profile.optimizingImage}</p>}
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="space-y-2">

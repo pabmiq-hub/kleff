@@ -62,3 +62,4 @@
 - [x] Mi cuenta: enlace en el pie, en el panel del participante y en los correos de confirmación, recordatorio y resultados; avatar junto al nombre en las mesas (imagen servida aparte; no visto en un evento en directo).
 - [x] Konektum: doble asterisco en «Teléfono de contacto».
 - [x] Hitster: cronómetro segundo a segundo (regla probada; no visto en una partida en directo).
+- [x] Socios: avatar aleatorio, personalizado o foto en el alta por invitación y en «Mi perfil»; probado en móvil con una invitación y cuenta temporales (borradas).

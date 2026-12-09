@@ -33,10 +33,11 @@ export function randomAvatarConfig(): AvatarConfig {
   if (Math.random() < 0.7) c.accessories = "none";
   return c;
 }
-export function avatarUri(c: AvatarConfig): string {
+export function avatarUri(c: AvatarConfig, size?: number): string {
   const opt = (k: OptKey) => (c[k] === "none" ? {} : { [k]: [c[k]] });
   return createAvatar(avataaars, {
     seed: "kleff",
+    ...(size ? { size } : {}),
     backgroundColor: ["b6e3f4"],
     ...opt("top"), topProbability: c.top === "none" ? 0 : 100,
     ...opt("eyes"), ...opt("eyebrows"), ...opt("mouth"), ...opt("clothing"),

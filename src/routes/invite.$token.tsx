@@ -18,6 +18,8 @@ import { useAppLocale } from "@/i18n/app-i18n";
 import { signupDict } from "@/i18n/app/signup";
 import { LOCALES, LOCALE_LABELS } from "@/i18n/config";
 import { optimizeImage, isSupportedImage } from "@/lib/image-optimize";
+import { MemberAvatarPicker, avatarConfigToFile } from "@/components/app/MemberAvatarPicker";
+import { randomAvatarConfig, type AvatarConfig } from "@/components/retos/AvatarEditor";
 
 export const Route = createFileRoute("/invite/$token")({
   head: () => ({
@@ -45,6 +47,9 @@ function InvitePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [optimizingAvatar, setOptimizingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarCfg, setAvatarCfg] = useState<AvatarConfig | null>(null);
+  // Start with a drawn avatar so nobody ends up with an empty card.
+  useEffect(() => setAvatarCfg(randomAvatarConfig()), []);
   const [form, setForm] = useState({
     password: "",
     username: "",
@@ -66,6 +71,17 @@ function InvitePage() {
     );
   }
 
+  const uploadAvatarFile = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`/api/public/upload-invite-avatar?token=${encodeURIComponent(token)}`, {
+      method: "POST",
+      body: formData,
+    });
+    if (!res.ok) throw new Error("Upload failed");
+    return ((await res.json()) as { url: string }).url;
+  };
+
   const handleAvatarUpload = async (file: File) => {
     if (!isSupportedImage(file)) {
       toast.error(t.invalidImage);
@@ -84,15 +100,8 @@ function InvitePage() {
         maxBytes: 1024 * 1024,
       });
       setOptimizingAvatar(false);
-      const formData = new FormData();
-      formData.append("file", optimized);
-      const res = await fetch(`/api/public/upload-invite-avatar?token=${encodeURIComponent(token)}`, {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) throw new Error("Upload failed");
-      const json = (await res.json()) as { url: string };
-      setAvatarUrl(json.url);
+      setAvatarUrl(await uploadAvatarFile(optimized));
+      setAvatarCfg(null);
       toast.success(t.photoUploaded);
     } catch {
       toast.error(t.photoError);
@@ -110,13 +119,24 @@ function InvitePage() {
     }
     setSubmitting(true);
     try {
+      let finalAvatar = avatarUrl;
+      if (avatarCfg) {
+        try {
+          finalAvatar = await uploadAvatarFile(await avatarConfigToFile(avatarCfg));
+          setAvatarUrl(finalAvatar);
+          setAvatarCfg(null);
+        } catch {
+          toast.error(t.photoError);
+          return;
+        }
+      }
       await acceptFn({
         data: {
           token,
           password: form.password,
           username: form.username.trim(),
           fullName: form.fullName.trim(),
-          avatarUrl,
+          avatarUrl: finalAvatar,
           dateOfBirth: form.dateOfBirth,
           gender: form.gender,
           idDocument: form.idDocument.trim().toUpperCase(),
@@ -266,24 +286,20 @@ function InvitePage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="avatar">{t.avatar}</Label>
-              <Input
-                id="avatar"
-                type="file"
-                accept="image/*"
-                disabled={uploadingAvatar}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void handleAvatarUpload(f);
-                }}
+              <Label>{t.avatar}</Label>
+              <MemberAvatarPicker
+                lang={locale}
+                photoUrl={avatarUrl}
+                config={avatarCfg}
+                uploading={uploadingAvatar}
+                onConfig={setAvatarCfg}
+                onFile={(f) => void handleAvatarUpload(f)}
+                onRemove={() => { setAvatarCfg(null); setAvatarUrl(null); }}
               />
               {uploadingAvatar && (
                 <p className="text-xs text-muted-foreground">
                   {optimizingAvatar ? t.optimizingImage : t.uploadingPhoto}
                 </p>
-              )}
-              {avatarUrl && (
-                <img loading="lazy" decoding="async" src={avatarUrl} alt="" className="mt-2 h-20 w-20 rounded-full object-cover border-2 border-ink" />
               )}
             </div>
 
