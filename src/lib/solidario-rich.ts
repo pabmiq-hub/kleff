@@ -32,10 +32,19 @@ export function richInline(text: string): RichInline[] {
   return out;
 }
 
+/**
+ * Repara marcas cuyo cierre quedó en la línea siguiente (`**título\n**`), típico al seleccionar la línea
+ * entera con su salto: el cierre vuelve a su línea para que se pinte como negrita o cursiva.
+ */
+export function normalizeRich(text: string | null | undefined): string {
+  return (text ?? "").replace(/\r\n?/g, "\n")
+    .replace(/(^|[^*])(\*{1,2})(?!\*)([^*\n]*[^*\s])[ \t]*\n[ \t]*\2(?!\*)(?=[ \t]*(\n|$))/g, "$1$2$3$2\n");
+}
+
 export function richBlocks(text: string | null | undefined): RichBlock[] {
   const blocks: RichBlock[] = [];
   let current: RichBlock | null = null;
-  for (const line of (text ?? "").replace(/\r\n?/g, "\n").split("\n")) {
+  for (const line of normalizeRich(text).split("\n")) {
     if (!line.trim()) { current = null; continue; }
     const bullet = BULLET.exec(line), numbered = bullet ? null : NUMBERED.exec(line);
     const kind = bullet ? "ul" : numbered ? "ol" : "p";
@@ -73,6 +82,14 @@ export function applyRichFormat(text: string, start: number, end: number, format
     return { text: text.slice(0, from) + next + text.slice(to), start: from, end: from + next.length };
   }
   const mark = format === "bold" ? "**" : "*";
-  const sel = text.slice(start, end) || (format === "bold" ? "negrita" : "cursiva");
-  return { text: text.slice(0, start) + mark + sel + mark + text.slice(end), start: start + mark.length, end: start + mark.length + sel.length };
+  if (start === end) {
+    const word = format === "bold" ? "negrita" : "cursiva";
+    return { text: text.slice(0, start) + mark + word + mark + text.slice(end), start: start + mark.length, end: start + mark.length + word.length };
+  }
+  // Las marcas se ponen línea a línea y sin espacios ni saltos dentro: `**texto\n**` no se pintaría.
+  const next = text.slice(start, end).split("\n").map((line) => {
+    const m = /^(\s*)(.*?)(\s*)$/.exec(line);
+    return m && m[2] ? `${m[1]}${mark}${m[2]}${mark}${m[3]}` : line;
+  }).join("\n");
+  return { text: text.slice(0, start) + next + text.slice(end), start, end: start + next.length };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRichFormat, richBlocks, richHtml, richInline } from "./solidario-rich";
+import { applyRichFormat, normalizeRich, richBlocks, richHtml, richInline } from "./solidario-rich";
 
 describe("formato de los textos de Solidario", () => {
   it("reconoce negrita, cursiva y enlaces sin comerse la puntuación", () => {
@@ -29,9 +29,21 @@ describe("formato de los textos de Solidario", () => {
   });
 
   it("los botones envuelven la selección y ponen o quitan viñetas", () => {
-    expect(applyRichFormat("hola mundo", 5, 10, "bold")).toEqual({ text: "hola **mundo**", start: 7, end: 12 });
+    expect(applyRichFormat("hola mundo", 5, 10, "bold")).toEqual({ text: "hola **mundo**", start: 5, end: 14 });
     const on = applyRichFormat("uno\ndos", 0, 7, "list");
     expect(on.text).toBe("- uno\n- dos");
     expect(applyRichFormat(on.text, 0, on.text.length, "list").text).toBe("uno\ndos");
+  });
+
+  it("la negrita nunca deja el cierre en la línea siguiente", () => {
+    expect(applyRichFormat("Título\nTexto", 0, 7, "bold").text).toBe("**Título**\nTexto");
+    expect(applyRichFormat("uno\n\ndos ", 0, 9, "bold").text).toBe("**uno**\n\n**dos** ");
+    expect(applyRichFormat("hola", 2, 2, "bold").text).toBe("ho**negrita**la");
+  });
+
+  it("repara los cierres que ya se guardaron en la línea siguiente", () => {
+    expect(normalizeRich("**🎁 ¿Qué tendremos?\n**\n**🎟️ SORTEO\n**\nTexto")).toBe("**🎁 ¿Qué tendremos?**\n\n**🎟️ SORTEO**\n\nTexto");
+    expect(richBlocks("**Título\n**\nTexto")[0]).toEqual({ kind: "p", lines: [[{ kind: "bold", value: "Título" }]] });
+    expect(normalizeRich("**a**\n**b**\n- uno\n- dos")).toBe("**a**\n**b**\n- uno\n- dos");
   });
 });
