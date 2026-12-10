@@ -4690,6 +4690,7 @@ export type Database = {
           id: string
           legal_info: string
           location: string | null
+          more_prizes_coming: boolean
           payment_info: string
           prizes_intro: string
           results_published: boolean
@@ -4711,6 +4712,7 @@ export type Database = {
           id?: string
           legal_info?: string
           location?: string | null
+          more_prizes_coming?: boolean
           payment_info?: string
           prizes_intro?: string
           results_published?: boolean
@@ -4731,6 +4733,7 @@ export type Database = {
           id?: string
           legal_info?: string
           location?: string | null
+          more_prizes_coming?: boolean
           payment_info?: string
           prizes_intro?: string
           results_published?: boolean
@@ -4739,6 +4742,49 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      solidario_prize_wins: {
+        Row: {
+          drawn_at: string
+          id: string
+          notified_at: string | null
+          prize_id: string
+          ticket_id: string
+          unit: number
+        }
+        ComputedFields: never
+        Insert: {
+          drawn_at?: string
+          id?: string
+          notified_at?: string | null
+          prize_id: string
+          ticket_id: string
+          unit: number
+        }
+        Update: {
+          drawn_at?: string
+          id?: string
+          notified_at?: string | null
+          prize_id?: string
+          ticket_id?: string
+          unit?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solidario_prize_wins_prize_id_fkey"
+            columns: ["prize_id"]
+            isOneToOne: false
+            referencedRelation: "solidario_prizes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "solidario_prize_wins_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: true
+            referencedRelation: "solidario_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       solidario_prizes: {
         Row: {
@@ -4752,6 +4798,7 @@ export type Database = {
           image_url: string | null
           sort_order: number
           title: string
+          units: number
           winner_notified_at: string | null
           winner_ticket_id: string | null
         }
@@ -4767,6 +4814,7 @@ export type Database = {
           image_url?: string | null
           sort_order?: number
           title: string
+          units?: number
           winner_notified_at?: string | null
           winner_ticket_id?: string | null
         }
@@ -4781,6 +4829,7 @@ export type Database = {
           image_url?: string | null
           sort_order?: number
           title?: string
+          units?: number
           winner_notified_at?: string | null
           winner_ticket_id?: string | null
         }
@@ -4797,6 +4846,45 @@ export type Database = {
             columns: ["winner_ticket_id"]
             isOneToOne: true
             referencedRelation: "solidario_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      solidario_sponsors: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          logo_url: string | null
+          name: string
+          sort_order: number
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          logo_url?: string | null
+          name: string
+          sort_order?: number
+          website?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          logo_url?: string | null
+          name?: string
+          sort_order?: number
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solidario_sponsors_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "solidario_events"
             referencedColumns: ["id"]
           },
         ]

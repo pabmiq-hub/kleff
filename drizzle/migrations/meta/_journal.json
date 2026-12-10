@@ -92,6 +92,13 @@
       "when": 1796814764019,
       "tag": "0012_solidario_payment_method",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796895967896,
+      "tag": "0013_solidario_units_sponsors",
+      "breakpoints": true
     }
   ]
 }

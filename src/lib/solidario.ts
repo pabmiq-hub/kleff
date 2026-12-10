@@ -53,3 +53,16 @@ export function pickIndex(n: number, rand32: () => number = () => crypto.getRand
 
 export const describeRules = (r: TicketRules) =>
   `1 número por cada ${euros(r.euros_per_ticket)}` + (r.bonus_enabled ? ` · +${r.bonus_tickets} extra por cada ${euros(r.bonus_every)}` : "");
+
+/** Orden alfabético de los premios: sin distinguir mayúsculas ni acentos, y «7 Wonders» antes que «10 Minutos». */
+export const sortAZ = <T extends { title: string }>(items: readonly T[]): T[] =>
+  [...items].sort((a, b) => a.title.trim().localeCompare(b.title.trim(), "es", { sensitivity: "base", numeric: true }));
+
+/** Siguiente unidad por sortear de un premio con varias unidades, o null cuando ya están todas sorteadas. */
+export function nextUnit(units: number, drawn: readonly number[]): number | null {
+  if (drawn.length >= units) return null;
+  for (let u = 1; ; u++) if (!drawn.includes(u)) return u;
+}
+
+/** Premios que se reparten en total: cada unidad cuenta como un premio. */
+export const totalUnits = (prizes: readonly { units: number }[]) => prizes.reduce((s, p) => s + Math.max(1, p.units), 0);

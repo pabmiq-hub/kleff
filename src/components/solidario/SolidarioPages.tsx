@@ -4,7 +4,7 @@ import { Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { solidarioDonate, solidarioPublic } from "@/lib/solidario.functions";
-import { euros, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
+import { euros, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, totalUnits, type PaymentMethod } from "@/lib/solidario";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { describeRulesIn, solCopy, solDay, solPath, solTime, SOL_LANGS, type SolLang } from "@/lib/solidario-i18n";
 import { RichText } from "@/components/solidario/RichText";
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CalendarDays, Gift, HeartHandshake, MapPin, Ticket, Trophy } from "lucide-react";
+import { CalendarDays, Gift, HeartHandshake, MapPin, PackagePlus, Ticket, Trophy } from "lucide-react";
 
 type Data = NonNullable<Awaited<ReturnType<typeof solidarioPublic>>>;
 const SITE = "https://kleff.es";
@@ -92,8 +92,29 @@ function LangPicker({ lang, slug, prizes }: { lang: SolLang; slug: string; prize
   );
 }
 
+/** Entidades que han donado, con su logo: se ve igual en el formulario y en la página de premios. */
+function Sponsors({ lang, sponsors }: { lang: SolLang; sponsors: Data["sponsors"] }) {
+  if (!sponsors.length) return null;
+  const t = solCopy[lang];
+  return (
+    <section aria-labelledby="sol-sponsors" className="rounded-2xl border bg-card p-5">
+      <h2 id="sol-sponsors" className="font-display text-xl">{t.sponsors}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t.sponsorsThanks}</p>
+      <ul className="mt-4 flex flex-wrap items-stretch justify-center gap-3">
+        {sponsors.map((s) => {
+          const inner = s.logo_url
+            ? <img src={s.logo_url} alt={s.name} title={s.name} width={160} height={80} loading="lazy" className="h-14 w-auto max-w-[9rem] object-contain md:h-16" />
+            : <span className="px-2 text-center text-sm font-medium">{s.name}</span>;
+          const box = "flex h-20 min-w-[7rem] items-center justify-center rounded-xl border bg-background px-4 md:h-24";
+          return <li key={s.id}>{s.website ? <a href={s.website} target="_blank" rel="noopener noreferrer" className={`${box} transition-colors hover:border-primary`}>{inner}</a> : <div className={box}>{inner}</div>}</li>;
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: string; data: Data }) {
-  const { event: e, prizes, resultsPublished } = data;
+  const { event: e, prizes, resultsPublished, sponsors } = data;
   const t = solCopy[lang];
   const donate = useServerFn(solidarioDonate);
   const [f, setF] = useState<{ nickname: string; email: string; amount: string; method: PaymentMethod | ""; repeat: boolean; consent: boolean }>({ nickname: "", email: "", amount: "", method: "", repeat: false, consent: false });
@@ -182,10 +203,12 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
                 <div><div className="font-medium">{t.raffle}</div><div className="text-sm text-muted-foreground">{describeRulesIn(e, lang)}</div></div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" size="sm"><Link to={PRIZES[lang]} params={{ slug }}><Gift className="mr-1.5 h-4 w-4" />{t.prizesBtn(prizes.length)}</Link></Button>
+                <Button asChild variant="outline" size="sm"><Link to={PRIZES[lang]} params={{ slug }}><Gift className="mr-1.5 h-4 w-4" />{t.prizesBtn(totalUnits(prizes), e.more_prizes_coming)}</Link></Button>
                 {resultsPublished && <Button asChild size="sm"><Link to={PRIZES[lang]} params={{ slug }}><Trophy className="mr-1.5 h-4 w-4" />{t.winningNumbers}</Link></Button>}
               </div>
             </section>
+
+            <Sponsors lang={lang} sponsors={sponsors} />
 
             {e.status !== "open" ? (
               <section className="rounded-2xl border bg-muted p-5 text-center"><p className="font-medium">{t.closed}</p><p className="mt-1 text-sm text-muted-foreground">{t.closedThanks}</p></section>
@@ -231,7 +254,7 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
 }
 
 export function SolidarioPrizesPage({ lang, slug, data }: { lang: SolLang; slug: string; data: Data }) {
-  const { event: e, prizes, resultsPublished } = data;
+  const { event: e, prizes, resultsPublished, sponsors } = data;
   const t = solCopy[lang];
   return (
     <SiteLayout>
@@ -245,21 +268,34 @@ export function SolidarioPrizesPage({ lang, slug, data }: { lang: SolLang; slug:
           <RichText text={e.prizes_intro} className="text-muted-foreground" />
           {e.status === "open" && <Button asChild><Link to={FORM[lang]} params={{ slug }}><HeartHandshake className="mr-1.5 h-4 w-4" />{t.join}</Link></Button>}
         </header>
-        {prizes.length ? (
+        {prizes.length || e.more_prizes_coming ? (
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
             {prizes.map((p) => (
-              <li key={p.id} className="flex flex-col overflow-hidden rounded-xl border bg-card">
+              <li key={p.id} className="relative flex flex-col overflow-hidden rounded-xl border bg-card">
+                {p.units > 1 && <span className="absolute left-2 top-2 rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background shadow">{t.units(p.units)}</span>}
                 {p.image_url ? <img src={getLudoyaImageUrl(p.image_url)} alt={p.title} width={600} height={600} loading="lazy" className="aspect-square w-full bg-muted object-contain" /> : <div className="flex aspect-square w-full items-center justify-center bg-muted"><Gift className="h-10 w-10 text-muted-foreground" /></div>}
                 <div className="flex flex-1 flex-col gap-1 p-3">
                   <h2 className="font-medium leading-snug">{p.title}</h2>
                   {p.donor && <p className="text-sm text-muted-foreground">{t.donatedBy} <span className="text-foreground">{p.donor}</span></p>}
                   <RichText text={p.description} className="text-sm text-muted-foreground" />
-                  {p.winner && <p className="mt-auto inline-flex items-center gap-1.5 self-start rounded-full bg-primary px-2.5 py-1 text-sm font-medium text-primary-foreground"><Trophy className="h-3.5 w-3.5" />{ticketLabel(p.winner.number)} · {p.winner.nickname}</p>}
+                  {p.winners.length > 0 && (
+                    <ul className="mt-auto flex flex-col items-start gap-1 pt-1">
+                      {p.winners.map((w) => <li key={w.number} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-sm font-medium text-primary-foreground"><Trophy className="h-3.5 w-3.5 shrink-0" />{ticketLabel(w.number)} · {w.nickname}</li>)}
+                    </ul>
+                  )}
                 </div>
               </li>
             ))}
+            {e.more_prizes_coming && (
+              <li className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-4 text-center">
+                <PackagePlus className="h-9 w-9 text-primary" aria-hidden />
+                <h2 className="font-display text-lg leading-snug">{t.moreTitle}</h2>
+                <p className="text-sm text-muted-foreground">{t.moreText}</p>
+              </li>
+            )}
           </ul>
         ) : <p className="text-muted-foreground">{t.prizesSoon}</p>}
+        <Sponsors lang={lang} sponsors={sponsors} />
       </div>
     </SiteLayout>
   );

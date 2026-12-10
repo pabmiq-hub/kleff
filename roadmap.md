@@ -64,3 +64,4 @@
 - [x] Hitster: cronómetro segundo a segundo (regla probada; no visto en una partida en directo).
 - [x] Socios: avatar aleatorio, personalizado o foto en el alta por invitación y en «Mi perfil»; probado en móvil con una invitación y cuenta temporales (borradas).
 - [x] Solidario: fecha y lugar destacados, textos con negrita/cursiva/listas y traducción automática al guardar; página vista con edición temporal (borrada); botones del panel y guardado con traducción no probados con sesión de administrador.
+- [x] Solidario: entidades colaboradoras con logo, premios con varias unidades (sorteo unidad a unidad), botón «Ordenar A-Z» y aviso «muchos más por llegar»; probado con edición y administrador temporales (borrados); subida de un logo real no probada.

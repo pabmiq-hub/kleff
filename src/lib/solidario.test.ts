@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTickets, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, ticketsFor } from "./solidario";
+import { formatTickets, nextUnit, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
 
 const base = { euros_per_ticket: 3, bonus_enabled: false, bonus_every: 10, bonus_tickets: 1 };
 
@@ -81,5 +81,23 @@ describe("forma de abono", () => {
     expect(paymentMethod("cash")).toBe("cash");
     expect(paymentMethod("tarjeta")).toBeNull();
     expect(paymentMethod(null)).toBeNull();
+  });
+
+  it("ordena los premios de la A a la Z sin distinguir mayúsculas ni acentos", () => {
+    const t = (x: string) => ({ title: x });
+    expect(sortAZ([t("Virus!"), t("ágora"), t("Catan"), t("azul"), t("10 Minutos"), t("7 Wonders")]).map((p) => p.title))
+      .toEqual(["7 Wonders", "10 Minutos", "ágora", "azul", "Catan", "Virus!"]);
+  });
+
+  it("un juego con 3 unidades se sortea 3 veces, unidad a unidad", () => {
+    expect(nextUnit(3, [])).toBe(1);
+    expect(nextUnit(3, [1])).toBe(2);
+    expect(nextUnit(3, [1, 3])).toBe(2); // al anular la unidad 2, vuelve a sortearse esa
+    expect(nextUnit(3, [1, 2, 3])).toBeNull();
+    expect(nextUnit(1, [1])).toBeNull();
+  });
+
+  it("cada unidad cuenta como un premio", () => {
+    expect(totalUnits([{ units: 3 }, { units: 1 }, { units: 2 }])).toBe(6);
   });
 });

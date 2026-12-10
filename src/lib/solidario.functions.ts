@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { normalizeRetoSlug, retoSlugSchema } from "./retos";
-import { emailKey, paymentMethod, PAYMENT_METHODS, pickIndex, type PaymentMethod } from "./solidario";
+import { emailKey, nextUnit, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, type PaymentMethod } from "./solidario";
 import { cleanTranslations, DEFAULT_EVENT_TEXTS, EVENT_TEXT_FIELDS, localize, PRIZE_TEXT_FIELDS, solCopy, solLang, SOL_LANGS, type SolLang, type Translations } from "./solidario-i18n";
 
 async function admin(context: { supabase: any; userId: string }) {
@@ -23,12 +23,12 @@ const uuid = z.string().uuid();
 const amountS = z.number().positive().max(100000).transform((n) => Math.round(n * 100) / 100);
 const nickS = z.string().trim().min(2, "Escribe un pseudónimo.").max(40);
 const emailS = z.string().trim().email("Revisa el correo electrónico.").max(200);
-const EV_COLS = "id,title,slug,event_date,location,cover_url,description,payment_info,legal_info,prizes_intro,status,euros_per_ticket,bonus_enabled,bonus_every,bonus_tickets,results_published,i18n";
+const EV_COLS = "id,title,slug,event_date,location,cover_url,description,payment_info,legal_info,prizes_intro,status,euros_per_ticket,bonus_enabled,bonus_every,bonus_tickets,results_published,more_prizes_coming,i18n";
 
 type EventRow = {
   id: string; title: string; slug: string; event_date: string | null; location: string | null; cover_url: string | null;
   description: string; payment_info: string; legal_info: string; prizes_intro: string; status: "draft" | "open" | "closed";
-  euros_per_ticket: number; bonus_enabled: boolean; bonus_every: number; bonus_tickets: number; results_published: boolean; i18n: Translations;
+  euros_per_ticket: number; bonus_enabled: boolean; bonus_every: number; bonus_tickets: number; results_published: boolean; more_prizes_coming: boolean; i18n: Translations;
 };
 const toEvent = (r: any): EventRow => ({ ...r, euros_per_ticket: Number(r.euros_per_ticket), bonus_every: Number(r.bonus_every), i18n: cleanTranslations(r.i18n, EVENT_TEXT_FIELDS) });
 /** La edición con sus textos en el idioma de quien la lee (lo que falte, en castellano). */
@@ -86,7 +86,7 @@ export const solidarioAdminCreate = createServerFn({ method: "POST" })
     let base: Record<string, unknown> = { ...DEFAULT_EVENT_TEXTS.es, i18n: { ca: DEFAULT_EVENT_TEXTS.ca, en: DEFAULT_EVENT_TEXTS.en } };
     if (data.copyFrom) {
       const src = await eventById(db, data.copyFrom);
-      const { id: _id, title: _t, slug: _s, status: _st, results_published: _r, event_date: _d, ...rest } = src;
+      const { id: _id, title: _t, slug: _s, status: _st, results_published: _r, event_date: _d, more_prizes_coming: _m, ...rest } = src;
       // El título es propio de cada edición: su traducción no se hereda.
       const i18n: Translations = {};
       for (const l of ["ca", "en"] as const) { const { title: _x, ...texts } = rest.i18n[l] ?? {}; if (Object.keys(texts).length) i18n[l] = texts; }
@@ -147,16 +147,18 @@ export const solidarioAdminGet = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const db = await admin(context);
     const event = await eventById(db, data.id);
-    const [dons, tix, prizes] = await Promise.all([
+    const [dons, tix, prizes, sponsors] = await Promise.all([
       db.from("solidario_donations").select("id,nickname,email,email_key,amount,status,is_repeat,reminders,reminder_sent_at,tickets_email_sent_at,confirmed_at,created_at,language,payment_method").eq("event_id", data.id).order("created_at", { ascending: false }).limit(5000),
       db.from("solidario_tickets").select("id,email_key,number").eq("event_id", data.id).order("number").limit(20000),
-      db.from("solidario_prizes").select("id,title,donor,description,image_url,sort_order,winner_ticket_id,drawn_at,winner_notified_at,i18n").eq("event_id", data.id).order("sort_order").order("created_at"),
+      db.from("solidario_prizes").select("id,title,donor,description,image_url,sort_order,units,i18n,solidario_prize_wins(id,unit,ticket_id,notified_at)").eq("event_id", data.id).order("sort_order").order("created_at"),
+      db.from("solidario_sponsors").select("id,name,logo_url,website,sort_order").eq("event_id", data.id).order("sort_order").order("created_at"),
     ]);
     return {
       event,
       donations: (check(dons) as any[]).map(({ payment_method, ...d }) => ({ ...d, amount: Number(d.amount), method: paymentMethod(payment_method) })) as Array<{ id: string; nickname: string; email: string; email_key: string; amount: number; status: "pending" | "confirmed" | "cancelled"; is_repeat: boolean; reminders: number; reminder_sent_at: string | null; tickets_email_sent_at: string | null; confirmed_at: string | null; created_at: string; language: string; method: PaymentMethod | null }>,
       tickets: check(tix) as Array<{ id: string; email_key: string; number: number }>,
-      prizes: (check(prizes) as any[]).map((p) => ({ ...p, i18n: cleanTranslations(p.i18n, PRIZE_TEXT_FIELDS) })) as Array<{ id: string; title: string; donor: string; description: string; image_url: string | null; sort_order: number; winner_ticket_id: string | null; drawn_at: string | null; winner_notified_at: string | null; i18n: Translations }>,
+      prizes: (check(prizes) as any[]).map(({ solidario_prize_wins: wins, ...p }) => ({ ...p, i18n: cleanTranslations(p.i18n, PRIZE_TEXT_FIELDS), wins: [...(wins ?? [])].sort((a: any, b: any) => a.unit - b.unit) })) as Array<{ id: string; title: string; donor: string; description: string; image_url: string | null; sort_order: number; units: number; i18n: Translations; wins: Array<{ id: string; unit: number; ticket_id: string; notified_at: string | null }> }>,
+      sponsors: check(sponsors) as Array<{ id: string; name: string; logo_url: string | null; website: string | null; sort_order: number }>,
     };
   });
 
@@ -264,6 +266,7 @@ const prizeInput = z.object({
   description: z.string().trim().max(1000),
   image_url: z.string().url().max(1000).nullish().or(z.literal("")),
   sort_order: z.number().int().min(0).max(100000),
+  units: z.number().int().min(1, "Un premio tiene al menos 1 unidad.").max(99).default(1),
   i18n: z.unknown().optional().transform((v) => cleanTranslations(v, PRIZE_TEXT_FIELDS, 1000)),
 });
 export const solidarioAdminSavePrize = createServerFn({ method: "POST" })
@@ -271,7 +274,12 @@ export const solidarioAdminSavePrize = createServerFn({ method: "POST" })
   .inputValidator((d: z.input<typeof prizeInput>) => prizeInput.parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin(context);
-    const row = { title: data.title, donor: data.donor, description: data.description, image_url: data.image_url || null, sort_order: data.sort_order, i18n: data.i18n };
+    const row = { title: data.title, donor: data.donor, description: data.description, image_url: data.image_url || null, sort_order: data.sort_order, units: data.units, i18n: data.i18n };
+    if (data.id) {
+      const drawn = await db.from("solidario_prize_wins").select("id", { count: "exact", head: true }).eq("prize_id", data.id);
+      if (drawn.error) throw new Error(drawn.error.message);
+      if ((drawn.count ?? 0) > data.units) throw new Error(`Ya hay ${drawn.count} unidades sorteadas de este premio: anula alguna antes de bajar las unidades.`);
+    }
     if (data.id) check(await db.from("solidario_prizes").update(row).eq("id", data.id).eq("event_id", data.eventId));
     else check(await db.from("solidario_prizes").insert({ ...row, event_id: data.eventId }));
     return { ok: true };
@@ -309,39 +317,94 @@ export const solidarioAdminDeletePrize = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Sortea un premio entre los números que aún no han ganado. Cada número pesa igual. */
+/** Ordena los premios de la A a la Z en un clic; después se puede retocar el orden de cualquiera a mano. */
+export const solidarioAdminSortPrizes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const prizes = check(await db.from("solidario_prizes").select("id,title,sort_order").eq("event_id", data.eventId).limit(2000)) as Array<{ id: string; title: string; sort_order: number }>;
+    const moved = sortAZ(prizes).map((p, i) => ({ id: p.id, from: p.sort_order, to: i + 1 })).filter((p) => p.from !== p.to);
+    for (let i = 0; i < moved.length; i += 20) await Promise.all(moved.slice(i, i + 20).map(async (p) => { check(await db.from("solidario_prizes").update({ sort_order: p.to }).eq("id", p.id)); }));
+    return { total: prizes.length };
+  });
+
+/** Aviso «muchos más por llegar» en la página de premios y en el botón del formulario. */
+export const solidarioAdminSetMoreComing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; value: boolean }) => z.object({ id: uuid, value: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    check(await db.from("solidario_events").update({ more_prizes_coming: data.value }).eq("id", data.id));
+    return { ok: true };
+  });
+
+// ================= Admin: entidades colaboradoras =================
+const httpUrl = z.string().trim().url("Revisa la dirección web.").max(1000).refine((u) => /^https?:\/\//i.test(u), "La dirección debe empezar por https://");
+const sponsorInput = z.object({
+  id: uuid.optional(), eventId: uuid,
+  name: z.string().trim().min(1, "Escribe el nombre de la entidad.").max(120),
+  logo_url: httpUrl.nullish().or(z.literal("")),
+  website: httpUrl.nullish().or(z.literal("")),
+  sort_order: z.number().int().min(0).max(100000),
+});
+export const solidarioAdminSaveSponsor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: z.input<typeof sponsorInput>) => sponsorInput.parse({ ...d, website: d.website && !/^https?:\/\//i.test(d.website.trim()) ? `https://${d.website.trim()}` : d.website }))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const row = { name: data.name, logo_url: data.logo_url || null, website: data.website || null, sort_order: data.sort_order };
+    if (data.id) check(await db.from("solidario_sponsors").update(row).eq("id", data.id).eq("event_id", data.eventId));
+    else check(await db.from("solidario_sponsors").insert({ ...row, event_id: data.eventId }));
+    return { ok: true };
+  });
+
+export const solidarioAdminDeleteSponsor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    check(await db.from("solidario_sponsors").delete().eq("id", data.id));
+    return { ok: true };
+  });
+
+/** Sortea la siguiente unidad de un premio entre los números que aún no han ganado. Cada número pesa igual. */
 export const solidarioAdminDraw = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { prizeId: string }) => z.object({ prizeId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin(context);
-    const prize = check(await db.from("solidario_prizes").select("id,event_id,winner_ticket_id").eq("id", data.prizeId).maybeSingle()) as any;
+    const prize = check(await db.from("solidario_prizes").select("id,event_id,units").eq("id", data.prizeId).maybeSingle()) as any;
     if (!prize) throw new Error("Este premio ya no existe.");
-    if (prize.winner_ticket_id) throw new Error("Este premio ya está sorteado.");
     for (let attempt = 0; attempt < 5; attempt++) {
       const [tix, won] = await Promise.all([
         db.from("solidario_tickets").select("id,number,email_key").eq("event_id", prize.event_id).order("number").limit(20000),
-        db.from("solidario_prizes").select("winner_ticket_id").eq("event_id", prize.event_id).not("winner_ticket_id", "is", null),
+        db.from("solidario_prize_wins").select("prize_id,ticket_id,unit,solidario_prizes!inner(event_id)").eq("solidario_prizes.event_id", prize.event_id).limit(20000),
       ]);
-      const taken = new Set((check(won) as any[]).map((w) => w.winner_ticket_id));
+      const wins = check(won) as any[];
+      const unit = nextUnit(prize.units, wins.filter((w) => w.prize_id === prize.id).map((w) => w.unit as number));
+      if (!unit) throw new Error(prize.units > 1 ? "Ya se han sorteado todas las unidades de este premio." : "Este premio ya está sorteado.");
+      const taken = new Set(wins.map((w) => w.ticket_id));
       const pool = (check(tix) as any[]).filter((t) => !taken.has(t.id));
       if (!pool.length) throw new Error("No quedan números sin premio en el bombo.");
       const t = pool[pickIndex(pool.length)];
-      const r = await db.from("solidario_prizes").update({ winner_ticket_id: t.id, drawn_at: new Date().toISOString(), winner_notified_at: null }).eq("id", prize.id).is("winner_ticket_id", null).select("id");
-      if (r.error?.code === "23505") continue; // otro sorteo simultáneo se llevó ese número
-      if (!check(r).length) throw new Error("Este premio ya está sorteado.");
+      // ticket_id y (prize_id, unit) son únicos: si otro sorteo simultáneo se lleva el número o la unidad, se repite.
+      const r = await db.from("solidario_prize_wins").insert({ prize_id: prize.id, ticket_id: t.id, unit }).select("id");
+      if (r.error?.code === "23505") continue;
+      check(r);
       const p = await person(db, prize.event_id, t.email_key);
-      return { number: t.number as number, nickname: p?.nickname ?? "—", pool: pool.length };
+      return { number: t.number as number, nickname: p?.nickname ?? "—", pool: pool.length, unit, units: prize.units as number };
     }
     throw new Error("No se ha podido completar el sorteo. Inténtalo de nuevo.");
   });
 
+/** Anula el resultado de una unidad: su número vuelve al bombo. */
 export const solidarioAdminClearWinner = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { prizeId: string }) => z.object({ prizeId: uuid }).parse(d))
+  .inputValidator((d: { winId: string }) => z.object({ winId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin(context);
-    check(await db.from("solidario_prizes").update({ winner_ticket_id: null, drawn_at: null, winner_notified_at: null }).eq("id", data.prizeId));
+    check(await db.from("solidario_prize_wins").delete().eq("id", data.winId));
     return { ok: true };
   });
 
@@ -352,13 +415,13 @@ export const solidarioAdminNotifyWinners = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await admin(context);
     const ev = await eventById(db, data.eventId);
-    const prizes = check(await db.from("solidario_prizes").select("id,title,donor,i18n,solidario_tickets(number,email_key)").eq("event_id", ev.id).not("winner_ticket_id", "is", null).is("winner_notified_at", null)) as any[];
+    const wins = check(await db.from("solidario_prize_wins").select("id,solidario_tickets(number,email_key),solidario_prizes!inner(event_id,title,donor,i18n)").eq("solidario_prizes.event_id", ev.id).is("notified_at", null).limit(5000)) as any[];
     const byKey = new Map<string, { ids: string[]; wins: { number: number; prize: any; donor: string }[] }>();
-    for (const p of prizes) {
-      const t = p.solidario_tickets;
-      if (!t) continue;
+    for (const w of wins) {
+      const t = w.solidario_tickets, p = w.solidario_prizes;
+      if (!t || !p) continue;
       const g = byKey.get(t.email_key) ?? { ids: [], wins: [] };
-      g.ids.push(p.id);
+      g.ids.push(w.id);
       g.wins.push({ number: t.number, prize: p, donor: p.donor });
       byKey.set(t.email_key, g);
     }
@@ -368,11 +431,11 @@ export const solidarioAdminNotifyWinners = createServerFn({ method: "POST" })
       const who = await person(db, ev.id, key);
       if (!who) continue;
       // Reserva antes de enviar: dos pulsaciones seguidas no duplican el aviso.
-      const claimed = check(await db.from("solidario_prizes").update({ winner_notified_at: new Date().toISOString() }).in("id", g.ids).is("winner_notified_at", null).select("id")) as any[];
+      const claimed = check(await db.from("solidario_prize_wins").update({ notified_at: new Date().toISOString() }).in("id", g.ids).is("notified_at", null).select("id")) as any[];
       if (!claimed.length) continue;
       const ok = await sendWinnerEmail(inLang(ev, who.lang), { nickname: who.nickname, email: who.email, lang: who.lang, wins: g.wins.sort((a, b) => a.number - b.number).map((w) => ({ ...w, prize: localize({ title: w.prize.title as string }, w.prize.i18n, who.lang, ["title"]).title })) });
       if (ok) sent++;
-      else await db.from("solidario_prizes").update({ winner_notified_at: null }).in("id", claimed.map((c) => c.id));
+      else await db.from("solidario_prize_wins").update({ notified_at: null }).in("id", claimed.map((c) => c.id));
     }
     return { sent, people: byKey.size };
   });
@@ -394,10 +457,15 @@ export const solidarioPublic = createServerFn({ method: "GET" })
     const raw = check(await db.from("solidario_events").select(EV_COLS).eq("slug", data.slug.toLowerCase()).maybeSingle());
     if (!raw || raw.status === "draft") return null;
     const { id, results_published, i18n: _i18n, ...event } = inLang(toEvent(raw), data.lang);
-    const prizes = check(await db.from("solidario_prizes").select("id,title,donor,description,image_url,i18n,solidario_tickets(number,email_key)").eq("event_id", id).order("sort_order").order("created_at")) as any[];
+    const [pr, sp] = await Promise.all([
+      db.from("solidario_prizes").select("id,title,donor,description,image_url,units,i18n,solidario_prize_wins(unit,solidario_tickets(number,email_key))").eq("event_id", id).order("sort_order").order("created_at").limit(2000),
+      db.from("solidario_sponsors").select("id,name,logo_url,website").eq("event_id", id).order("sort_order").order("created_at").limit(200),
+    ]);
+    const prizes = check(pr) as any[], sponsors = check(sp) as any[];
+    const winsOf = (p: any) => results_published ? [...((p.solidario_prize_wins ?? []) as any[])].filter((w) => w.solidario_tickets).sort((a, b) => a.unit - b.unit) : [];
     const nick = new Map<string, string>();
     if (results_published) {
-      const keys = [...new Set(prizes.map((p) => p.solidario_tickets?.email_key).filter(Boolean))];
+      const keys = [...new Set(prizes.flatMap((p) => winsOf(p).map((w) => w.solidario_tickets.email_key as string)))];
       if (keys.length) {
         const dons = check(await db.from("solidario_donations").select("email_key,nickname,confirmed_at").eq("event_id", id).eq("status", "confirmed").in("email_key", keys).order("confirmed_at", { ascending: true })) as any[];
         for (const d of dons) nick.set(d.email_key, d.nickname);
@@ -407,9 +475,11 @@ export const solidarioPublic = createServerFn({ method: "GET" })
       event,
       resultsPublished: results_published,
       prizes: prizes.map((p) => ({
-        id: p.id as string, ...localize({ title: p.title as string, description: p.description as string }, p.i18n, data.lang, PRIZE_TEXT_FIELDS), donor: p.donor as string, image_url: p.image_url as string | null,
-        winner: results_published && p.solidario_tickets ? { number: p.solidario_tickets.number as number, nickname: nick.get(p.solidario_tickets.email_key) ?? "—" } : null,
+        id: p.id as string, ...localize({ title: p.title as string, description: p.description as string }, p.i18n, data.lang, PRIZE_TEXT_FIELDS), donor: p.donor as string, image_url: p.image_url as string | null, units: p.units as number,
+        // Solo con los resultados publicados; nunca correos.
+        winners: winsOf(p).map((w) => ({ number: w.solidario_tickets.number as number, nickname: nick.get(w.solidario_tickets.email_key) ?? "—" })),
       })),
+      sponsors: sponsors.map((x) => ({ id: x.id as string, name: x.name as string, logo_url: x.logo_url as string | null, website: x.website as string | null })),
     };
   });
 

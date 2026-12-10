@@ -5,6 +5,7 @@ import {
   solidarioAdminList, solidarioAdminCreate, solidarioAdminDelete, solidarioAdminGet, solidarioAdminUpdate, solidarioAdminPublish,
   solidarioAdminConfirm, solidarioAdminSetStatus, solidarioAdminSaveDonation, solidarioAdminDeleteDonation, solidarioAdminResend,
   solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners, solidarioAdminTranslate, solidarioAdminSearchGames,
+  solidarioAdminSortPrizes, solidarioAdminSetMoreComing, solidarioAdminSaveSponsor, solidarioAdminDeleteSponsor,
 } from "@/lib/solidario.functions";
 import { describeRules, euros, formatTickets, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
@@ -20,7 +21,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, BellRing, Check, Copy, Download, ExternalLink, Gift, Languages, Mail, MoreVertical, Pencil, Plus, Search, Send, Shuffle, Trash2, Trophy } from "lucide-react";
+import { ArrowDownAZ, ArrowLeft, BellRing, Building2, Check, Copy, Download, ExternalLink, Gift, Languages, Mail, MoreVertical, Pencil, Plus, Search, Send, Shuffle, Trash2, Trophy } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
 
@@ -169,11 +170,13 @@ function EditionDetail({ id, onBack }: { id: string; onBack: () => void }) {
           <TabsTrigger value="aportaciones">Aportaciones{pending ? ` (${pending} por validar)` : ""}</TabsTrigger>
           <TabsTrigger value="numeros">Números ({d.tickets.length})</TabsTrigger>
           <TabsTrigger value="premios">Premios y sorteo ({d.prizes.length})</TabsTrigger>
+          <TabsTrigger value="entidades">Entidades ({d.sponsors.length})</TabsTrigger>
           <TabsTrigger value="ajustes">Ajustes</TabsTrigger>
         </TabsList>
         <TabsContent value="aportaciones"><Donations d={d} reload={load} /></TabsContent>
         <TabsContent value="numeros"><Numbers d={d} /></TabsContent>
         <TabsContent value="premios"><Prizes d={d} reload={load} /></TabsContent>
+        <TabsContent value="entidades"><Sponsors d={d} reload={load} /></TabsContent>
         <TabsContent value="ajustes"><Settings d={d} reload={load} /></TabsContent>
       </Tabs>
     </div>
@@ -304,7 +307,7 @@ function Donations({ d, reload }: P) {
 function Numbers({ d }: { d: Detail }) {
   const people = usePeople(d);
   const [q, setQ] = useState("");
-  const winners = useMemo(() => new Map(d.prizes.filter((p) => p.winner_ticket_id).map((p) => [p.winner_ticket_id!, p.title])), [d]);
+  const winners = useMemo(() => new Map(d.prizes.flatMap((p) => p.wins.map((w) => [w.ticket_id, p.title] as const))), [d]);
   const rows = d.tickets.filter((t) => { if (!q) return true; const p = people.get(t.email_key); return `${t.number} ${p?.nickname ?? ""} ${t.email_key}`.toLowerCase().includes(q.toLowerCase()); });
   const exportCsv = () => {
     const csv = ["numero;pseudonimo;correo;premio", ...d.tickets.map((t) => { const p = people.get(t.email_key); return [t.number, p?.nickname ?? "", t.email_key, winners.get(t.id) ?? ""].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"); })].join("\n");
@@ -345,27 +348,32 @@ function Prizes({ d, reload }: P) {
   const publish = useServerFn(solidarioAdminPublish);
   const people = usePeople(d);
   const translate = useServerFn(solidarioAdminTranslate);
-  const [edit, setEdit] = useState<{ id?: string; title: string; donor: string; description: string; image_url: string; sort_order: number; i18n: Tr } | null>(null);
+  const sortAz = useServerFn(solidarioAdminSortPrizes);
+  const setMore = useServerFn(solidarioAdminSetMoreComing);
+  const [edit, setEdit] = useState<{ id?: string; title: string; donor: string; description: string; image_url: string; sort_order: number; units: number; i18n: Tr } | null>(null);
   const [translating, setTranslating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [stage, setStage] = useState<{ prize: Prize; rolling: number | null; result: { number: number; nickname: string } | null } | null>(null);
+  const [stage, setStage] = useState<{ prize: Prize; rolling: number | null; unit: number; result: { number: number; nickname: string } | null } | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
 
   const ticketById = useMemo(() => new Map(d.tickets.map((t) => [t.id, t])), [d]);
-  const taken = new Set(d.prizes.map((p) => p.winner_ticket_id).filter(Boolean));
+  const taken = new Set(d.prizes.flatMap((p) => p.wins.map((w) => w.ticket_id)));
   const inDrum = d.tickets.filter((t) => !taken.has(t.id));
-  const toNotify = d.prizes.filter((p) => p.winner_ticket_id && !p.winner_notified_at).length;
+  const toNotify = d.prizes.reduce((n, p) => n + p.wins.filter((w) => !w.notified_at).length, 0);
+  const unitsTotal = d.prizes.reduce((n, p) => n + p.units, 0);
+  const unitsDrawn = d.prizes.reduce((n, p) => n + p.wins.length, 0);
   const url = `https://kleff.es/solidario/${d.event.slug}/premios`;
 
   const startDraw = async (prize: Prize) => {
     if (!inDrum.length) { toast.error("No quedan números sin premio en el bombo."); return; }
-    setStage({ prize, rolling: inDrum[0]!.number, result: null });
+    const unit = Math.min(prize.wins.length + 1, prize.units);
+    setStage({ prize, unit, rolling: inDrum[0]!.number, result: null });
     timer.current = setInterval(() => setStage((s) => s && !s.result ? { ...s, rolling: inDrum[Math.floor(Math.random() * inDrum.length)]!.number } : s), 70);
     try {
       const [r] = await Promise.all([draw({ data: { prizeId: prize.id } }), new Promise((ok) => setTimeout(ok, 2400))]);
-      setStage({ prize, rolling: null, result: { number: r.number, nickname: r.nickname } });
+      setStage({ prize, unit, rolling: null, result: { number: r.number, nickname: r.nickname } });
       await reload();
     } catch (e) { setStage(null); err(e); } finally { if (timer.current) clearInterval(timer.current); }
   };
@@ -377,10 +385,11 @@ function Prizes({ d, reload }: P) {
           <div className="font-medium">Página de premios</div>
           <p className="text-sm text-muted-foreground">Página pública con cada premio, su foto y quién lo ha donado. Se actualiza sola con lo que añadas aquí y se enlaza desde el formulario.</p>
           <div className="flex flex-wrap items-center gap-2 text-sm"><code className="break-all rounded bg-muted px-2 py-1 text-xs">{url}</code><Button size="sm" variant="outline" onClick={() => copy(url)}><Copy className="mr-1 h-4 w-4" />Copiar</Button><Button size="sm" variant="outline" asChild><a href={`/solidario/${d.event.slug}/premios`} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-4 w-4" />Abrir</a></Button></div>
+          <label className="flex items-start gap-3 border-t pt-3 text-sm"><Switch checked={d.event.more_prizes_coming} onCheckedChange={async (v) => { try { await setMore({ data: { id: d.event.id, value: v } }); toast.success(v ? "Aviso «muchos más por llegar» visible" : "Aviso oculto"); await reload(); } catch (e) { err(e); } }} /><span><span className="font-medium">Faltan aportaciones: «¡Y muchos más por llegar!»</span><span className="block text-xs text-muted-foreground">Añade una tarjeta al final del catálogo y lo indica en el botón de premios del formulario, en los tres idiomas. Apágalo cuando el catálogo esté completo.</span></span></label>
         </div>
         <div className="space-y-3 rounded-lg border bg-card p-4">
           <div className="font-medium">Sorteo</div>
-          <p className="text-sm text-muted-foreground">{inDrum.length} {inDrum.length === 1 ? "número" : "números"} en el bombo. Cada número opta a un solo premio; quien tiene más números tiene más opciones.</p>
+          <p className="text-sm text-muted-foreground">{inDrum.length} {inDrum.length === 1 ? "número" : "números"} en el bombo · {unitsDrawn} de {unitsTotal} premios sorteados. Cada número opta a un solo premio; quien tiene más números tiene más opciones.</p>
           <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" disabled={!toNotify || busy} onClick={async () => { if (!confirm(`¿Enviar el correo a las personas premiadas? Quedan ${toNotify} premios por avisar.`)) return; setBusy(true); try { const r = await notify({ data: { eventId: d.event.id } }); toast.success(`Correos enviados: ${r.sent} de ${r.people} personas`); await reload(); } catch (e) { err(e); } finally { setBusy(false); } }}><Send className="mr-1 h-4 w-4" />Avisar a premiados ({toNotify})</Button>
             <label className="flex items-center gap-2 text-sm"><Switch checked={d.event.results_published} onCheckedChange={async (v) => { try { await publish({ data: { id: d.event.id, published: v } }); toast.success(v ? "Resultados publicados" : "Resultados ocultos"); await reload(); } catch (e) { err(e); } }} />Publicar resultados</label>
@@ -389,25 +398,39 @@ function Prizes({ d, reload }: P) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between"><h3 className="font-medium">Premios</h3><Button size="sm" onClick={() => setEdit({ title: "", donor: "", description: "", image_url: "", sort_order: d.prizes.length ? Math.max(...d.prizes.map((p) => p.sort_order)) + 1 : 1, i18n: trOf(null) })}><Plus className="mr-1 h-4 w-4" />Añadir premio</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-medium">Premios{unitsTotal !== d.prizes.length ? ` · ${unitsTotal} unidades en total` : ""}</h3>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={d.prizes.length < 2 || busy} title="Reordena todos los premios por nombre. Después puedes cambiar el orden de cualquiera desde su ficha." onClick={async () => { setBusy(true); try { await sortAz({ data: { eventId: d.event.id } }); toast.success("Premios ordenados de la A a la Z"); await reload(); } catch (e) { err(e); } finally { setBusy(false); } }}><ArrowDownAZ className="mr-1 h-4 w-4" />Ordenar alfabéticamente (A-Z)</Button>
+          <Button size="sm" onClick={() => setEdit({ title: "", donor: "", description: "", image_url: "", sort_order: d.prizes.length ? Math.max(...d.prizes.map((p) => p.sort_order)) + 1 : 1, units: 1, i18n: trOf(null) })}><Plus className="mr-1 h-4 w-4" />Añadir premio</Button>
+        </div>
+      </div>
       <div className="divide-y rounded-lg border bg-card">
         {d.prizes.map((p) => {
-          const t = p.winner_ticket_id ? ticketById.get(p.winner_ticket_id) : null;
-          const who = t ? people.get(t.email_key) : null;
+          const left = p.units - p.wins.length;
           return (
             <div key={p.id} className="flex flex-wrap items-center gap-3 p-3">
               {p.image_url ? <img src={getLudoyaImageUrl(p.image_url)} alt="" className="h-16 w-16 rounded-md bg-muted object-contain" loading="lazy" /> : <div className="flex h-16 w-16 items-center justify-center rounded-md bg-muted"><Gift className="h-6 w-6 text-muted-foreground" /></div>}
               <div className="min-w-0 flex-1 basis-48">
-                <div className="font-medium">{p.title}</div>
+                <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{p.title}</span>{p.units > 1 && <Badge variant="secondary">{p.units} unidades</Badge>}</div>
                 <div className="text-xs text-muted-foreground">{p.donor ? `Donado por ${p.donor}` : "Sin donante indicado"}</div>
-                {t && <div className="mt-1 flex flex-wrap items-center gap-2 text-sm"><Badge><Trophy className="mr-1 h-3 w-3" />{ticketLabel(t.number)} · {who?.nickname ?? "—"}</Badge><span className="text-xs text-muted-foreground">{who?.email}{p.winner_notified_at ? " · avisado" : " · sin avisar"}</span></div>}
+                {p.wins.map((w, i) => {
+                  const t = ticketById.get(w.ticket_id);
+                  const who = t ? people.get(t.email_key) : null;
+                  return (
+                    <div key={w.id} className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                      {p.units > 1 && <span className="text-xs text-muted-foreground">Unidad {i + 1}</span>}
+                      <Badge><Trophy className="mr-1 h-3 w-3" />{t ? ticketLabel(t.number) : "—"} · {who?.nickname ?? "—"}</Badge>
+                      <span className="text-xs text-muted-foreground">{who?.email}{w.notified_at ? " · avisado" : " · sin avisar"}</span>
+                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={async () => { if (!confirm(`¿Anular este resultado de «${p.title}»? El número ${t ? ticketLabel(t.number) : ""} vuelve al bombo.`)) return; try { await clear({ data: { winId: w.id } }); await reload(); } catch (e) { err(e); } }}>Anular</Button>
+                    </div>
+                  );
+                })}
               </div>
               <div className="flex items-center gap-1">
-                {t
-                  ? <Button size="sm" variant="ghost" onClick={async () => { if (!confirm(`¿Anular el resultado de «${p.title}»? El número ${ticketLabel(t.number)} vuelve al bombo.`)) return; try { await clear({ data: { prizeId: p.id } }); await reload(); } catch (e) { err(e); } }}>Anular</Button>
-                  : <Button size="sm" disabled={!!stage} onClick={() => startDraw(p)}><Shuffle className="mr-1 h-4 w-4" />Sortear</Button>}
-                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: p.id, title: p.title, donor: p.donor, description: p.description, image_url: p.image_url ?? "", sort_order: p.sort_order, i18n: trOf(p.i18n) })}><Pencil className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" title="Eliminar" onClick={async () => { if (!confirm(`¿Eliminar el premio «${p.title}»?`)) return; try { await del({ data: { id: p.id } }); await reload(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
+                {left > 0 && <Button size="sm" disabled={!!stage} onClick={() => startDraw(p)}><Shuffle className="mr-1 h-4 w-4" />{p.units > 1 ? `Sortear unidad ${p.wins.length + 1}/${p.units}` : "Sortear"}</Button>}
+                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: p.id, title: p.title, donor: p.donor, description: p.description, image_url: p.image_url ?? "", sort_order: p.sort_order, units: p.units, i18n: trOf(p.i18n) })}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" title="Eliminar" onClick={async () => { if (!confirm(p.wins.length ? `«${p.title}» ya tiene ${p.wins.length} ${p.wins.length === 1 ? "resultado sorteado" : "resultados sorteados"}, que se perderán. ¿Eliminar el premio?` : `¿Eliminar el premio «${p.title}»?`)) return; try { await del({ data: { id: p.id } }); await reload(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
               </div>
             </div>
           );
@@ -425,7 +448,11 @@ function Prizes({ d, reload }: P) {
               <div><Label>Premio</Label><Input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Catan" /></div>
               <div><Label>Donado por</Label><Input value={edit.donor} onChange={(e) => setEdit({ ...edit, donor: e.target.value })} placeholder="Devir" /></div>
               <div><Label>Descripción (opcional)</Label><Textarea rows={2} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
-              <div className="w-28"><Label>Orden</Label><Input type="number" min={0} value={edit.sort_order} onChange={(e) => setEdit({ ...edit, sort_order: Number(e.target.value) })} /></div>
+              <div className="flex flex-wrap gap-3">
+                <div className="w-28"><Label htmlFor="sol-prize-units">Unidades</Label><Input id="sol-prize-units" type="number" min={1} max={99} value={edit.units} onChange={(e) => setEdit({ ...edit, units: Math.max(1, Math.min(99, Math.round(Number(e.target.value)) || 1)) })} /></div>
+                <div className="w-28"><Label htmlFor="sol-prize-order">Orden</Label><Input id="sol-prize-order" type="number" min={0} value={edit.sort_order} onChange={(e) => setEdit({ ...edit, sort_order: Number(e.target.value) })} /></div>
+              </div>
+              <p className="text-xs text-muted-foreground">Si hay varias copias del mismo juego, pon cuántas: se ve una sola tarjeta con «{edit.units > 1 ? edit.units : 3} unidades» y cada copia se sortea por separado.</p>
               <details className="rounded-lg border p-3" open={!!(edit.i18n.ca.title || edit.i18n.en.title || edit.i18n.ca.description || edit.i18n.en.description)}>
                 <summary className="cursor-pointer text-sm font-medium">Catalán e inglés (opcional)</summary>
                 <p className="mt-2 text-xs text-muted-foreground">Lo que dejes vacío se muestra en castellano. Los títulos de juegos no suelen necesitar traducción.</p>
@@ -454,7 +481,7 @@ function Prizes({ d, reload }: P) {
 
       <Dialog open={!!stage} onOpenChange={(o) => { if (!o && stage?.result) setStage(null); }}>
         <DialogContent className="text-center">
-          <DialogHeader><DialogTitle className="text-center">{stage?.prize.title}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-center">{stage?.prize.title}{stage && stage.prize.units > 1 ? ` · unidad ${stage.unit}/${stage.prize.units}` : ""}</DialogTitle></DialogHeader>
           {stage && (
             <div className="space-y-3 py-4" aria-live="polite">
               <div className={`font-display text-7xl tabular-nums ${stage.result ? "text-primary" : "text-muted-foreground"}`}>{ticketLabel(stage.result?.number ?? stage.rolling ?? 0)}</div>
@@ -462,6 +489,54 @@ function Prizes({ d, reload }: P) {
             </div>
           )}
           {stage?.result && <DialogFooter className="sm:justify-center"><Button onClick={() => setStage(null)}>Continuar</Button></DialogFooter>}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+/** Entidades que han donado: su logo se ve en el formulario y en la página de premios. */
+function Sponsors({ d, reload }: P) {
+  const save = useServerFn(solidarioAdminSaveSponsor);
+  const del = useServerFn(solidarioAdminDeleteSponsor);
+  const [edit, setEdit] = useState<{ id?: string; name: string; logo_url: string; website: string; sort_order: number } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-xl">
+          <h3 className="font-medium">Entidades colaboradoras</h3>
+          <p className="text-sm text-muted-foreground">Editoriales, tiendas y empresas que han donado. Sus logos aparecen destacados en el formulario de aportación y en la página de premios. Mejor un PNG o WebP con fondo transparente.</p>
+        </div>
+        <Button size="sm" onClick={() => setEdit({ name: "", logo_url: "", website: "", sort_order: d.sponsors.length ? Math.max(...d.sponsors.map((x) => x.sort_order)) + 1 : 1 })}><Plus className="mr-1 h-4 w-4" />Añadir entidad</Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {d.sponsors.map((x) => (
+          <div key={x.id} className="flex items-center gap-3 rounded-lg border bg-card p-3">
+            {x.logo_url ? <img src={x.logo_url} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded bg-background object-contain" /> : <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded bg-muted"><Building2 className="h-6 w-6 text-muted-foreground" /></div>}
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-medium">{x.name}</div>
+              <div className="truncate text-xs text-muted-foreground">{x.website ? x.website.replace(/^https?:\/\//, "") : "Sin web"}{!x.logo_url && " · sin logo (se muestra el nombre)"}</div>
+            </div>
+            <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: x.id, name: x.name, logo_url: x.logo_url ?? "", website: x.website ?? "", sort_order: x.sort_order })}><Pencil className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" title="Eliminar" onClick={async () => { if (!confirm(`¿Quitar «${x.name}» de las entidades colaboradoras?`)) return; try { await del({ data: { id: x.id } }); await reload(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
+          </div>
+        ))}
+      </div>
+      {!d.sponsors.length && <p className="text-sm text-muted-foreground">Aún no hay ninguna entidad. Mientras no añadas ninguna, el bloque no se muestra en la página.</p>}
+      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{edit?.id ? "Editar entidad" : "Añadir entidad"}</DialogTitle></DialogHeader>
+          {edit && (
+            <div className="space-y-3">
+              <div><Label>Logo</Label><ImagePicker url={edit.logo_url} onChange={(u) => setEdit((c) => c && ({ ...c, logo_url: u }))} height="h-32" label="Subir logo" onUploadingChange={setUploading} /></div>
+              <div><Label htmlFor="sol-sponsor-name">Nombre</Label><Input id="sol-sponsor-name" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Devir" /></div>
+              <div><Label htmlFor="sol-sponsor-web">Web (opcional)</Label><Input id="sol-sponsor-web" inputMode="url" value={edit.website} onChange={(e) => setEdit({ ...edit, website: e.target.value })} placeholder="https://devir.es" /><p className="mt-1 text-xs text-muted-foreground">Si la pones, el logo enlaza a su web.</p></div>
+              <div className="w-28"><Label htmlFor="sol-sponsor-order">Orden</Label><Input id="sol-sponsor-order" type="number" min={0} value={edit.sort_order} onChange={(e) => setEdit({ ...edit, sort_order: Number(e.target.value) })} /></div>
+            </div>
+          )}
+          <DialogFooter><Button disabled={uploading || saving || !edit?.name.trim()} onClick={async () => { if (!edit) return; setSaving(true); try { await save({ data: { ...edit, eventId: d.event.id } }); setEdit(null); await reload(); } catch (e) { err(e); } finally { setSaving(false); } }}>{uploading ? "Subiendo logo…" : "Guardar"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
