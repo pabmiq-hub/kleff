@@ -208,8 +208,6 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
               </div>
             </section>
 
-            <Sponsors lang={lang} sponsors={sponsors} />
-
             {e.status !== "open" ? (
               <section className="rounded-2xl border bg-muted p-5 text-center"><p className="font-medium">{t.closed}</p><p className="mt-1 text-sm text-muted-foreground">{t.closedThanks}</p></section>
             ) : (
@@ -248,6 +246,7 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
             )}
           </>
         )}
+        <Sponsors lang={lang} sponsors={sponsors} />
       </article>
     </SiteLayout>
   );
