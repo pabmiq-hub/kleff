@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createHash, randomBytes } from "crypto";
 import { sendEmailSafe } from "@/lib/email/send.server";
 import { invitationEmail } from "@/lib/email/templates.server";
+import { inviteDecision, type InviteDecision } from "@/lib/member-invite";
 
 
 // ---------------- Helpers ----------------
@@ -27,6 +28,23 @@ async function assertSuperAdmin(userId: string): Promise<void> {
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Forbidden: super admin role required");
+}
+
+/** Looks up an auth account by email and decides whether it can be (re)invited. */
+async function existingAccountFor(email: string): Promise<{ userId: string | null; decision: InviteDecision }> {
+  const { data: usersList, error } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (error) throw new Error(error.message);
+  const user = usersList.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
+  if (!user) return { userId: null, decision: "new" };
+  const [{ data: profile, error: pErr }, { data: roles, error: rErr }] = await Promise.all([
+    supabaseAdmin.from("profiles").select("id").eq("id", user.id).maybeSingle(),
+    supabaseAdmin.from("user_roles").select("role").eq("user_id", user.id),
+  ]);
+  if (pErr || rErr) throw new Error((pErr ?? rErr)!.message);
+  return {
+    userId: user.id,
+    decision: inviteDecision({ hasProfile: !!profile, roleCount: (roles ?? []).length }),
+  };
 }
 
 /** Returns the lowest free member number (fills gaps left by deleted members). */
@@ -125,15 +143,28 @@ export const acceptInvitation = createServerFn({ method: "POST" })
     }
     const { ciphertext, nonce } = enc[0] as { ciphertext: string; nonce: string };
 
-    // Create auth user
-    const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
-      email: invite.email,
-      password: data.password,
-      email_confirm: true,
-      user_metadata: { username: data.username, full_name: data.fullName },
-    });
+    // Create auth user, or complete an account that was left without a member profile
+    const existing = await existingAccountFor(invite.email);
+    if (existing.decision === "blocked") throw new Error("Ya existe un socio con ese correo");
+    const reused = existing.decision === "complete_existing" && existing.userId;
+    const { data: created, error: createErr } = reused
+      ? await supabaseAdmin.auth.admin.updateUserById(reused, {
+          password: data.password,
+          email_confirm: true,
+          user_metadata: { username: data.username, full_name: data.fullName },
+        })
+      : await supabaseAdmin.auth.admin.createUser({
+          email: invite.email,
+          password: data.password,
+          email_confirm: true,
+          user_metadata: { username: data.username, full_name: data.fullName },
+        });
     if (createErr || !created.user) throw new Error(createErr?.message ?? "Error creando el usuario");
     const userId = created.user.id;
+    // A reused account existed before this invitation: never delete it on failure.
+    const rollbackUser = async () => {
+      if (!reused) await supabaseAdmin.auth.admin.deleteUser(userId);
+    };
 
     // Optional Ludoya link: validate username against Ludoya before inserting
     let ludoyaUsername: string | null = null;
@@ -142,7 +173,7 @@ export const acceptInvitation = createServerFn({ method: "POST" })
         const { findLudoyaUserByUsername } = await import("@/lib/ludoya.server");
         const ludoyaUser = await findLudoyaUserByUsername(data.ludoyaUsername);
         if (!ludoyaUser) {
-          await supabaseAdmin.auth.admin.deleteUser(userId);
+          await rollbackUser();
           throw new Error("El usuario de Ludoya indicado no existe");
         }
         ludoyaUsername = ludoyaUser.username;
@@ -166,7 +197,7 @@ export const acceptInvitation = createServerFn({ method: "POST" })
       preferred_locale: data.locale ?? "es",
     });
     if (profileErr) {
-      await supabaseAdmin.auth.admin.deleteUser(userId);
+      await rollbackUser();
       throw new Error(`Error guardando el perfil: ${profileErr.message}`);
     }
 
@@ -214,9 +245,9 @@ export const createInvitation = createServerFn({ method: "POST" })
     await assertSuperAdmin(context.userId);
 
     // Already a user with this email?
-    const { data: usersList } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    const exists = usersList?.users.some((u) => u.email?.toLowerCase() === data.email);
-    if (exists) throw new Error("Ya existe un usuario con ese correo");
+    // Accounts without member profile nor role can be invited again (the invitation completes them).
+    const existing = await existingAccountFor(data.email);
+    if (existing.decision === "blocked") throw new Error("Ya existe un socio con ese correo");
 
     // Pending invitation?
     const { data: pending } = await supabaseAdmin
@@ -241,7 +272,7 @@ export const createInvitation = createServerFn({ method: "POST" })
     if (insertErr) throw new Error(insertErr.message);
 
     // Build invitation URL — always use production kleff.es domain
-    const origin = process.env.SITE_URL || "https://www.kleff.es";
+    const origin = process.env.SITE_URL || "https://kleff.es";
     const inviteUrl = `${origin}/invite/${raw}`;
 
     // Send invitation email via Resend (fire-and-forget)
