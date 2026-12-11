@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-export function PasswordInput({ className, disabled, ...props }: Omit<ComponentProps<typeof Input>, "type">) {
+export function PasswordInput({ className, disabled, showLabel = "Mostrar contraseña", hideLabel = "Ocultar contraseña", ...props }: Omit<ComponentProps<typeof Input>, "type"> & { showLabel?: string; hideLabel?: string }) {
   const [visible, setVisible] = useState(false);
-  const label = visible ? "Ocultar contraseña" : "Mostrar contraseña";
+  const label = visible ? hideLabel : showLabel;
 
   return (
     <div className="relative">

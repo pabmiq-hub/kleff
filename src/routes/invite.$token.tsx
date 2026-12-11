@@ -1,10 +1,12 @@
-import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { validateInvitation, acceptInvitation } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { normalizeSignupUsername, validateMemberSignup, type SignupField } from "@/lib/member-signup";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -25,6 +27,11 @@ export const Route = createFileRoute("/invite/$token")({
   head: () => ({
     meta: [
       { title: "Crear cuenta — KLEFF" },
+      { name: "description", content: "Completa tu alta como socio de KLEFF con tu invitación personal." },
+      { property: "og:title", content: "Crear cuenta — KLEFF" },
+      { property: "og:description", content: "Completa tu alta como socio de KLEFF con tu invitación personal." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -44,6 +51,8 @@ function InvitePage() {
 
   const [step, setStep] = useState<"language" | "form">("language");
   const [submitting, setSubmitting] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [optimizingAvatar, setOptimizingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -58,6 +67,15 @@ function InvitePage() {
     gender: "" as "" | "female" | "male" | "non_binary" | "other" | "prefer_not_to_say",
     idDocument: "",
   });
+  const errors = attempted ? validateMemberSignup(form) : {};
+  const fieldProps = (field: SignupField) => ({
+    "aria-invalid": Boolean(errors[field]),
+    "aria-describedby": errors[field] ? `${field}-error` : undefined,
+  });
+  const fieldError = (field: SignupField) => {
+    const code = errors[field];
+    return code ? <p id={`${field}-error`} className="text-sm text-destructive">{t[code]}</p> : null;
+  };
 
   if (!invitation.valid) {
     return (
@@ -113,10 +131,19 @@ function InvitePage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!form.gender) {
-      toast.error(t.selectGenderError);
+    setAttempted(true);
+    setSubmitError("");
+    const validation = validateMemberSignup(form);
+    const firstInvalid = (Object.keys(validation) as SignupField[])[0];
+    if (firstInvalid) {
+      requestAnimationFrame(() => {
+        const field = document.getElementById(firstInvalid);
+        field?.focus({ preventScroll: true });
+        field?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
+      });
       return;
     }
+    if (!form.gender) return;
     setSubmitting(true);
     try {
       let finalAvatar = avatarUrl;
@@ -126,6 +153,7 @@ function InvitePage() {
           setAvatarUrl(finalAvatar);
           setAvatarCfg(null);
         } catch {
+          setSubmitError(t.photoError);
           toast.error(t.photoError);
           return;
         }
@@ -153,6 +181,7 @@ function InvitePage() {
       void navigate({ to: "/app" });
     } catch (err) {
       const msg = err instanceof Error ? err.message : t.createError;
+      setSubmitError(msg);
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -219,29 +248,33 @@ function InvitePage() {
             {t.introA} <strong>{invitation.email}</strong>.
           </p>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form noValidate onSubmit={handleSubmit} className="space-y-5">
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="username">{t.username} *</Label>
                 <Input
                   id="username"
+                  {...fieldProps("username")}
                   required
                   minLength={3}
                   maxLength={30}
                   pattern="[a-zA-Z0-9_.\-]+"
                   value={form.username}
-                  onChange={(e) => setForm({ ...form, username: e.target.value })}
+                  onChange={(e) => setForm({ ...form, username: normalizeSignupUsername(e.target.value) })}
                   placeholder={t.usernamePlaceholder}
                 />
+                {fieldError("username")}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="fullName">{t.fullName} *</Label>
                 <Input
                   id="fullName"
+                  {...fieldProps("fullName")}
                   required
                   value={form.fullName}
                   onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                 />
+                {fieldError("fullName")}
               </div>
             </div>
 
@@ -250,16 +283,18 @@ function InvitePage() {
                 <Label htmlFor="dateOfBirth">{t.dateOfBirth} *</Label>
                 <Input
                   id="dateOfBirth"
+                  {...fieldProps("dateOfBirth")}
                   type="date"
                   required
                   value={form.dateOfBirth}
                   onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
                 />
+                {fieldError("dateOfBirth")}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="gender">{t.gender} *</Label>
                 <Select value={form.gender} onValueChange={(v) => setForm({ ...form, gender: v as typeof form.gender })}>
-                  <SelectTrigger id="gender">
+                  <SelectTrigger id="gender" {...fieldProps("gender")}>
                     <SelectValue placeholder={t.selectPlaceholder} />
                   </SelectTrigger>
                   <SelectContent>
@@ -270,6 +305,7 @@ function InvitePage() {
                     <SelectItem value="prefer_not_to_say">{t.genders.prefer_not_to_say}</SelectItem>
                   </SelectContent>
                 </Select>
+                {fieldError("gender")}
               </div>
             </div>
 
@@ -277,11 +313,13 @@ function InvitePage() {
               <Label htmlFor="idDocument">{t.idDocument} *</Label>
               <Input
                 id="idDocument"
+                {...fieldProps("idDocument")}
                 required
                 value={form.idDocument}
                 onChange={(e) => setForm({ ...form, idDocument: e.target.value })}
                 placeholder="12345678A"
               />
+              {fieldError("idDocument")}
               <p className="text-xs text-muted-foreground">{t.idDocumentHelp}</p>
             </div>
 
@@ -305,9 +343,11 @@ function InvitePage() {
 
             <div className="space-y-2">
               <Label htmlFor="password">{t.password} *</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
+                {...fieldProps("password")}
+                showLabel={t.showPassword}
+                hideLabel={t.hidePassword}
                 required
                 minLength={8}
                 maxLength={72}
@@ -315,9 +355,13 @@ function InvitePage() {
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
+              {fieldError("password")}
               <p className="text-xs text-muted-foreground">{t.passwordHelp}</p>
             </div>
 
+            {(Object.keys(errors).length > 0 || submitError) && (
+              <p role="alert" className="text-sm text-destructive">{submitError || t.reviewFields}</p>
+            )}
             <Button type="submit" disabled={submitting || uploadingAvatar} className="w-full">
               {submitting ? t.submitting : t.submit}
             </Button>
