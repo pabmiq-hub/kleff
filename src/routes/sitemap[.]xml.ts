@@ -62,9 +62,9 @@ export const Route = createFileRoute("/sitemap.xml")({
         const blogEntries: SitemapEntry[] = [];
         for (const p of posts) {
           const lastmod = p.published_at?.slice(0, 10);
-          blogEntries.push({ path: `/${p.slug}`, lastmod, changefreq: "monthly", priority: "0.7" });
-          blogEntries.push({ path: `/en/${p.slug}`, lastmod, changefreq: "monthly", priority: "0.7" });
-          blogEntries.push({ path: `/ca/${p.slug}`, lastmod, changefreq: "monthly", priority: "0.7" });
+          for (const path of [p.paths.es, p.paths.en, p.paths.ca]) {
+            blogEntries.push({ path, lastmod, changefreq: "monthly", priority: "0.7" });
+          }
         }
 
         const entries = [...staticEntries, ...blogEntries];

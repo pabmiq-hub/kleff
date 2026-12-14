@@ -249,12 +249,16 @@ export type Database = {
           meta_description_ca: string | null
           meta_description_en: string | null
           meta_description_es: string | null
+          old_slugs: string[]
           published_at: string
           reading_time_minutes: number | null
           seo_title_ca: string | null
           seo_title_en: string | null
           seo_title_es: string | null
           slug: string
+          slug_ca: string | null
+          slug_en: string | null
+          slug_es: string | null
           status: string
           tags: string[]
           title_ca: string | null
@@ -279,12 +283,16 @@ export type Database = {
           meta_description_ca?: string | null
           meta_description_en?: string | null
           meta_description_es?: string | null
+          old_slugs?: string[]
           published_at?: string
           reading_time_minutes?: number | null
           seo_title_ca?: string | null
           seo_title_en?: string | null
           seo_title_es?: string | null
           slug: string
+          slug_ca?: string | null
+          slug_en?: string | null
+          slug_es?: string | null
           status?: string
           tags?: string[]
           title_ca?: string | null
@@ -308,12 +316,16 @@ export type Database = {
           meta_description_ca?: string | null
           meta_description_en?: string | null
           meta_description_es?: string | null
+          old_slugs?: string[]
           published_at?: string
           reading_time_minutes?: number | null
           seo_title_ca?: string | null
           seo_title_en?: string | null
           seo_title_es?: string | null
           slug?: string
+          slug_ca?: string | null
+          slug_en?: string | null
+          slug_es?: string | null
           status?: string
           tags?: string[]
           title_ca?: string | null

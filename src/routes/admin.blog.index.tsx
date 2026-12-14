@@ -209,7 +209,7 @@ function AdminBlog() {
                       <Button size="sm" variant="ghost" onClick={() => handleTranslate(p.id)} disabled={translatingId === p.id || bulkTranslating} className="text-ink/80 hover:text-ink hover:bg-ink/10 h-8 px-2">
                         {translatingId === p.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Languages className="h-3.5 w-3.5" />}
                       </Button>
-                      <a href={`/en/${p.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center h-8 w-8 rounded-md text-ink/80 hover:text-ink hover:bg-ink/10" title="Ver post en inglés"><ExternalLink className="h-3.5 w-3.5" /></a>
+                      <a href={`/en/${p.slug_en}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center h-8 w-8 rounded-md text-ink/80 hover:text-ink hover:bg-ink/10" title="Ver post en inglés"><ExternalLink className="h-3.5 w-3.5" /></a>
                     </div>
                   </td>
                 </tr>

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertSuperAdmin } from "@/lib/assert-role.server";
+import { BLOG_LOCALES, SLUG_PATTERN, firstFree, localeSlug, pickPost, postPaths, redirectFor, slugify, type BlogSlugRow } from "@/lib/blog-slugs";
+import { PAGE_SLUGS } from "@/i18n/config";
 // sanitizeHtml is imported lazily inside admin handlers so public blog reads
 // do not load CMS-only sanitizing code.
 
@@ -22,6 +24,10 @@ export interface BlogPostSummary {
 
 export interface BlogPostFull extends BlogPostSummary {
   content: string;
+  /** Address of this post in each language (for hreflang and the language switcher). */
+  paths: Record<Locale, string>;
+  /** Set when the requested slug is not this language's own: where to send the visitor. */
+  redirectTo: string | null;
   translationMissing: boolean;
   seo_title: string | null;
   meta_description: string | null;
@@ -38,7 +44,7 @@ export const listBlogPosts = createServerFn({ method: "GET" })
     const { data: rows, error } = await supabaseAdmin
       .from("blog_posts")
       .select(
-        "id, slug, published_at, cover_image_url, author_name, title_es, title_ca, title_en, excerpt_es, excerpt_ca, excerpt_en",
+        "id, slug, slug_es, slug_ca, slug_en, published_at, cover_image_url, author_name, title_es, title_ca, title_en, excerpt_es, excerpt_ca, excerpt_en",
       )
       .eq("status", "published")
       .order("published_at", { ascending: false });
@@ -50,7 +56,7 @@ export const listBlogPosts = createServerFn({ method: "GET" })
 
     const posts: BlogPostSummary[] = (rows ?? []).map((r) => ({
       id: r.id,
-      slug: r.slug,
+      slug: localeSlug(r, data.locale),
       published_at: r.published_at,
       cover_image_url: r.cover_image_url,
       author_name: r.author_name,
@@ -61,14 +67,18 @@ export const listBlogPosts = createServerFn({ method: "GET" })
   });
 
 export const getBlogPostBySlug = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ slug: z.string().min(1).max(255), locale: localeSchema.default("es") }).parse(data))
+  .inputValidator((data: unknown) => z.object({ slug: z.string().regex(SLUG_PATTERN), locale: localeSchema.default("es") }).parse(data))
   .handler(async ({ data }): Promise<{ post: BlogPostFull | null }> => {
-    const { data: row, error } = await supabaseAdmin
+    // A post answers to its slug in any language, to the legacy shared slug and
+    // to retired ones; pickPost() decides which post owns it in this language.
+    const s = data.slug; // validated: [a-z0-9-] only, safe inside the filter
+    const { data: rows, error } = await supabaseAdmin
       .from("blog_posts")
       .select("*")
-      .eq("slug", data.slug)
+      .or(`slug_es.eq.${s},slug_ca.eq.${s},slug_en.eq.${s},slug.eq.${s},old_slugs.cs.{${s}}`)
       .eq("status", "published")
-      .maybeSingle();
+      .limit(10);
+    const row = pickPost(rows ?? [], s, data.locale);
 
     if (error) {
       console.error("getBlogPostBySlug error", error);
@@ -98,7 +108,9 @@ export const getBlogPostBySlug = createServerFn({ method: "GET" })
     return {
       post: {
         id: row.id,
-        slug: row.slug,
+        slug: localeSlug(row, data.locale),
+        paths: postPaths(row),
+        redirectTo: redirectFor(row, s, data.locale),
         published_at: row.published_at,
         cover_image_url: row.cover_image_url,
         author_name: row.author_name,
@@ -116,10 +128,10 @@ export const getBlogPostBySlug = createServerFn({ method: "GET" })
 export const listBlogSlugsForSitemap = createServerFn({ method: "GET" }).handler(async () => {
   const { data: rows } = await supabaseAdmin
     .from("blog_posts")
-    .select("slug, published_at")
+    .select("slug, slug_es, slug_ca, slug_en, published_at")
     .eq("status", "published")
     .order("published_at", { ascending: false });
-  return { posts: rows ?? [] };
+  return { posts: (rows ?? []).map((r) => ({ published_at: r.published_at, paths: postPaths(r) })) };
 });
 
 // ---------------------------------------------------------------------------
@@ -130,6 +142,7 @@ export interface AdminBlogPostRow {
   id: string;
   wp_id: number | null;
   slug: string;
+  slug_en: string;
   status: string;
   published_at: string;
   cover_image_url: string | null;
@@ -146,7 +159,7 @@ export const adminListBlogPosts = createServerFn({ method: "POST" })
     const { data: rows, error } = await supabaseAdmin
       .from("blog_posts")
       .select(
-        "id, wp_id, slug, status, published_at, cover_image_url, author_name, title_en, title_es, title_ca, content_en, content_es, content_ca",
+        "id, wp_id, slug, slug_es, slug_ca, slug_en, status, published_at, cover_image_url, author_name, title_en, title_es, title_ca, content_en, content_es, content_ca",
       )
       .order("published_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -154,7 +167,8 @@ export const adminListBlogPosts = createServerFn({ method: "POST" })
       posts: (rows ?? []).map((r) => ({
         id: r.id,
         wp_id: r.wp_id,
-        slug: r.slug,
+        slug: localeSlug(r, "es"),
+        slug_en: localeSlug(r, "en"),
         status: r.status,
         published_at: r.published_at,
         cover_image_url: r.cover_image_url,
@@ -261,6 +275,7 @@ async function upsertWordPressPost(p: WPPost) {
       {
         wp_id: p.id,
         slug,
+        slug_en: slug,
         status: p.status === "publish" ? "published" : "draft",
         published_at: p.date,
         author_name: author,
@@ -329,6 +344,11 @@ async function translateMissingLanguages(id: string, force: boolean) {
 
   const src = { title: r[`title_${source}`]!, excerpt: r[`excerpt_${source}`] ?? "", content: r[`content_${source}`]! };
   const updates: Record<string, string> = {};
+  // A language without its own address gets one from its title (source included);
+  // existing addresses are never changed by a translation, so shared links keep working.
+  if (!r[`slug_${source}`] && slugify(src.title).length > 1) {
+    updates[`slug_${source}`] = await freeSlug(source, slugify(src.title), id);
+  }
   const generated: string[] = [];
   const failed: string[] = [];
   for (const target of (["es", "ca", "en"] as LangKey[]).filter((k) => k !== source)) {
@@ -338,6 +358,10 @@ async function translateMissingLanguages(id: string, force: boolean) {
       updates[`title_${target}`] = out.title;
       updates[`excerpt_${target}`] = out.excerpt;
       updates[`content_${target}`] = out.content;
+      if (!r[`slug_${target}`]) {
+        const base = slugify(out.slug || out.title);
+        if (base.length > 1) updates[`slug_${target}`] = await freeSlug(target, base, id);
+      }
       generated.push(target.toUpperCase());
     } else failed.push(target.toUpperCase());
   }
@@ -355,12 +379,13 @@ async function translatePost(
   src: { title: string; excerpt: string; content: string },
   sourceLanguage: string,
   targetLanguage: string,
-): Promise<{ title: string; excerpt: string; content: string } | null> {
+): Promise<{ title: string; excerpt: string; content: string; slug: string } | null> {
   const { aiText } = await import("@/lib/ai.server");
 
   const system =
     `You translate KLEFF blog posts (a Barcelona board games community) from ${sourceLanguage} to ${targetLanguage}. ` +
-    `Return a single JSON object with keys "title", "excerpt", "content". ` +
+    `Return a single JSON object with keys "title", "excerpt", "content", "slug". ` +
+    `- "slug" is a short SEO-friendly URL slug in ${targetLanguage} for the translated title: 3 to 7 lowercase words joined by hyphens, no accents, no stop-word padding, keeping game and brand names. ` +
     `Rules: ` +
     `- Translate naturally and idiomatically. Keep the warm, energetic, community tone. ` +
     `- The "content" field is HTML. Preserve ALL HTML tags, attributes, classes, ids, data-* attributes EXACTLY. Only translate user-visible text inside tags. ` +
@@ -378,12 +403,13 @@ async function translatePost(
   });
   if (!content) return null;
   try {
-    const parsed = JSON.parse(content) as { title?: string; excerpt?: string; content?: string };
+    const parsed = JSON.parse(content) as { title?: string; excerpt?: string; content?: string; slug?: string };
     if (!parsed.title || !parsed.content) return null;
     return {
       title: parsed.title,
       excerpt: parsed.excerpt ?? "",
       content: parsed.content,
+      slug: typeof parsed.slug === "string" ? parsed.slug : "",
     };
   } catch (e) {
     console.error("[blog] AI returned invalid JSON", e);
@@ -522,6 +548,31 @@ export const adminMirrorBlogImages = createServerFn({ method: "POST" })
 // helpers
 // ---------------------------------------------------------------------------
 
+const RESERVED_SLUGS = new Set(Object.values(PAGE_SLUGS).flatMap((o) => Object.values(o)));
+
+/** Is `slug` already the address of another post in that language (or a site page)? */
+async function slugTaken(locale: Locale, slug: string, exceptId: string | null): Promise<boolean> {
+  if (RESERVED_SLUGS.has(slug)) return true;
+  let q = supabaseAdmin.from("blog_posts").select("id").or(`slug_${locale}.eq.${slug},slug.eq.${slug}`).limit(2);
+  if (exceptId) q = q.neq("id", exceptId);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return (data ?? []).length > 0;
+}
+
+async function freeSlug(locale: Locale, base: string, exceptId: string | null): Promise<string> {
+  const { data, error } = await supabaseAdmin.from("blog_posts").select("id, slug, slug_es, slug_ca, slug_en");
+  if (error) throw new Error(error.message);
+  const used = new Set<string>(RESERVED_SLUGS);
+  for (const r of data ?? []) {
+    if (r.id === exceptId) continue;
+    used.add(r.slug);
+    const own = (r as BlogSlugRow)[`slug_${locale}`];
+    if (own) used.add(own);
+  }
+  return firstFree(base, (x) => used.has(x));
+}
+
 function pickLocaleString(locale: Locale, es: string | null, ca: string | null, en: string | null): string {
   const v = locale === "es" ? es : locale === "ca" ? ca : en;
   return (v && v.trim() !== "" ? v : null) ?? es ?? en ?? ca ?? "";
@@ -559,10 +610,12 @@ export const adminCreateBlogPost = createServerFn({ method: "POST" })
   }).parse(data))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.userId);
+    if (await slugTaken("es", data.slug, null)) throw new Error("Ese enlace ya lo usa otro artículo o una página de la web.");
     const { data: row, error } = await supabaseAdmin
       .from("blog_posts")
       .insert({
         slug: data.slug,
+        slug_es: data.slug,
         title_es: data.title_es,
         status: "draft",
         published_at: new Date().toISOString(),
@@ -577,7 +630,9 @@ export const adminUpdateBlogPost = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({
     id: z.string().uuid(),
     patch: z.object({
-      slug: z.string().min(1).max(255).regex(/^[a-z0-9-]+$/).optional(),
+      slug_es: z.string().max(200).nullable().optional(),
+      slug_ca: z.string().max(200).nullable().optional(),
+      slug_en: z.string().max(200).nullable().optional(),
       status: z.enum(["draft", "published"]).optional(),
       published_at: z.string().optional(),
       cover_image_url: z.string().max(2000).nullable().optional(),
@@ -610,6 +665,35 @@ export const adminUpdateBlogPost = createServerFn({ method: "POST" })
       const v = patch[k];
       if (typeof v === "string") patch[k] = sanitizeHtml(v);
     }
+
+    // Per-language addresses: a typed one must be free; an empty one is derived
+    // from that language's title; a replaced one is kept in old_slugs so links
+    // already shared keep redirecting to the new address.
+    const { data: current, error: curErr } = await supabaseAdmin
+      .from("blog_posts").select("slug, slug_es, slug_ca, slug_en, old_slugs, title_es, title_ca, title_en").eq("id", data.id).single();
+    if (curErr) throw new Error(curErr.message);
+    const retired = new Set<string>(current.old_slugs ?? []);
+    const names: Record<Locale, string> = { es: "castellano", ca: "catalán", en: "inglés" };
+    for (const loc of BLOG_LOCALES) {
+      const key = `slug_${loc}` as const;
+      if (!(key in patch)) continue;
+      const before = current[key];
+      const typed = slugify(String(patch[key] ?? ""), 200);
+      let next: string | null = typed.length > 1 ? typed : null;
+      if (next && next !== before && (await slugTaken(loc, next, data.id))) {
+        throw new Error(`El enlace en ${names[loc]} «${next}» ya lo usa otro artículo o una página de la web.`);
+      }
+      if (!next) {
+        const title = (key in patch ? (patch[`title_${loc}`] as string | null | undefined) : undefined) ?? current[`title_${loc}`];
+        const base = title ? slugify(title) : "";
+        next = base.length > 1 ? await freeSlug(loc, base, data.id) : before;
+      }
+      patch[key] = next;
+      if (before && before !== next) retired.add(before);
+    }
+    const live = new Set(BLOG_LOCALES.map((l) => (patch[`slug_${l}`] as string | null | undefined) ?? current[`slug_${l}`]));
+    const oldSlugs = [...retired].filter((x) => !live.has(x) && x !== current.slug);
+    if (oldSlugs.join("|") !== (current.old_slugs ?? []).join("|")) patch.old_slugs = oldSlugs;
     const { error } = await supabaseAdmin
       .from("blog_posts").update(patch as never).eq("id", data.id);
     if (error) throw new Error(error.message);

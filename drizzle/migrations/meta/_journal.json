@@ -99,6 +99,13 @@
       "when": 1796895967896,
       "tag": "0013_solidario_units_sponsors",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797246988877,
+      "tag": "0014_blog_locale_slugs",
+      "breakpoints": true
     }
   ]
 }

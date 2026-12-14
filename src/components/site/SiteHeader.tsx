@@ -5,7 +5,7 @@ import logoAsset from "@/assets/kleff-logo-white.png.asset.json";
 const logo = logoAsset.url;
 import { useI18n, stripLocaleFromPath } from "@/i18n/I18nProvider";
 import { LOCALES, LOCALE_SHORT, type Locale } from "@/i18n/config";
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useRouterState } from "@tanstack/react-router";
 
 export function SiteHeader() {
   const { t, locale, href, hrefFor } = useI18n();
@@ -22,6 +22,14 @@ export function SiteHeader() {
   ];
 
   const logicalPath = stripLocaleFromPath(pathname);
+  // A blog post has a different address in each language: the switcher uses them.
+  const postPaths = useRouterState({
+    select: (s) => {
+      const d = s.matches[s.matches.length - 1]?.loaderData as { kind?: string; post?: { paths?: Record<Locale, string> } } | undefined;
+      return d?.kind === "post" ? d.post?.paths : undefined;
+    },
+  });
+  const switchHref = (l: Locale) => postPaths?.[l] ?? hrefFor(logicalPath, l);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md bg-cream/85 border-b-2 border-ink/15">
@@ -48,7 +56,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-4">
-          <LanguageSwitcher current={locale} buildHref={(l) => hrefFor(logicalPath, l)} />
+          <LanguageSwitcher current={locale} buildHref={switchHref} />
           <a
             href="https://www.meetup.com/es-es/kleff-bcn/"
             target="_blank"
@@ -84,7 +92,7 @@ export function SiteHeader() {
               </Link>
             ))}
             <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/60">
-              <LanguageSwitcher current={locale} buildHref={(l) => hrefFor(logicalPath, l)} />
+              <LanguageSwitcher current={locale} buildHref={switchHref} />
               <a
                 href="https://www.meetup.com/es-es/kleff-bcn/"
                 target="_blank"

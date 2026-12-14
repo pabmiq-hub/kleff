@@ -65,6 +65,9 @@ export const Route = createFileRoute("/$")({
         }
         // 3) Blog post (WordPress slug).
         const { post } = await getBlogPostBySlug({ data: { slug: slugCandidate, locale } });
+        // A slug from another language, the old shared slug or a retired one
+        // goes permanently to this language's own address.
+        if (post?.redirectTo) throw redirect({ href: post.redirectTo, statusCode: 301 });
         if (post) return { kind: "post" as const, post, locale };
 
         // 4) Konektum event slug at root -> participant registration page.
@@ -107,8 +110,7 @@ export const Route = createFileRoute("/$")({
       const loc = loaderData.locale;
       const title = p.seo_title || p.title;
       const desc = (p.meta_description || p.excerpt || stripTagsForMeta(p.content)).slice(0, 160);
-      const path = loc === "es" ? `/${p.slug}` : `/${loc}/${p.slug}`;
-      const url = `https://kleff.es${path}`;
+      const url = `https://kleff.es${p.paths[loc]}`;
       const jsonLd = {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
@@ -134,7 +136,13 @@ export const Route = createFileRoute("/$")({
           { name: "twitter:card", content: p.cover_image_url ? "summary_large_image" : "summary" },
           { property: "article:published_time", content: p.published_at },
         ],
-        links: [{ rel: "canonical", href: url }],
+        links: [
+          { rel: "canonical", href: url },
+          { rel: "alternate", hrefLang: "es", href: `https://kleff.es${p.paths.es}` },
+          { rel: "alternate", hrefLang: "ca", href: `https://kleff.es${p.paths.ca}` },
+          { rel: "alternate", hrefLang: "en", href: `https://kleff.es${p.paths.en}` },
+          { rel: "alternate", hrefLang: "x-default", href: `https://kleff.es${p.paths.es}` },
+        ],
         scripts: [{ type: "application/ld+json", children: JSON.stringify(jsonLd) }],
       };
     }

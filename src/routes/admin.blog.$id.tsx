@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { adminGetBlogPost, adminUpdateBlogPost, adminDeleteBlogPost, adminTranslateBlogPostFromEs } from "@/lib/blog.functions";
 import { RichTextEditor } from "@/components/cms/RichTextEditor";
 import { ImagePicker } from "@/components/cms/ImagePicker";
+import { slugify } from "@/lib/blog-slugs";
 
 export const Route = createFileRoute("/admin/blog/$id")({
   head: () => ({ meta: [{ title: "Editar post — Admin KLEFF" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -91,7 +92,9 @@ function BlogPostEditor() {
         data: {
           id: state.id as string,
           patch: {
-            slug: state.slug as string,
+            slug_es: (state.slug_es as string) || null,
+            slug_ca: (state.slug_ca as string) || null,
+            slug_en: (state.slug_en as string) || null,
             status: nextStatus,
             published_at: state.published_at as string,
             cover_image_url: (state.cover_image_url as string) || null,
@@ -156,17 +159,13 @@ function BlogPostEditor() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <Link to="/admin/blog" className="inline-flex items-center gap-2 text-sm text-ink/70 hover:text-ink"><ArrowLeft className="h-4 w-4" /> Volver al blog</Link>
         <div className="flex items-center gap-3">
-          <a href={`/${state.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-ink/70 hover:text-ink"><ExternalLink className="h-3.5 w-3.5" /> Vista pública</a>
+          <a href={`/${(state.slug_es as string) || (state.slug as string)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-ink/70 hover:text-ink"><ExternalLink className="h-3.5 w-3.5" /> Vista pública</a>
           <Button size="sm" variant="ghost" onClick={handleDelete} className="text-ink/70 hover:text-red-400 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5 mr-1" /> Eliminar</Button>
         </div>
       </div>
 
       <section className="rounded-lg border border-ink/10 bg-white p-5 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <Label className="text-ink text-xs uppercase tracking-wider">Slug</Label>
-            <Input value={get("slug")} onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} className="bg-white border-ink/15 text-ink mt-1" />
-          </div>
           <div>
             <Label className="text-ink text-xs uppercase tracking-wider">Autor</Label>
             <Input value={get("author_name")} onChange={(e) => set("author_name", e.target.value)} className="bg-white border-ink/15 text-ink mt-1" />
@@ -201,6 +200,32 @@ function BlogPostEditor() {
             <div>
               <Label className="text-ink text-xs uppercase tracking-wider">Título ({loc.toUpperCase()})</Label>
               <Input value={get(`title_${loc}`)} onChange={(e) => set(`title_${loc}`, e.target.value)} className="bg-white border-ink/15 text-ink mt-1" />
+            </div>
+            <div>
+              <Label className="text-ink text-xs uppercase tracking-wider">Enlace ({loc.toUpperCase()})</Label>
+              <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+                <div className="flex min-w-0 flex-1 items-center rounded-md border border-ink/15 bg-white">
+                  <span className="shrink-0 pl-3 text-sm text-ink/50">kleff.es/{loc === "es" ? "" : `${loc}/`}</span>
+                  <Input
+                    value={get(`slug_${loc}`)}
+                    onChange={(e) => set(`slug_${loc}`, e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                    placeholder={slugify(get(`title_${loc}`)) || "se-crea-a-partir-del-titulo"}
+                    className="border-0 bg-transparent pl-0.5 text-ink shadow-none focus-visible:ring-0"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => set(`slug_${loc}`, slugify(get(`title_${loc}`)))}
+                  disabled={!get(`title_${loc}`).trim()}
+                  className="bg-white border-ink/20 text-ink hover:bg-ink/5"
+                >
+                  Crear desde el título
+                </Button>
+              </div>
+              <p className="text-[11px] text-ink/50 mt-1">
+                Si lo dejas vacío se crea a partir del título. Al cambiarlo, el enlace anterior sigue funcionando y lleva al nuevo.
+              </p>
             </div>
             <div>
               <Label className="text-ink text-xs uppercase tracking-wider">Extracto ({loc.toUpperCase()})</Label>
