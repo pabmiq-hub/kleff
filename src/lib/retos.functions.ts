@@ -208,7 +208,7 @@ export const retosAdminSearchGames = createServerFn({ method: "POST" })
     type Hit = { title: string; image_url: string; year: number | null; min_players: number | null; max_players: number | null; duration_minutes: number | null; source: "club" | "ludoya" };
     if (data.q.length < 2) return [] as Hit[];
     const [own, ludoya] = await Promise.all([
-      db.from("bgg_games").select("title,image_url,year_published,min_players,max_players,duration_minutes").ilike("title", `%${data.q.replace(/[%_\\]/g, "\\$&")}%`).not("image_url", "is", null).order("title").limit(8),
+      db.from("bgg_games").select("title,image_url,year_published,min_players,max_players,duration_minutes").eq("is_active", true).ilike("title", `%${data.q.replace(/[%_\\]/g, "\\$&")}%`).not("image_url", "is", null).order("title").limit(8),
       import("./ludoya.server").then((m) => m.searchLudoyaBoardgames(data.q, 12, 0)).catch((e) => { console.error("[retos] búsqueda en Ludoya", e); return []; }),
     ]);
     const hits: Hit[] = ((own.data ?? []) as any[]).map((g) => ({ title: g.title, image_url: g.image_url, year: g.year_published ?? null, min_players: g.min_players ?? null, max_players: g.max_players ?? null, duration_minutes: g.duration_minutes ?? null, source: "club" }));
@@ -220,6 +220,22 @@ export const retosAdminSearchGames = createServerFn({ method: "POST" })
       hits.push({ title: g.name, image_url: g.imageUrl, year: g.yearPublished ?? null, min_players: g.minPlayerCount ?? null, max_players: g.maxPlayerCount ?? null, duration_minutes: null, source: "ludoya" });
     }
     return hits.slice(0, 16);
+  });
+
+/** Ludoteca completa con su ubicación, para elegir juegos viéndolos y para la lista de montaje. Solo administración. */
+const LIBRARY_COLS = "id,title,image_url,year_published,min_players,max_players,duration_minutes,max_playtime,bgg_weight,bgg_type,shelf,shape,slot_number,drawer_number,drawer_letter,shelf_color,in_drawer";
+export type RetoLibraryGame = { id: string; title: string; image_url: string | null; year_published: number | null; min_players: number | null; max_players: number | null; duration_minutes: number | null; max_playtime: number | null; bgg_weight: number | null; bgg_type: string | null; shelf: string | null; shape: string | null; slot_number: number | null; drawer_number: number | null; drawer_letter: string | null; shelf_color: string | null; in_drawer: boolean | null };
+export const retosAdminLibrary = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await admin(context);
+    const all: RetoLibraryGame[] = [];
+    for (let from = 0; from < 10000; from += 1000) {
+      const page = check(await db.from("bgg_games").select(LIBRARY_COLS).eq("is_active", true).order("title").order("id").range(from, from + 999)) as RetoLibraryGame[];
+      all.push(...page);
+      if (page.length < 1000) break;
+    }
+    return all;
   });
 
 export const retosAdminAddGame = createServerFn({ method: "POST" })

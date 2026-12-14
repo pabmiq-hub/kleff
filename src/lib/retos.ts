@@ -127,3 +127,83 @@ export function playersLabel(min: number | null | undefined, max: number | null 
   if (min && max) return min === max ? String(min) : `${min}–${max}`;
   return min ? `${min}+` : String(max);
 }
+
+// ----- Explorador de la ludoteca y lista de montaje (solo administración) -----
+export type LibraryFilterGame = { title: string; min_players: number | null; max_players: number | null; duration_minutes: number | null; bgg_weight: number | null; bgg_type: string | null };
+export type LibraryFilters = { q: string; players: string[]; duration: string[]; weight: string[]; types: string[] };
+export const PLAYER_BUCKETS = [
+  { key: "1", label: "1", min: 1, max: 1 },
+  { key: "2", label: "2", min: 2, max: 2 },
+  { key: "3-4", label: "3–4", min: 3, max: 4 },
+  { key: "5-6", label: "5–6", min: 5, max: 6 },
+  { key: "7+", label: "7+", min: 7, max: 999 },
+] as const;
+export const DURATION_BUCKETS = [
+  { key: "<30", label: "<30 min", min: 0, max: 29 },
+  { key: "30-60", label: "30–60", min: 30, max: 60 },
+  { key: "60-90", label: "60–90", min: 61, max: 90 },
+  { key: "90-120", label: "90–120", min: 91, max: 120 },
+  { key: "120+", label: "120+", min: 121, max: 100000 },
+] as const;
+export const WEIGHT_BUCKETS = [
+  { key: "1-2", label: "Ligero", min: 0, max: 2 },
+  { key: "2-3", label: "Medio", min: 2, max: 3 },
+  { key: "3-4", label: "Exigente", min: 3, max: 4 },
+  { key: "4-5", label: "Experto", min: 4, max: 5.01 },
+] as const;
+
+/** Filtros del explorador: dentro de un grupo basta con cumplir una opción; entre grupos se cumplen todos. */
+export function matchesLibraryFilters(g: LibraryFilterGame, f: LibraryFilters) {
+  const q = gameKey(f.q);
+  if (q && !gameKey(g.title).includes(q)) return false;
+  if (f.players.length) {
+    const lo = g.min_players || g.max_players, hi = g.max_players || g.min_players;
+    if (!lo || !hi) return false;
+    if (!PLAYER_BUCKETS.some((b) => f.players.includes(b.key) && lo <= b.max && hi >= b.min)) return false;
+  }
+  if (f.duration.length) {
+    const m = g.duration_minutes;
+    if (!m || !DURATION_BUCKETS.some((b) => f.duration.includes(b.key) && m >= b.min && m <= b.max)) return false;
+  }
+  if (f.weight.length) {
+    const w = g.bgg_weight;
+    if (!w || !WEIGHT_BUCKETS.some((b) => f.weight.includes(b.key) && w >= b.min && w < b.max)) return false;
+  }
+  if (f.types.length && !(g.bgg_type && f.types.includes(g.bgg_type))) return false;
+  return true;
+}
+
+/** Grupo de la lista de montaje: las estanterías A–D se agrupan por letra; el resto usa su descripción. */
+export function shelfGroup(shelf: string | null | undefined, fallback: string) {
+  const s = (shelf ?? "").trim();
+  const letter = ({ "1": "A", "2": "B", "3": "C", "4": "D" } as Record<string, string>)[s] ?? s;
+  return /^[A-D]$/.test(letter) ? `Estantería ${letter}` : fallback;
+}
+
+export type ChecklistRow = { title: string; group: string | null; detail?: string | null; players?: string | null; duration?: number | null };
+export const NOT_IN_LIBRARY = "No están en la ludoteca (hay que traerlos)";
+
+/** Texto para compartir con el equipo: juegos agrupados por ubicación; los que no están en la ludoteca, al final. */
+export function gamesChecklist(eventTitle: string, rows: ChecklistRow[]) {
+  const groups = new Map<string, ChecklistRow[]>();
+  for (const r of rows) {
+    const k = r.group ?? NOT_IN_LIBRARY;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const keys = [...groups.keys()].sort((a, b) => (a === NOT_IN_LIBRARY ? 1 : b === NOT_IN_LIBRARY ? -1 : a.localeCompare(b, "es")));
+  const lines = [`Juegos · ${eventTitle} (${rows.length})`];
+  for (const k of keys) {
+    lines.push("", `${k}:`);
+    for (const r of groups.get(k)!.sort((a, b) => a.title.localeCompare(b.title, "es"))) {
+      lines.push(`• ${r.title}${r.detail && r.detail !== k ? ` — ${r.detail}` : ""}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+/** Hoja de cálculo de la selección (separada por punto y coma, para Excel en español). */
+export function gamesCsv(rows: ChecklistRow[]) {
+  const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const body = [...rows].sort((a, b) => a.title.localeCompare(b.title, "es")).map((r) => [r.title, r.group ? "Sí" : "No", r.group ? (r.detail ?? r.group) : "", r.players ?? "", r.duration ?? ""].map(cell).join(";"));
+  return ["Juego;En ludoteca;Ubicación;Jugadores;Duración (min)", ...body].join("\r\n");
+}
