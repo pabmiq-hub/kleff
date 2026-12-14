@@ -4,9 +4,11 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   retosAdminList, retosAdminCreate, retosAdminDuplicate, retosAdminDelete, retosAdminGet, retosAdminUpdate,
   retosAdminSaveMission, retosAdminDeleteMission, retosAdminExtraTickets, retosAdminRejectCompletion,
-  retosAdminDeleteParticipant, retosAdminDraw, retosAdminDeleteDraw,
+  retosAdminDeleteParticipant, retosAdminDraw, retosAdminDeleteDraw, retosAdminSearchGames, retosAdminAddGame, retosAdminDeleteGame,
 } from "@/lib/retos.functions";
 import { ImagePicker } from "@/components/cms/ImagePicker";
+import { getLudoyaImageUrl } from "@/lib/ludoya-image";
+import { playersLabel } from "@/lib/retos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Copy, Download, Gift, Pencil, Plus, Trash2, Ticket, X } from "lucide-react";
+import { ArrowLeft, Clock, Copy, Dices, Download, Gift, Pencil, Plus, Search, Trash2, Ticket, Users, X } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
 
@@ -103,11 +105,13 @@ function RetoDetail({ id, onBack }: { id: string; onBack: () => void }) {
         <TabsList className="flex-wrap">
           <TabsTrigger value="ajustes">Ajustes</TabsTrigger>
           <TabsTrigger value="misiones">Misiones ({d.missions.length})</TabsTrigger>
+          <TabsTrigger value="juegos">Juegos ({d.games.length})</TabsTrigger>
           <TabsTrigger value="participantes">Participantes ({d.participants.length})</TabsTrigger>
           <TabsTrigger value="sorteo">Sorteo</TabsTrigger>
         </TabsList>
         <TabsContent value="ajustes"><Settings d={d} reload={load} /></TabsContent>
         <TabsContent value="misiones"><Missions d={d} reload={load} /></TabsContent>
+        <TabsContent value="juegos"><Games d={d} reload={load} /></TabsContent>
         <TabsContent value="participantes"><Participants d={d} reload={load} /></TabsContent>
         <TabsContent value="sorteo"><Draw d={d} reload={load} /></TabsContent>
       </Tabs>
@@ -216,6 +220,81 @@ function Missions({ d, reload }: { d: Detail; reload: () => void }) {
           <DialogFooter><Button disabled={!edit || edit.title.trim().length < 3} onClick={async () => { if (!edit) return; try { await save({ data: { eventId: d.event.id, id: edit.id ?? null, category: edit.category, title: edit.title, title_en: edit.title_en, tickets: edit.tickets, active: edit.active } }); setEdit(null); reload(); } catch (e) { err(e); } }}>Guardar</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+type GameHit = Awaited<ReturnType<typeof retosAdminSearchGames>>[number];
+function Games({ d, reload }: { d: Detail; reload: () => void }) {
+  const search = useServerFn(retosAdminSearchGames);
+  const add = useServerFn(retosAdminAddGame);
+  const del = useServerFn(retosAdminDeleteGame);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<GameHit[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { setHits(null); setLoading(false); return; }
+    let live = true;
+    setLoading(true);
+    const id = setTimeout(() => {
+      search({ data: { q: term } }).then((r) => { if (live) setHits(r); }).catch((e) => { if (live) { setHits([]); err(e); } }).finally(() => { if (live) setLoading(false); });
+    }, 350);
+    return () => { live = false; clearTimeout(id); };
+  }, [q, search]);
+  const pick = async (g: { title: string; image_url?: string | null; year?: number | null; min_players?: number | null; max_players?: number | null; duration_minutes?: number | null }) => {
+    try { await add({ data: { eventId: d.event.id, ...g } }); toast.success(`«${g.title}» añadido`); setQ(""); reload(); } catch (e) { err(e); }
+  };
+  const meta = (g: { min_players: number | null; max_players: number | null; duration_minutes: number | null }) => {
+    const players = playersLabel(g.min_players, g.max_players);
+    return (
+      <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+        {players && <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{players}</span>}
+        {!!g.duration_minutes && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{g.duration_minutes} min</span>}
+      </span>
+    );
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">Los juegos que añadas aquí aparecen en la pestaña «Juegos» del panel de cada participante, por orden alfabético. Si la lista está vacía, la pestaña no se muestra.</p>
+      <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+        <Label htmlFor="reto-game-search">Buscar un juego (ludoteca y Ludoya)</Label>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input id="reto-game-search" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Catan, Wingspan, Dixit…" autoComplete="off" />
+        </div>
+        {loading && <p className="text-xs text-muted-foreground">Buscando…</p>}
+        {!loading && hits && (
+          <ul className="max-h-72 divide-y overflow-y-auto rounded-md border bg-background">
+            {hits.map((g) => (
+              <li key={`${g.source}-${g.title}-${g.year ?? ""}-${g.image_url}`}>
+                <button type="button" className="flex w-full items-center gap-3 p-2 text-left hover:bg-muted" onClick={() => pick(g)}>
+                  <img src={getLudoyaImageUrl(g.image_url)} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded bg-muted object-contain" />
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{g.title}</span><span className="block text-xs text-muted-foreground">{[g.year, g.source === "club" ? "Ludoteca KLEFF" : "Ludoya"].filter(Boolean).join(" · ")}</span></span>
+                  <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+            <li>
+              <button type="button" className="flex w-full items-center gap-3 p-2 text-left text-sm hover:bg-muted" onClick={() => pick({ title: q.trim() })}>
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded bg-muted"><Dices className="h-5 w-5 text-muted-foreground" /></span>
+                <span className="min-w-0 flex-1">{hits.length ? "¿No está? " : "No hay juegos con ese nombre. "}Añadir «{q.trim()}» sin imagen</span>
+                <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </button>
+            </li>
+          </ul>
+        )}
+      </div>
+      <div className="divide-y rounded-lg border bg-card">
+        {!d.games.length && <p className="p-4 text-sm text-muted-foreground">Aún no hay juegos en este reto.</p>}
+        {d.games.map((g) => (
+          <div key={g.id} className="flex items-center gap-3 p-3">
+            {g.image_url ? <img src={getLudoyaImageUrl(g.image_url)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded bg-muted object-contain" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded bg-muted"><Dices className="h-5 w-5 text-muted-foreground" /></span>}
+            <div className="min-w-0 flex-1"><div className="truncate font-medium">{g.title}{g.year_published ? <span className="ml-2 text-xs font-normal text-muted-foreground">{g.year_published}</span> : null}</div>{meta(g)}</div>
+            <Button size="icon" variant="ghost" title="Quitar" onClick={async () => { if (!confirm(`¿Quitar «${g.title}» de este reto?`)) return; try { await del({ data: { id: g.id } }); reload(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

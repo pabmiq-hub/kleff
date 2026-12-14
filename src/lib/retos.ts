@@ -116,3 +116,14 @@ export type RetoLang = "es" | "en";
 export function missionText(m: { title: string; title_en?: string | null }, lang: RetoLang) {
   return lang === "en" && m.title_en?.trim() ? m.title_en : m.title;
 }
+
+/** Clave de un juego dentro de un reto: el mismo título no se añade dos veces aunque cambien mayúsculas, tildes o espacios. */
+export function gameKey(title: string) {
+  return title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+/** Texto de jugadores de un juego ("2–4", "2", "2+") o null si no se conoce. */
+export function playersLabel(min: number | null | undefined, max: number | null | undefined) {
+  if (!min && !max) return null;
+  if (min && max) return min === max ? String(min) : `${min}–${max}`;
+  return min ? `${min}+` : String(max);
+}

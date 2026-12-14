@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { defaultMissions, isAvatarDataUrl, makeAccessCode, nicknameKey, missionText, normalizeRetoSlug, pickMissions, pickTicket, retoSlugSchema } from "./retos";
+import { gameKey, defaultMissions, isAvatarDataUrl, makeAccessCode, nicknameKey, missionText, normalizeRetoSlug, pickMissions, pickTicket, retoSlugSchema } from "./retos";
 
 async function admin(context: { supabase: any; userId: string }) {
   const { data: role, error } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "super_admin").maybeSingle();
@@ -72,6 +72,8 @@ export const retosAdminDuplicate = createServerFn({ method: "POST" })
     const ev = check(await db.from("reto_events").insert({ title: `${src.title} (copia)`, slug, event_date: src.event_date, location: src.location, cover_url: src.cover_url, status: "draft", social_accounts: src.social_accounts, connection_per_person: src.connection_per_person, signup_ticket: src.signup_ticket ?? false }).select("id").single()) as any;
     const ms = check(await db.from("reto_missions").select("category,kind,title,title_en,tickets,active,sort_order").eq("event_id", data.id)) as any[];
     if (ms.length) check(await db.from("reto_missions").insert(ms.map((m) => ({ ...m, event_id: ev.id }))));
+    const gs = check(await db.from("reto_games").select(GAME_COLS.replace("id,", "") + ",title_key").eq("event_id", data.id)) as any[];
+    if (gs.length) check(await db.from("reto_games").insert(gs.map((g) => ({ ...g, event_id: ev.id }))));
     return { id: ev.id as string };
   });
 
@@ -89,13 +91,14 @@ export const retosAdminGet = createServerFn({ method: "GET" })
   .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin(context);
-    const [ev, ms, ps, cs, ts, ds] = await Promise.all([
+    const [ev, ms, ps, cs, ts, ds, gs] = await Promise.all([
       db.from("reto_events").select("*").eq("id", data.id).single(),
       db.from("reto_missions").select("id,category,kind,title,title_en,tickets,active,sort_order").eq("event_id", data.id).order("sort_order"),
       db.from("reto_participants").select("id,nickname,avatar_url,extra_tickets,created_at,access_code").eq("event_id", data.id).order("created_at"),
       db.from("reto_completions").select("id,mission_id,participant_id,partner_ids,evidence,status,created_at").eq("event_id", data.id).order("created_at", { ascending: false }),
       db.from("reto_tickets").select("id,participant_id,number,source").eq("event_id", data.id).order("number"),
       db.from("reto_draws").select("id,ticket_id,prize,created_at").eq("event_id", data.id).order("created_at"),
+      db.from("reto_games").select(GAME_COLS).eq("event_id", data.id).order("title").limit(500),
     ]);
     const event = check(ev) as any;
     return {
@@ -105,6 +108,7 @@ export const retosAdminGet = createServerFn({ method: "GET" })
       completions: check(cs) as { id: string; mission_id: string; participant_id: string; partner_ids: string[]; evidence: string | null; status: string; created_at: string }[],
       tickets: check(ts) as { id: string; participant_id: string; number: number; source: string }[],
       draws: check(ds) as { id: string; ticket_id: string; prize: string | null; created_at: string }[],
+      games: check(gs) as RetoGame[],
     };
   });
 
@@ -190,6 +194,56 @@ export const retosAdminDeleteDraw = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// ----- Juegos del reto -----
+const GAME_COLS = "id,title,image_url,year_published,min_players,max_players,duration_minutes";
+export type RetoGame = { id: string; title: string; image_url: string | null; year_published: number | null; min_players: number | null; max_players: number | null; duration_minutes: number | null };
+const optInt = z.number().int().min(0).max(100000).nullish();
+
+/** Buscador de juegos para el reto: primero la ludoteca del club, después Ludoya. */
+export const retosAdminSearchGames = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { q: string }) => z.object({ q: z.string().trim().max(80) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    type Hit = { title: string; image_url: string; year: number | null; min_players: number | null; max_players: number | null; duration_minutes: number | null; source: "club" | "ludoya" };
+    if (data.q.length < 2) return [] as Hit[];
+    const [own, ludoya] = await Promise.all([
+      db.from("bgg_games").select("title,image_url,year_published,min_players,max_players,duration_minutes").ilike("title", `%${data.q.replace(/[%_\\]/g, "\\$&")}%`).not("image_url", "is", null).order("title").limit(8),
+      import("./ludoya.server").then((m) => m.searchLudoyaBoardgames(data.q, 12, 0)).catch((e) => { console.error("[retos] búsqueda en Ludoya", e); return []; }),
+    ]);
+    const hits: Hit[] = ((own.data ?? []) as any[]).map((g) => ({ title: g.title, image_url: g.image_url, year: g.year_published ?? null, min_players: g.min_players ?? null, max_players: g.max_players ?? null, duration_minutes: g.duration_minutes ?? null, source: "club" }));
+    const seen = new Set(hits.map((h) => `${h.title.toLowerCase()}|${h.year ?? ""}`));
+    for (const g of ludoya) {
+      const k = `${g.name.toLowerCase()}|${g.yearPublished ?? ""}`;
+      if (!g.imageUrl || !/^https:\/\//.test(g.imageUrl) || seen.has(k)) continue;
+      seen.add(k);
+      hits.push({ title: g.name, image_url: g.imageUrl, year: g.yearPublished ?? null, min_players: g.minPlayerCount ?? null, max_players: g.maxPlayerCount ?? null, duration_minutes: null, source: "ludoya" });
+    }
+    return hits.slice(0, 16);
+  });
+
+export const retosAdminAddGame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ eventId: uuid, title: z.string().trim().min(1).max(200), image_url: z.string().url().max(1000).nullish(), year: optInt, min_players: optInt, max_players: optInt, duration_minutes: optInt }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const key = gameKey(data.title);
+    if (!key) throw new Error("Escribe el nombre del juego.");
+    const r = await db.from("reto_games").insert({ event_id: data.eventId, title: data.title, title_key: key, image_url: data.image_url || null, year_published: data.year ?? null, min_players: data.min_players || null, max_players: data.max_players || null, duration_minutes: data.duration_minutes || null });
+    if (r.error?.code === "23505") throw new Error("Ese juego ya está en la lista.");
+    if (r.error) throw new Error(r.error.message);
+    return { ok: true };
+  });
+
+export const retosAdminDeleteGame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    check(await db.from("reto_games").delete().eq("id", data.id));
+    return { ok: true };
+  });
+
 // ================= Público =================
 export const retosResolveSlug = createServerFn({ method: "GET" })
   .inputValidator((d: { slug: string }) => z.object({ slug: z.string().max(60) }).parse(d))
@@ -257,7 +311,7 @@ export const retosDashboard = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await pub();
     const p = await me(db, data.token);
-    const [ev, ps, ms, as, cs, ts, ds, msgs] = await Promise.all([
+    const [ev, ps, ms, as, cs, ts, ds, msgs, gs] = await Promise.all([
       db.from("reto_events").select("title,slug,status,social_accounts,event_date,location").eq("id", p.event_id).single(),
       db.from("reto_participants").select("id,nickname,avatar_url").eq("event_id", p.event_id).order("nickname"),
       db.from("reto_missions").select("id,category,kind,title,title_en,tickets").eq("event_id", p.event_id).eq("active", true).order("sort_order"),
@@ -266,6 +320,7 @@ export const retosDashboard = createServerFn({ method: "POST" })
       db.from("reto_tickets").select("id,number,source").eq("participant_id", p.id).order("number"),
       db.from("reto_draws").select("id,prize,created_at,reto_tickets(number,participant_id)").eq("event_id", p.event_id).order("created_at"),
       db.from("reto_messages").select("from_id,to_id,read_at").eq("event_id", p.event_id).or(`from_id.eq.${p.id},to_id.eq.${p.id}`),
+      db.from("reto_games").select(GAME_COLS).eq("event_id", p.event_id).order("title").limit(500),
     ]);
     const event = check(ev) as any;
     const assigned = new Set((check(as) as any[]).map((a) => a.mission_id));
@@ -289,6 +344,7 @@ export const retosDashboard = createServerFn({ method: "POST" })
       toConfirm: toConfirm.map((c) => ({ id: c.id as string, from: c.participant_id as string, title: (titleOf.get(c.mission_id) ?? (p.language === "en" ? "Mission" : "Misión")) as string })),
       tickets: (check(ts) as any[]).map((t) => ({ number: t.number as number, source: t.source as string })),
       draws: (check(ds) as any[]).map((d) => ({ id: d.id as string, prize: d.prize as string | null, number: d.reto_tickets?.number as number, mine: d.reto_tickets?.participant_id === p.id })),
+      games: check(gs) as RetoGame[],
     };
   });
 

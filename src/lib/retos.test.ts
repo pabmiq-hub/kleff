@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONNECTION_MISSIONS, defaultMissions, nicknameKey, pickMissions, pickTicket } from "./retos";
+import { gameKey, playersLabel, DEFAULT_CONNECTION_MISSIONS, defaultMissions, nicknameKey, pickMissions, pickTicket } from "./retos";
 
 describe("retos", () => {
   it("incluye las 30 misiones de conexión predefinidas", () => {
@@ -33,5 +33,15 @@ describe("misiones bilingües", () => {
   });
   it("las 34 misiones predefinidas tienen traducción", () => {
     expect(dm().filter((m) => m.title_en.trim()).length).toBe(34);
+  });
+  it("no deja añadir el mismo juego dos veces a un reto", () => {
+    expect(gameKey("  Catán: Navegantes ")).toBe(gameKey("catan navegantes"));
+    expect(gameKey("Catan")).not.toBe(gameKey("Carcassonne"));
+  });
+  it("muestra el número de jugadores de un juego", () => {
+    expect(playersLabel(2, 4)).toBe("2–4");
+    expect(playersLabel(2, 2)).toBe("2");
+    expect(playersLabel(3, null)).toBe("3+");
+    expect(playersLabel(null, null)).toBeNull();
   });
 });

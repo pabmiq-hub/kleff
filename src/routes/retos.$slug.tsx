@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, HelpCircle, Camera, Settings2, Check, Clock, Instagram, MessageCircle, Send, Shuffle, Target, Ticket, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Dices, HelpCircle, Search, Camera, Settings2, Check, Clock, Instagram, MessageCircle, Send, Shuffle, Target, Ticket, Trophy, Users } from "lucide-react";
 import { toast } from "sonner";
 import { createContext, useContext } from "react";
-import type { RetoLang } from "@/lib/retos";
+import { playersLabel, type RetoLang } from "@/lib/retos";
+import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 
 const EN: Record<string, string> = {
   "Este reto no existe o aún no está publicado.": "This challenge doesn't exist or isn't published yet.",
@@ -102,7 +103,15 @@ const EN: Record<string, string> = {
   "Tus números": "Your numbers",
   "Cumple misiones para conseguir números.": "Complete missions to get numbers.",
   "Números premiados": "Winning numbers",
-  "Premio": "Prize"
+  "Premio": "Prize",
+  "Juegos": "Games",
+  "Juegos del evento": "Games at the event",
+  "Estos son los juegos que encontrarás hoy en las mesas.": "These are the games you'll find on the tables today.",
+  "Buscar juego": "Search game",
+  "No hay juegos con ese nombre.": "No games with that name.",
+  "jugadores": "players",
+  "Juegos disponibles": "Available games",
+  "En «Juegos» verás las cajas que hay en el evento, con cuántas personas se juegan y cuánto duran, para elegir tu próxima partida.": "In “Games” you'll see the boxes available at the event, how many people can play and how long they take, so you can pick your next game.",
 };
 const LangCtx = createContext<{ lang: RetoLang; setLang: (l: RetoLang) => void }>({ lang: "es", setLang: () => {} });
 function useT() {
@@ -271,7 +280,7 @@ function Welcome({ ev, slug, onToken }: { ev: NonNullable<ReturnType<typeof Rout
 }
 
 // ---------- Panel del participante ----------
-type Tab = "misiones" | "personas" | "mensajes" | "numeros";
+type Tab = "misiones" | "juegos" | "personas" | "mensajes" | "numeros";
 
 function Dashboard({ token, onLogout, firstTime }: { token: string; onLogout: () => void; firstTime: boolean }) {
   const t = useT();
@@ -307,40 +316,44 @@ function Dashboard({ token, onLogout, firstTime }: { token: string; onLogout: ()
       <main className="flex-1 px-4 pb-24 pt-4">
         {d.toConfirm.length > 0 && tab !== "mensajes" && <ConfirmList d={d} token={token} reload={load} people={people} />}
         {tab === "misiones" && <MissionsTab d={d} token={token} reload={load} />}
+        {tab === "juegos" && <GamesTab d={d} />}
         {tab === "personas" && <PeopleTab d={d} onMessage={openChat} />}
         {tab === "mensajes" && <MessagesTab d={d} token={token} chat={chat} setChat={setChat} reload={load} people={people} />}
         {tab === "numeros" && <NumbersTab d={d} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-md grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-md border-t bg-background pb-[env(safe-area-inset-bottom)]">
         {([
           ["misiones", t("Misiones"), Target, d.toConfirm.length],
+          ...(d.games.length ? [["juegos", t("Juegos"), Dices, 0] as const] : []),
           ["personas", t("Personas"), Users, 0],
           ["mensajes", t("Mensajes"), MessageCircle, unread],
           ["numeros", t("Sorteo"), Trophy, d.draws.filter((x) => x.mine).length],
         ] as const).map(([k, label, Icon, n]) => (
-          <button key={k} onClick={() => { setTab(k); if (k !== "mensajes") setChat(null); }} className={`relative flex flex-col items-center gap-0.5 py-2.5 text-xs ${tab === k ? "text-primary" : "text-muted-foreground"}`}>
+          <button key={k} onClick={() => { setTab(k); if (k !== "mensajes") setChat(null); }} className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2.5 text-xs ${tab === k ? "text-primary" : "text-muted-foreground"}`}>
             <Icon className="h-5 w-5" />{label}
             {n > 0 && <span className="absolute right-1/4 top-1 min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">{n}</span>}
           </button>
         ))}
       </nav>
-      {tour && <Onboarding onClose={() => setTour(false)} />}
+      {tour && <Onboarding onClose={() => setTour(false)} withGames={d.games.length > 0} />}
     </div>
   );
 }
 
-const TOUR = [
+const TOUR_BASE = [
   { Icon: Target, title: "Tus 3 misiones secretas", body: "Al entrar recibes 3 misiones secretas de conexión y varias misiones sociales. No reveles las secretas: juega, habla y comparte mesa con la gente del evento para cumplirlas." },
   { Icon: Users, title: "Confirmación cruzada", body: "Algunas misiones necesitan a otra persona. Cuando la cumplas, pulsa «Completar» y elige su pseudónimo. A esa persona le aparecerá un aviso para confirmarlo y, en cuanto confirme, recibís vuestro número." },
   { Icon: Ticket, title: "Números y sorteo", body: "Cada misión cumplida te da números para el sorteo del evento. En la pestaña «Sorteo» verás tus números y cuáles salen premiados." },
   { Icon: MessageCircle, title: "Personas y mensajes", body: "En «Personas» verás a todos por su avatar y pseudónimo. En «Mensajes» puedes escribirles para quedar o coordinaros." },
 ] as const;
+const TOUR_GAMES = { Icon: Dices, title: "Juegos disponibles", body: "En «Juegos» verás las cajas que hay en el evento, con cuántas personas se juegan y cuánto duran, para elegir tu próxima partida." } as const;
 
-function Onboarding({ onClose }: { onClose: () => void }) {
+function Onboarding({ onClose, withGames }: { onClose: () => void; withGames: boolean }) {
   const t = useT();
   const [i, setI] = useState(0);
   const [x0, setX0] = useState<number | null>(null);
+  const TOUR = useMemo(() => (withGames ? [...TOUR_BASE, TOUR_GAMES] : [...TOUR_BASE]), [withGames]);
   const step = TOUR[i]!;
   const last = i === TOUR.length - 1;
   const go = (n: number) => setI(Math.max(0, Math.min(TOUR.length - 1, n)));
@@ -479,6 +492,47 @@ function MissionsTab({ d, token, reload }: { d: Dash; token: string; reload: () 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function GamesTab({ d }: { d: Dash }) {
+  const t = useT();
+  const [q, setQ] = useState("");
+  const term = q.trim().toLowerCase();
+  const list = term ? d.games.filter((g) => g.title.toLowerCase().includes(term)) : d.games;
+  return (
+    <div className="space-y-3">
+      <div>
+        <h2 className="font-display text-xl">{t("Juegos del evento")} ({d.games.length})</h2>
+        <p className="text-xs text-muted-foreground">{t("Estos son los juegos que encontrarás hoy en las mesas.")}</p>
+      </div>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Buscar juego")} className="h-11 pl-9" />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {list.map((g) => {
+          const players = playersLabel(g.min_players, g.max_players);
+          return (
+            <div key={g.id} className="overflow-hidden rounded-xl border bg-card">
+              {g.image_url
+                ? <img src={getLudoyaImageUrl(g.image_url)} alt="" loading="lazy" className="aspect-square w-full bg-muted object-contain p-2" />
+                : <div className="grid aspect-square w-full place-items-center bg-muted"><Dices className="h-8 w-8 text-muted-foreground" /></div>}
+              <div className="p-3">
+                <div className="text-sm font-medium leading-snug">{g.title}</div>
+                {(players || g.duration_minutes) && (
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                    {players && <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{players} <span className="sr-only">{t("jugadores")}</span></span>}
+                    {!!g.duration_minutes && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{g.duration_minutes} min</span>}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {!list.length && <p className="text-sm text-muted-foreground">{t("No hay juegos con ese nombre.")}</p>}
     </div>
   );
 }
