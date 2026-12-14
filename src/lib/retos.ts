@@ -183,20 +183,24 @@ export function shelfGroup(shelf: string | null | undefined, fallback: string) {
 export type ChecklistRow = { title: string; group: string | null; detail?: string | null; players?: string | null; duration?: number | null };
 export const NOT_IN_LIBRARY = "No están en la ludoteca (hay que traerlos)";
 
-/** Texto para compartir con el equipo: juegos agrupados por ubicación; los que no están en la ludoteca, al final. */
-export function gamesChecklist(eventTitle: string, rows: ChecklistRow[]) {
-  const groups = new Map<string, ChecklistRow[]>();
+/** Grupos de la lista de montaje, por ubicación y con los que no están en la ludoteca al final. */
+export function checklistGroups<T extends { title: string; group: string | null }>(rows: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
   for (const r of rows) {
     const k = r.group ?? NOT_IN_LIBRARY;
     groups.set(k, [...(groups.get(k) ?? []), r]);
   }
-  const keys = [...groups.keys()].sort((a, b) => (a === NOT_IN_LIBRARY ? 1 : b === NOT_IN_LIBRARY ? -1 : a.localeCompare(b, "es")));
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === NOT_IN_LIBRARY ? 1 : b === NOT_IN_LIBRARY ? -1 : a.localeCompare(b, "es")))
+    .map(([k, list]) => [k, list.sort((a, b) => a.title.localeCompare(b.title, "es"))]);
+}
+
+/** Texto para compartir con el equipo: juegos agrupados por ubicación; los que no están en la ludoteca, al final. */
+export function gamesChecklist(eventTitle: string, rows: ChecklistRow[]) {
   const lines = [`Juegos · ${eventTitle} (${rows.length})`];
-  for (const k of keys) {
+  for (const [k, list] of checklistGroups(rows)) {
     lines.push("", `${k}:`);
-    for (const r of groups.get(k)!.sort((a, b) => a.title.localeCompare(b.title, "es"))) {
-      lines.push(`• ${r.title}${r.detail && r.detail !== k ? ` — ${r.detail}` : ""}`);
-    }
+    for (const r of list) lines.push(`• ${r.title}${r.detail && r.detail !== k ? ` — ${r.detail}` : ""}`);
   }
   return lines.join("\n");
 }
@@ -206,4 +210,31 @@ export function gamesCsv(rows: ChecklistRow[]) {
   const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const body = [...rows].sort((a, b) => a.title.localeCompare(b.title, "es")).map((r) => [r.title, r.group ? "Sí" : "No", r.group ? (r.detail ?? r.group) : "", r.players ?? "", r.duration ?? ""].map(cell).join(";"));
   return ["Juego;En ludoteca;Ubicación;Jugadores;Duración (min)", ...body].join("\r\n");
+}
+
+// ----- Enlace privado de montaje (juegos con su ubicación) -----
+export const MONTAJE_MAX_FAILS = 10;
+export const MONTAJE_BLOCK_MS = 15 * 60_000;
+export const MONTAJE_PASSWORD_MIN = 6;
+export type MontajeState = { enabled: boolean; password: string | null; token: string | null; fails: number; failAt: string | null };
+export type MontajeAccess = "ok" | "off" | "locked" | "wrong" | "blocked";
+
+/** Comparación en tiempo constante, para no revelar cuántos caracteres coinciden. */
+export function sameSecret(a: string, b: string) {
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+const passKey = (p: string) => p.trim().toLowerCase();
+
+/**
+ * Quién puede ver la lista de montaje: la clave del enlace directo o la contraseña.
+ * Tras 10 contraseñas falladas se bloquea 15 minutos (el enlace directo sigue funcionando).
+ */
+export function montajeAccess(s: MontajeState, attempt: { key?: string | null; password?: string | null }, now = Date.now()): MontajeAccess {
+  if (!s.enabled || !s.token || !s.password) return "off";
+  if (attempt.key && sameSecret(attempt.key, s.token)) return "ok";
+  if (!attempt.password?.trim()) return "locked";
+  if (s.fails >= MONTAJE_MAX_FAILS && s.failAt && now - new Date(s.failAt).getTime() < MONTAJE_BLOCK_MS) return "blocked";
+  return sameSecret(passKey(attempt.password), passKey(s.password)) ? "ok" : "wrong";
 }

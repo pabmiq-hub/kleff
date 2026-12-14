@@ -110,7 +110,7 @@ function RetoDetail({ id, onBack }: { id: string; onBack: () => void }) {
         </TabsList>
         <TabsContent value="ajustes"><Settings d={d} reload={load} /></TabsContent>
         <TabsContent value="misiones"><Missions d={d} reload={load} /></TabsContent>
-        <TabsContent value="juegos"><RetoGames eventId={d.event.id} eventTitle={d.event.title} games={d.games} reload={load} /></TabsContent>
+        <TabsContent value="juegos"><RetoGames eventId={d.event.id} eventTitle={d.event.title} slug={d.event.slug} montaje={d.montaje} games={d.games} reload={load} /></TabsContent>
         <TabsContent value="participantes"><Participants d={d} reload={load} /></TabsContent>
         <TabsContent value="sorteo"><Draw d={d} reload={load} /></TabsContent>
       </Tabs>

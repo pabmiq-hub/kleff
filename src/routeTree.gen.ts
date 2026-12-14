@@ -168,6 +168,7 @@ import { Route as EventIdJoinRouteImport } from './routes/event.$id.join'
 import { Route as EventIdSelectRouteImport } from './routes/event.$id.select'
 import { Route as EventIdTablesRouteImport } from './routes/event.$id.tables'
 import { Route as InscripcionBajaTokenRouteImport } from './routes/inscripcion.baja.$token'
+import { Route as RetosSlugMontajeRouteImport } from './routes/retos.$slug_.montaje'
 import { Route as SSeriesSlugIndexRouteImport } from './routes/s.$seriesSlug.index'
 import { Route as SSeriesSlugJoinRouteImport } from './routes/s.$seriesSlug.join'
 import { Route as SolidarioSlugPremiosRouteImport } from './routes/solidario.$slug_.premios'
@@ -992,6 +993,11 @@ const InscripcionBajaTokenRoute = InscripcionBajaTokenRouteImport.update({
   path: '/inscripcion/baja/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RetosSlugMontajeRoute = RetosSlugMontajeRouteImport.update({
+  id: '/retos/$slug_/montaje',
+  path: '/retos/$slug/montaje',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SSeriesSlugIndexRoute = SSeriesSlugIndexRouteImport.update({
   id: '/s/$seriesSlug/',
   path: '/s/$seriesSlug/',
@@ -1268,6 +1274,7 @@ export interface FileRoutesByFullPath {
   '/event/$id/select': typeof EventIdSelectRoute
   '/event/$id/tables': typeof EventIdTablesRoute
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
+  '/retos/$slug/montaje': typeof RetosSlugMontajeRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
   '/solidario/$slug/premios': typeof SolidarioSlugPremiosRoute
   '/actividades/juegos/': typeof ActividadesJuegosIndexRoute
@@ -1442,6 +1449,7 @@ export interface FileRoutesByTo {
   '/event/$id/select': typeof EventIdSelectRoute
   '/event/$id/tables': typeof EventIdTablesRoute
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
+  '/retos/$slug/montaje': typeof RetosSlugMontajeRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
   '/solidario/$slug/premios': typeof SolidarioSlugPremiosRoute
   '/actividades/juegos': typeof ActividadesJuegosIndexRoute
@@ -1626,6 +1634,7 @@ export interface FileRoutesById {
   '/event/$id/select': typeof EventIdSelectRoute
   '/event/$id/tables': typeof EventIdTablesRoute
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
+  '/retos/$slug_/montaje': typeof RetosSlugMontajeRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
   '/solidario/$slug_/premios': typeof SolidarioSlugPremiosRoute
   '/actividades_/juegos/': typeof ActividadesJuegosIndexRoute
@@ -1811,6 +1820,7 @@ export interface FileRouteTypes {
     | '/event/$id/select'
     | '/event/$id/tables'
     | '/inscripcion/baja/$token'
+    | '/retos/$slug/montaje'
     | '/s/$seriesSlug/join'
     | '/solidario/$slug/premios'
     | '/actividades/juegos/'
@@ -1985,6 +1995,7 @@ export interface FileRouteTypes {
     | '/event/$id/select'
     | '/event/$id/tables'
     | '/inscripcion/baja/$token'
+    | '/retos/$slug/montaje'
     | '/s/$seriesSlug/join'
     | '/solidario/$slug/premios'
     | '/actividades/juegos'
@@ -2168,6 +2179,7 @@ export interface FileRouteTypes {
     | '/event/$id/select'
     | '/event/$id/tables'
     | '/inscripcion/baja/$token'
+    | '/retos/$slug_/montaje'
     | '/s/$seriesSlug/join'
     | '/solidario/$slug_/premios'
     | '/actividades_/juegos/'
@@ -2298,6 +2310,7 @@ export interface RootRouteChildren {
   EventIdSelectRoute: typeof EventIdSelectRoute
   EventIdTablesRoute: typeof EventIdTablesRoute
   InscripcionBajaTokenRoute: typeof InscripcionBajaTokenRoute
+  RetosSlugMontajeRoute: typeof RetosSlugMontajeRoute
   SSeriesSlugJoinRoute: typeof SSeriesSlugJoinRoute
   SolidarioSlugPremiosRoute: typeof SolidarioSlugPremiosRoute
   ActividadesJuegosIndexRoute: typeof ActividadesJuegosIndexRoute
@@ -3435,6 +3448,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InscripcionBajaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/retos/$slug_/montaje': {
+      id: '/retos/$slug_/montaje'
+      path: '/retos/$slug/montaje'
+      fullPath: '/retos/$slug/montaje'
+      preLoaderRoute: typeof RetosSlugMontajeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$seriesSlug/': {
       id: '/s/$seriesSlug/'
       path: '/s/$seriesSlug'
@@ -3904,6 +3924,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventIdSelectRoute: EventIdSelectRoute,
   EventIdTablesRoute: EventIdTablesRoute,
   InscripcionBajaTokenRoute: InscripcionBajaTokenRoute,
+  RetosSlugMontajeRoute: RetosSlugMontajeRoute,
   SSeriesSlugJoinRoute: SSeriesSlugJoinRoute,
   SolidarioSlugPremiosRoute: SolidarioSlugPremiosRoute,
   ActividadesJuegosIndexRoute: ActividadesJuegosIndexRoute,

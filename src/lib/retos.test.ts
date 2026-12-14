@@ -80,3 +80,31 @@ describe("retos · explorador de la ludoteca y lista de montaje", () => {
     expect(csv.split("\r\n")[2]).toBe('"Raro";"No";"";"";""');
   });
 });
+
+import { montajeAccess, MONTAJE_BLOCK_MS, checklistGroups as cg, NOT_IN_LIBRARY as NIL } from "./retos";
+describe("enlace privado de montaje", () => {
+  const on = { enabled: true, password: "KLEFF7", token: "a".repeat(32), fails: 0, failAt: null };
+  it("sin contraseña ni clave no se ve nada", () => {
+    expect(montajeAccess(on, {})).toBe("locked");
+    expect(montajeAccess(on, { key: "b".repeat(32) })).toBe("locked");
+  });
+  it("entra con la contraseña (sin distinguir mayúsculas) o con la clave del enlace directo", () => {
+    expect(montajeAccess(on, { password: " kleff7 " })).toBe("ok");
+    expect(montajeAccess(on, { key: "a".repeat(32) })).toBe("ok");
+    expect(montajeAccess(on, { password: "KLEFF8" })).toBe("wrong");
+  });
+  it("apagado no entra nadie, ni con la contraseña correcta", () => {
+    expect(montajeAccess({ ...on, enabled: false }, { password: "KLEFF7", key: on.token })).toBe("off");
+  });
+  it("tras 10 fallos se bloquea 15 minutos, pero el enlace directo sigue valiendo", () => {
+    const now = Date.parse("2026-12-14T18:00:00Z");
+    const s = { ...on, fails: 10, failAt: new Date(now - 60_000).toISOString() };
+    expect(montajeAccess(s, { password: "KLEFF7" }, now)).toBe("blocked");
+    expect(montajeAccess(s, { key: on.token }, now)).toBe("ok");
+    expect(montajeAccess(s, { password: "KLEFF7" }, now + MONTAJE_BLOCK_MS)).toBe("ok");
+  });
+  it("los juegos que hay que traer van al final de la lista", () => {
+    const g = cg([{ title: "Z", group: null }, { title: "B", group: "Estantería B" }, { title: "A", group: "Estantería A" }]);
+    expect(g.map(([k]) => k)).toEqual(["Estantería A", "Estantería B", NIL]);
+  });
+});

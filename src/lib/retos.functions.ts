@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { gameKey, defaultMissions, isAvatarDataUrl, makeAccessCode, nicknameKey, missionText, normalizeRetoSlug, pickMissions, pickTicket, retoSlugSchema } from "./retos";
+import { MONTAJE_PASSWORD_MIN, gameKey, montajeAccess, defaultMissions, isAvatarDataUrl, makeAccessCode, nicknameKey, missionText, normalizeRetoSlug, pickMissions, pickTicket, retoSlugSchema } from "./retos";
 
 async function admin(context: { supabase: any; userId: string }) {
   const { data: role, error } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "super_admin").maybeSingle();
@@ -103,6 +103,7 @@ export const retosAdminGet = createServerFn({ method: "GET" })
     const event = check(ev) as any;
     return {
       event: { id: event.id, title: event.title, slug: event.slug, event_date: event.event_date, location: event.location, cover_url: event.cover_url, status: event.status, social_accounts: event.social_accounts as string[], connection_per_person: event.connection_per_person as number, signup_ticket: !!event.signup_ticket },
+      montaje: { enabled: !!event.montaje_enabled, password: (event.montaje_password ?? null) as string | null, token: (event.montaje_token ?? null) as string | null },
       missions: check(ms) as { id: string; category: string; kind: string; title: string; title_en: string | null; tickets: number; active: boolean; sort_order: number }[],
       participants: check(ps) as { id: string; nickname: string; avatar_url: string | null; extra_tickets: number; created_at: string; access_code: string }[],
       completions: check(cs) as { id: string; mission_id: string; participant_id: string; partner_ids: string[]; evidence: string | null; status: string; created_at: string }[],
@@ -225,17 +226,67 @@ export const retosAdminSearchGames = createServerFn({ method: "POST" })
 /** Ludoteca completa con su ubicación, para elegir juegos viéndolos y para la lista de montaje. Solo administración. */
 const LIBRARY_COLS = "id,title,image_url,year_published,min_players,max_players,duration_minutes,max_playtime,bgg_weight,bgg_type,shelf,shape,slot_number,drawer_number,drawer_letter,shelf_color,in_drawer";
 export type RetoLibraryGame = { id: string; title: string; image_url: string | null; year_published: number | null; min_players: number | null; max_players: number | null; duration_minutes: number | null; max_playtime: number | null; bgg_weight: number | null; bgg_type: string | null; shelf: string | null; shape: string | null; slot_number: number | null; drawer_number: number | null; drawer_letter: string | null; shelf_color: string | null; in_drawer: boolean | null };
+async function loadLibrary<T>(db: any, cols: string) {
+  const all: T[] = [];
+  for (let from = 0; from < 10000; from += 1000) {
+    const page = check(await db.from("bgg_games").select(cols).eq("is_active", true).order("title").order("id").range(from, from + 999)) as T[];
+    all.push(...page);
+    if (page.length < 1000) break;
+  }
+  return all;
+}
 export const retosAdminLibrary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async ({ context }) => loadLibrary<RetoLibraryGame>(await admin(context), LIBRARY_COLS));
+
+// ----- Enlace privado de montaje: juegos con su ubicación, con contraseña -----
+const randomHex = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+const randomPassword = () => { const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => abc[b % abc.length]).join(""); };
+
+/** Activa o apaga el enlace de montaje. Cambiar la contraseña o renovar el enlace deja sin acceso a quien ya lo tenía. */
+export const retosAdminSetMontaje = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ eventId: uuid, enabled: z.boolean(), password: z.string().trim().max(40).optional(), rotate: z.boolean().optional() }).parse(d))
+  .handler(async ({ data, context }) => {
     const db = await admin(context);
-    const all: RetoLibraryGame[] = [];
-    for (let from = 0; from < 10000; from += 1000) {
-      const page = check(await db.from("bgg_games").select(LIBRARY_COLS).eq("is_active", true).order("title").order("id").range(from, from + 999)) as RetoLibraryGame[];
-      all.push(...page);
-      if (page.length < 1000) break;
+    const cur = check(await db.from("reto_events").select("montaje_password,montaje_token").eq("id", data.eventId).single()) as any;
+    if (data.password && data.password.length < MONTAJE_PASSWORD_MIN) throw new Error(`La contraseña necesita al menos ${MONTAJE_PASSWORD_MIN} caracteres.`);
+    const password = data.password || cur.montaje_password || randomPassword();
+    const fresh = data.rotate || !cur.montaje_token || password !== cur.montaje_password;
+    check(await db.from("reto_events").update({ montaje_enabled: data.enabled, montaje_password: password, montaje_token: fresh ? randomHex(16) : cur.montaje_token, montaje_fails: 0, montaje_fail_at: null }).eq("id", data.eventId));
+    return { ok: true };
+  });
+
+export type MontajeGame = RetoGame & { location: Pick<RetoLibraryGame, "shelf" | "shape" | "slot_number" | "drawer_number" | "drawer_letter" | "shelf_color" | "in_drawer"> | null };
+export type MontajeResult = { status: "off" | "locked" | "wrong" | "blocked" } | { status: "ok"; key: string; title: string; games: MontajeGame[] };
+
+/** Lista de montaje para el equipo. Las ubicaciones solo salen del servidor tras validar la contraseña o la clave del enlace. */
+export const retosMontaje = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ slug: z.string().max(60), key: z.string().max(80).nullish(), password: z.string().max(80).nullish() }).parse(d))
+  .handler(async ({ data }): Promise<MontajeResult> => {
+    const db = await pub();
+    const ev = check(await db.from("reto_events").select("id,title,montaje_enabled,montaje_password,montaje_token,montaje_fails,montaje_fail_at").eq("slug", data.slug.toLowerCase()).maybeSingle()) as any;
+    if (!ev) return { status: "off" };
+    const access = montajeAccess({ enabled: !!ev.montaje_enabled, password: ev.montaje_password, token: ev.montaje_token, fails: ev.montaje_fails ?? 0, failAt: ev.montaje_fail_at }, { key: data.key, password: data.password });
+    if (access === "wrong") {
+      check(await db.rpc("reto_montaje_fail", { _event: ev.id }));
+      return { status: "wrong" };
     }
-    return all;
+    if (access !== "ok") return { status: access };
+    if (data.password && ev.montaje_fails) await db.from("reto_events").update({ montaje_fails: 0, montaje_fail_at: null }).eq("id", ev.id);
+    const LOC = "title,shelf,shape,slot_number,drawer_number,drawer_letter,shelf_color,in_drawer";
+    const [games, library] = await Promise.all([
+      db.from("reto_games").select(GAME_COLS).eq("event_id", ev.id).order("title").limit(500).then((r: any) => check(r) as RetoGame[]),
+      loadLibrary<{ title: string } & NonNullable<MontajeGame["location"]>>(db, LOC),
+    ]);
+    const byKey = new Map(library.map((g) => [gameKey(g.title), g]));
+    return {
+      status: "ok", key: ev.montaje_token as string, title: ev.title as string,
+      games: games.map((g: RetoGame) => {
+        const lib = byKey.get(gameKey(g.title));
+        return { ...g, location: lib ? { shelf: lib.shelf, shape: lib.shape, slot_number: lib.slot_number, drawer_number: lib.drawer_number, drawer_letter: lib.drawer_letter, shelf_color: lib.shelf_color, in_drawer: lib.in_drawer } : null };
+      }),
+    };
   });
 
 export const retosAdminAddGame = createServerFn({ method: "POST" })

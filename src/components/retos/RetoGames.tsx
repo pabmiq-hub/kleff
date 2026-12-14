@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Clock, Dices, Download, LayoutGrid, MapPin, Plus, Search, Share2, Trash2, Users } from "lucide-react";
+import { AlertTriangle, Check, Clock, Copy, Dices, Download, KeyRound, LayoutGrid, MapPin, RefreshCw, Plus, Search, Share2, Trash2, Users } from "lucide-react";
 import {
-  retosAdminSearchGames, retosAdminAddGame, retosAdminDeleteGame, retosAdminLibrary,
+  retosAdminSearchGames, retosAdminAddGame, retosAdminDeleteGame, retosAdminLibrary, retosAdminSetMontaje,
   type RetoGame, type RetoLibraryGame,
 } from "@/lib/retos.functions";
 import {
-  DURATION_BUCKETS, PLAYER_BUCKETS, WEIGHT_BUCKETS, gameKey, gamesChecklist, gamesCsv, matchesLibraryFilters,
+  DURATION_BUCKETS, MONTAJE_PASSWORD_MIN, PLAYER_BUCKETS, WEIGHT_BUCKETS, gameKey, gamesChecklist, gamesCsv, matchesLibraryFilters,
   playersLabel, shelfGroup, type ChecklistRow,
 } from "@/lib/retos";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const err = (e: unknown) => toast.error((e as Error).message);
@@ -45,7 +46,9 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-export function RetoGames({ eventId, eventTitle, games, reload }: { eventId: string; eventTitle: string; games: RetoGame[]; reload: () => Promise<unknown> | void }) {
+type Montaje = { enabled: boolean; password: string | null; token: string | null };
+
+export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload }: { eventId: string; eventTitle: string; slug: string; montaje: Montaje; games: RetoGame[]; reload: () => Promise<unknown> | void }) {
   const search = useServerFn(retosAdminSearchGames);
   const add = useServerFn(retosAdminAddGame);
   const del = useServerFn(retosAdminDeleteGame);
@@ -114,6 +117,8 @@ export function RetoGames({ eventId, eventTitle, games, reload }: { eventId: str
         <Button variant="outline" disabled={!games.length || !library} onClick={downloadCsv}><Download className="mr-1 h-4 w-4" />Excel (CSV)</Button>
       </div>
 
+      <MontajeLink eventId={eventId} slug={slug} montaje={montaje} reload={reload} />
+
       <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
         <Label htmlFor="reto-game-search">Buscar un juego por nombre (ludoteca y Ludoya)</Label>
         <div className="relative">
@@ -178,6 +183,52 @@ export function RetoGames({ eventId, eventTitle, games, reload }: { eventId: str
       </div>
 
       <Explorer open={explore} onOpenChange={setExplore} library={library} selected={selectedByKey} busy={busy} onToggle={toggleLibrary} />
+    </div>
+  );
+}
+
+function MontajeLink({ eventId, slug, montaje, reload }: { eventId: string; slug: string; montaje: Montaje; reload: () => Promise<unknown> | void }) {
+  const setMontaje = useServerFn(retosAdminSetMontaje);
+  const [password, setPassword] = useState(montaje.password ?? "");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setPassword(montaje.password ?? ""); }, [montaje.password]);
+  const url = `https://kleff.es/retos/${slug}/montaje`;
+  const run = async (data: { enabled: boolean; password?: string; rotate?: boolean }, done: string) => {
+    setSaving(true);
+    try { await setMontaje({ data: { eventId, ...data } }); await reload(); toast.success(done); } catch (e) { err(e); } finally { setSaving(false); }
+  };
+  const copy = async (text: string, done: string) => {
+    try { await navigator.clipboard.writeText(text); toast.success(done); } catch { window.prompt("Copia el texto", text); }
+  };
+  const changed = password.trim() !== (montaje.password ?? "");
+  return (
+    <div className="space-y-3 rounded-lg border p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 font-medium"><KeyRound className="h-4 w-4" />Enlace privado de montaje</div>
+          <p className="text-sm text-muted-foreground">Una página para el equipo con estos juegos y su ubicación en la ludoteca, para ir marcando los que ya están preparados. Solo se abre con la contraseña.</p>
+        </div>
+        <Switch checked={montaje.enabled} disabled={saving} aria-label="Activar el enlace privado de montaje"
+          onCheckedChange={(on) => void run({ enabled: on }, on ? "Enlace de montaje activado" : "Enlace de montaje apagado")} />
+      </div>
+      {montaje.enabled && (
+        <>
+          <div className="space-y-1">
+            <Label htmlFor="reto-montaje-pass">Contraseña</Label>
+            <div className="flex gap-2">
+              <Input id="reto-montaje-pass" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={40} autoComplete="off" className="font-mono" />
+              <Button variant="outline" disabled={saving || !changed || password.trim().length < MONTAJE_PASSWORD_MIN} onClick={() => void run({ enabled: true, password: password.trim() }, "Contraseña cambiada")}>Guardar</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">Mínimo {MONTAJE_PASSWORD_MIN} caracteres. Al cambiarla, quien ya había entrado tendrá que escribir la nueva.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => void copy(`Juegos y ubicaciones del reto: ${url}\nContraseña: ${montaje.password}`, "Enlace y contraseña copiados")}><Copy className="mr-1 h-4 w-4" />Copiar enlace y contraseña</Button>
+            <Button variant="outline" size="sm" onClick={() => void copy(`${url}#k=${montaje.token}`, "Enlace de acceso directo copiado")}><Copy className="mr-1 h-4 w-4" />Copiar acceso directo</Button>
+            <Button variant="ghost" size="sm" disabled={saving} onClick={() => { if (confirm("Los enlaces de acceso directo ya compartidos dejarán de funcionar. ¿Renovar?")) void run({ enabled: true, rotate: true }, "Acceso directo renovado"); }}><RefreshCw className="mr-1 h-4 w-4" />Renovar acceso directo</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">{url} · El acceso directo abre la lista sin pedir contraseña: compártelo solo con el equipo.</p>
+        </>
+      )}
     </div>
   );
 }
