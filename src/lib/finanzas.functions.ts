@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertFinanzasRead, assertFinanzasWrite, db } from "@/lib/permissions.server";
+import { gastoRecibida, ingresoEmitida, ivaTrimestre, quarterOf, r2, saldoDisponible } from "@/lib/finanzas";
 
 // ---------------------------------------------------------------- tipos
 export type Categoria = {
@@ -47,6 +48,22 @@ export type Factura = {
   concepto: string | null;
 };
 
+export type FacturaRecibida = {
+  id: string;
+  numero_factura: string | null;
+  fecha_emision: string;
+  proveedor_nombre: string;
+  proveedor_nif: string | null;
+  base_imponible: number;
+  porcentaje_iva: number;
+  importe_iva: number;
+  total: number;
+  estado: "pendiente" | "pagada";
+  fecha_pago: string | null;
+  concepto: string | null;
+  adjunto_url: string | null;
+};
+
 export type Gasto = {
   id: string;
   fecha: string;
@@ -71,6 +88,7 @@ export type ImpuestoTrimestre = {
   trimestre: "Q1" | "Q2" | "Q3" | "Q4";
   base_imponible_total: number;
   iva_repercutido_total: number;
+  iva_soportado_total: number;
   porcentaje_aplicable: number;
   importe_previsto: number;
   estado: "previsto" | "conciliado";
@@ -99,7 +117,6 @@ export type AccionColaboracion = {
 };
 
 const num = (v: unknown) => Number(v ?? 0) || 0;
-const quarterOf = (iso: string) => `Q${Math.floor(new Date(iso).getUTCMonth() / 3) + 1}` as const;
 
 // ---------------------------------------------------------------- categorías
 export const finListCategorias = createServerFn({ method: "POST" })
@@ -377,6 +394,93 @@ export const finDeleteFactura = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// ---------------------------------------------------------------- facturas recibidas
+const facturaRecibidaInput = z.object({
+  id: z.string().uuid().optional(),
+  numero_factura: z.string().max(80).nullable().optional(),
+  fecha_emision: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  proveedor_nombre: z.string().trim().min(1).max(200),
+  proveedor_nif: z.string().max(40).nullable().optional(),
+  base_imponible: z.number().min(0),
+  porcentaje_iva: z.number().min(0).max(100).default(21),
+  concepto: z.string().max(1000).nullable().optional(),
+  adjunto_url: z.string().max(2000).nullable().optional(),
+});
+
+export const finListFacturasRecibidas = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<FacturaRecibida[]> => {
+    await assertFinanzasRead(context.userId);
+    const { data, error } = await db
+      .from("facturas_recibidas")
+      .select("*")
+      .order("fecha_emision", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((f: FacturaRecibida) => ({
+      ...f,
+      base_imponible: num(f.base_imponible),
+      porcentaje_iva: num(f.porcentaje_iva),
+      importe_iva: num(f.importe_iva),
+      total: num(f.total),
+    }));
+  });
+
+export const finUpsertFacturaRecibida = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => facturaRecibidaInput.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertFinanzasWrite(context.userId);
+    const { id, ...rest } = data;
+    const payload = {
+      ...rest,
+      numero_factura: rest.numero_factura?.trim() || null,
+      proveedor_nif: rest.proveedor_nif?.trim() || null,
+      concepto: rest.concepto || null,
+      adjunto_url: rest.adjunto_url || null,
+    };
+    const { error } = id
+      ? await db.from("facturas_recibidas").update(payload).eq("id", id)
+      : await db.from("facturas_recibidas").insert(payload);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const finSetFacturaRecibidaPagada = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        pagada: z.boolean(),
+        fecha_pago: z.string().nullable().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertFinanzasWrite(context.userId);
+    const { error } = await db
+      .from("facturas_recibidas")
+      .update({
+        estado: data.pagada ? "pagada" : "pendiente",
+        fecha_pago: data.pagada ? (data.fecha_pago ?? new Date().toISOString().slice(0, 10)) : null,
+      })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const finDeleteFacturaRecibida = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertFinanzasWrite(context.userId);
+    const { error } = await db.from("facturas_recibidas").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 // ---------------------------------------------------------------- gastos
 export const finListGastos = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -436,6 +540,12 @@ async function recalcImpuestos(anio: number): Promise<ImpuestoTrimestre[]> {
     .select("fecha_emision, base_imponible, importe_iva")
     .gte("fecha_emision", `${anio}-01-01`)
     .lte("fecha_emision", `${anio}-12-31`);
+  const { data: recibidas, error: recErr } = await db
+    .from("facturas_recibidas")
+    .select("fecha_emision, base_imponible, importe_iva")
+    .gte("fecha_emision", `${anio}-01-01`)
+    .lte("fecha_emision", `${anio}-12-31`);
+  if (recErr) throw new Error(recErr.message);
 
   const { data: existentes } = await db.from("impuestos_previstos").select("*").eq("anio", anio);
   const byQ = new Map<string, Record<string, unknown>>();
@@ -443,21 +553,18 @@ async function recalcImpuestos(anio: number): Promise<ImpuestoTrimestre[]> {
 
   const quarters: ImpuestoTrimestre["trimestre"][] = ["Q1", "Q2", "Q3", "Q4"];
   const rows = quarters.map((q) => {
-    const fs = (facturas ?? []).filter(
-      (f: { fecha_emision: string }) => quarterOf(f.fecha_emision) === q,
-    );
-    const base = fs.reduce((s: number, f: { base_imponible: number }) => s + num(f.base_imponible), 0);
-    const iva = fs.reduce((s: number, f: { importe_iva: number }) => s + num(f.importe_iva), 0);
+    const iva = ivaTrimestre(q, facturas ?? [], recibidas ?? []);
     const prev = byQ.get(q) as Partial<ImpuestoTrimestre> | undefined;
     const pct = num(prev?.porcentaje_aplicable) || 21;
     return {
       ...(prev?.id ? { id: prev.id } : {}),
       anio,
       trimestre: q,
-      base_imponible_total: Math.round(base * 100) / 100,
-      iva_repercutido_total: Math.round(iva * 100) / 100,
+      base_imponible_total: iva.base,
+      iva_repercutido_total: iva.repercutido,
+      iva_soportado_total: iva.soportado,
       porcentaje_aplicable: pct,
-      importe_previsto: Math.round(iva * 100) / 100,
+      importe_previsto: iva.previsto,
       estado: (prev?.estado as ImpuestoTrimestre["estado"]) ?? "previsto",
     };
   });
@@ -484,6 +591,7 @@ async function recalcImpuestos(anio: number): Promise<ImpuestoTrimestre[]> {
         ...r,
         base_imponible_total: num(r.base_imponible_total),
         iva_repercutido_total: num(r.iva_repercutido_total),
+        iva_soportado_total: num(r.iva_soportado_total),
         porcentaje_aplicable: num(r.porcentaje_aplicable),
         importe_previsto: previsto,
         pagado: Math.round(pagado * 100) / 100,
@@ -668,11 +776,14 @@ export type FinanzasDashboard = {
   saldoEstimado: number;
   ingresosTotales: number;
   gastosTotales: number;
+  gastosSinFactura: number;
+  facturasRecibidasPagadas: number;
   provisionImpuestos: number;
   trimestres: { trimestre: string; ingresos: number; gastos: number }[];
   cuotas: { pagado: number; pendiente: number; exento: number; total: number };
   impuestosTrimestreActual: ImpuestoTrimestre | null;
   facturasPendientes: Factura[];
+  facturasRecibidasPendientes: FacturaRecibida[];
   colaboraciones: { saldoTotal: number; gastadoTotal: number };
 };
 
@@ -683,24 +794,33 @@ export const finDashboard = createServerFn({ method: "POST" })
     await assertFinanzasRead(context.userId);
     const anio = data.anio;
 
-    const [{ data: aportaciones }, { data: gastos }, { data: facturas }, { data: cuotas }, { data: acciones }] =
+    const [
+      { data: aportaciones },
+      { data: gastos },
+      { data: facturas },
+      { data: cuotas },
+      { data: acciones },
+      { data: recibidas, error: recErr },
+    ] =
       await Promise.all([
         db.from("aportaciones").select("fecha, importe"),
         db.from("gastos").select("fecha, importe"),
         db.from("facturas").select("*"),
         db.from("cuotas_socios").select("estado").eq("anio", anio),
         db.from("acciones_colaboracion").select("tipo, importe"),
+        db.from("facturas_recibidas").select("*"),
       ]);
+    if (recErr) throw new Error(recErr.message);
 
     const impuestos = await recalcImpuestos(anio);
 
-    const ingresoFactura = (f: { estado: string; base_imponible: number }) =>
-      f.estado === "cobrada" ? num(f.base_imponible) : 0;
-
-    const ingresosTotales =
-      (aportaciones ?? []).reduce((s: number, a: { importe: number }) => s + num(a.importe), 0) +
-      (facturas ?? []).reduce((s: number, f: Factura) => s + ingresoFactura(f), 0);
-    const gastosTotales = (gastos ?? []).reduce((s: number, g: { importe: number }) => s + num(g.importe), 0);
+    const ingresoFactura = ingresoEmitida;
+    const saldo = saldoDisponible({
+      aportaciones: aportaciones ?? [],
+      gastos: gastos ?? [],
+      emitidas: facturas ?? [],
+      recibidas: recibidas ?? [],
+    });
     const provisionImpuestos = impuestos.reduce((s, i) => s + Math.max(0, i.pendiente), 0);
 
     const inYear = (iso: string) => iso?.slice(0, 4) === String(anio);
@@ -713,9 +833,13 @@ export const finDashboard = createServerFn({ method: "POST" })
         (facturas ?? [])
           .filter((f: Factura) => inYear(f.fecha_emision) && quarterOf(f.fecha_emision) === q)
           .reduce((s: number, f: Factura) => s + ingresoFactura(f), 0),
-      gastos: (gastos ?? [])
-        .filter((g: { fecha: string }) => inYear(g.fecha) && quarterOf(g.fecha) === q)
-        .reduce((s: number, g: { importe: number }) => s + num(g.importe), 0),
+      gastos:
+        (gastos ?? [])
+          .filter((g: { fecha: string }) => inYear(g.fecha) && quarterOf(g.fecha) === q)
+          .reduce((s: number, g: { importe: number }) => s + num(g.importe), 0) +
+        (recibidas ?? [])
+          .filter((f: FacturaRecibida) => inYear(f.fecha_emision) && quarterOf(f.fecha_emision) === q)
+          .reduce((s: number, f: FacturaRecibida) => s + gastoRecibida(f), 0),
     }));
 
     const estados = (cuotas ?? []).map((c: { estado: string }) => c.estado);
@@ -734,14 +858,14 @@ export const finDashboard = createServerFn({ method: "POST" })
       .filter((a: AccionColaboracion) => a.tipo === "gasto")
       .reduce((s: number, a: AccionColaboracion) => s + num(a.importe), 0);
 
-    const r2 = (n: number) => Math.round(n * 100) / 100;
-
     return {
       anio,
-      ingresosTotales: r2(ingresosTotales),
-      gastosTotales: r2(gastosTotales),
+      ingresosTotales: saldo.ingresos,
+      gastosTotales: saldo.gastos,
+      gastosSinFactura: saldo.gastosSinFactura,
+      facturasRecibidasPagadas: saldo.facturasPagadas,
       provisionImpuestos: r2(provisionImpuestos),
-      saldoEstimado: r2(ingresosTotales - gastosTotales),
+      saldoEstimado: saldo.saldo,
       trimestres: trimestres.map((t) => ({ ...t, ingresos: r2(t.ingresos), gastos: r2(t.gastos) })),
       cuotas: { pagado, exento, pendiente: Math.max(0, total - pagado - exento), total },
       impuestosTrimestreActual:
@@ -749,6 +873,9 @@ export const finDashboard = createServerFn({ method: "POST" })
       facturasPendientes: (facturas ?? [])
         .filter((f: Factura) => f.estado === "pendiente")
         .map((f: Factura) => ({ ...f, total: num(f.total), base_imponible: num(f.base_imponible) })),
+      facturasRecibidasPendientes: (recibidas ?? [])
+        .filter((f: FacturaRecibida) => f.estado === "pendiente")
+        .map((f: FacturaRecibida) => ({ ...f, total: num(f.total), base_imponible: num(f.base_imponible) })),
       colaboraciones: { saldoTotal: r2(aportadoColab - gastadoColab), gastadoTotal: r2(gastadoColab) },
     };
   });

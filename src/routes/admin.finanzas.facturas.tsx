@@ -19,12 +19,43 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { eur, fechaCorta, todayISO } from "@/lib/finanzas-ui";
+import { FacturasRecibidas } from "@/components/finanzas/FacturasRecibidas";
 
 export const Route = createFileRoute("/admin/finanzas/facturas")({ component: FacturasPage });
 
 const EMPTY = { fecha_emision: todayISO(), entidad_nombre: "", entidad_nif: "", base_imponible: "", porcentaje_iva: "21", concepto: "" };
 
 function FacturasPage() {
+  const [tab, setTab] = useState<"emitidas" | "recibidas">("emitidas");
+  return (
+    <div className="space-y-4">
+      <div role="tablist" className="inline-flex rounded-lg border border-ink/15 bg-white p-1">
+        {(
+          [
+            ["emitidas", "Emitidas"],
+            ["recibidas", "Recibidas"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`rounded-md px-4 py-1.5 text-sm font-semibold transition ${
+              tab === key ? "bg-ink text-cream" : "text-ink/60 hover:text-ink"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "emitidas" ? <FacturasEmitidas /> : <FacturasRecibidas />}
+    </div>
+  );
+}
+
+function FacturasEmitidas() {
   const list = useServerFn(finListFacturas);
   const create = useServerFn(finCreateFactura);
   const update = useServerFn(finUpdateFactura);

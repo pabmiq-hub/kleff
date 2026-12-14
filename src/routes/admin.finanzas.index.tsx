@@ -56,8 +56,9 @@ function FinanzasDashboardPage() {
             <p className="text-sm text-ink/60">Saldo actual estimado</p>
             <p className="font-display text-5xl font-bold mt-1">{eur(data.saldoEstimado)}</p>
             <p className="text-xs text-ink/60 mt-3">
-              Aportaciones + facturas cobradas (base imponible) {eur(data.ingresosTotales)} − gastos{" "}
-              {eur(data.gastosTotales)}. El IVA va aparte como previsión de impuestos (
+              Aportaciones + facturas emitidas cobradas (base imponible) {eur(data.ingresosTotales)} − gastos
+              sin factura {eur(data.gastosSinFactura)} − facturas recibidas pagadas (base imponible){" "}
+              {eur(data.facturasRecibidasPagadas)}. El IVA va aparte como previsión de impuestos (
               {eur(data.provisionImpuestos)}).
             </p>
           </CardContent>
@@ -148,6 +149,24 @@ function FinanzasDashboardPage() {
                     <li key={f.id} className="flex justify-between">
                       <span>
                         {f.numero_factura} · {f.entidad_nombre} · {fechaCorta(f.fecha_emision)}
+                      </span>
+                      <span className="font-semibold">{eur(f.total)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <p className="font-semibold mb-1">Facturas recibidas pendientes de pago</p>
+              {data.facturasRecibidasPendientes.length === 0 ? (
+                <p className="text-ink/60">Ninguna. 🎉</p>
+              ) : (
+                <ul className="space-y-1">
+                  {data.facturasRecibidasPendientes.slice(0, 6).map((f) => (
+                    <li key={f.id} className="flex justify-between">
+                      <span>
+                        {f.proveedor_nombre}
+                        {f.numero_factura ? ` · ${f.numero_factura}` : ""} · {fechaCorta(f.fecha_emision)}
                       </span>
                       <span className="font-semibold">{eur(f.total)}</span>
                     </li>

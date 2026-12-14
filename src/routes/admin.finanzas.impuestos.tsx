@@ -78,8 +78,8 @@ function ImpuestosPage() {
       </div>
 
       <p className="text-sm text-ink/60">
-        La previsión de cada trimestre se calcula automáticamente con el IVA de las facturas emitidas en ese
-        periodo.
+        La previsión de cada trimestre se calcula automáticamente: IVA de las facturas emitidas menos el IVA
+        de las facturas recibidas en ese periodo. Los gastos sin factura no descuentan IVA.
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -108,8 +108,12 @@ function ImpuestosPage() {
                   <p className="font-semibold">{eur(r.iva_repercutido_total)}</p>
                 </div>
                 <div>
-                  <p className="text-ink/60">Previsto</p>
-                  <p className="font-semibold">{eur(r.importe_previsto)}</p>
+                  <p className="text-ink/60">IVA soportado (deducible)</p>
+                  <p className="font-semibold">− {eur(r.iva_soportado_total)}</p>
+                </div>
+                <div>
+                  <p className="text-ink/60">{r.importe_previsto < 0 ? "A compensar" : "Previsto a pagar"}</p>
+                  <p className="font-semibold">{eur(Math.abs(r.importe_previsto))}</p>
                 </div>
                 <div>
                   <p className="text-ink/60">Pagado</p>
@@ -127,7 +131,12 @@ function ImpuestosPage() {
               {r.pendiente > 0.009 && (
                 <p className="text-amber-700 font-semibold">Pendiente: {eur(r.pendiente)}</p>
               )}
-              {r.pendiente < -0.009 && (
+              {r.pendiente < -0.009 && r.importe_previsto < 0 && r.pagado === 0 && (
+                <p className="text-sky-700 font-semibold">
+                  IVA a tu favor este trimestre: {eur(-r.importe_previsto)}
+                </p>
+              )}
+              {r.pendiente < -0.009 && !(r.importe_previsto < 0 && r.pagado === 0) && (
                 <p className="text-sky-700 font-semibold">Pagado de más: {eur(-r.pendiente)}</p>
               )}
 
