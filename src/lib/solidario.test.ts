@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTickets, nextUnit, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
+import { eventMethods, formatTickets, nextUnit, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
 
 const base = { euros_per_ticket: 3, bonus_enabled: false, bonus_every: 10, bonus_tickets: 1 };
 
@@ -73,9 +73,17 @@ describe("Solidario en tres idiomas", () => {
 });
 
 describe("forma de abono", () => {
-  it("se pregunta entre transferencia, Bizum y efectivo", () => {
-    expect([...PAYMENT_METHODS]).toEqual(["transfer", "bizum", "cash"]);
-    expect(PAYMENT_METHODS.map((m) => solCopy.es.methods[m])).toEqual(["Transferencia", "Bizum", "Efectivo"]);
+  it("las formas de abono son transferencia, Bizum, efectivo, PayPal y otros", () => {
+    expect([...PAYMENT_METHODS]).toEqual(["transfer", "bizum", "cash", "paypal", "other"]);
+    expect(PAYMENT_METHODS.map((m) => solCopy.es.methods[m])).toEqual(["Transferencia", "Bizum", "Efectivo", "PayPal", "Otros"]);
+  });
+  it("cada edición ofrece solo las formas de abono que marca el administrador", () => {
+    expect(eventMethods(["paypal", "bizum"])).toEqual(["bizum", "paypal"]);
+    expect(eventMethods(["cash", "tarjeta"])).toEqual(["cash"]);
+  });
+  it("una edición nunca se queda sin formas de abono", () => {
+    expect(eventMethods([])).toEqual(["transfer", "bizum", "cash", "paypal", "other"]);
+    expect(eventMethods(null)).toEqual(["transfer", "bizum", "cash", "paypal", "other"]);
   });
   it("no acepta otra forma de abono", () => {
     expect(paymentMethod("cash")).toBe("cash");

@@ -12,9 +12,15 @@ export function ticketsFor(total: number, r: TicketRules): number {
 }
 
 /** Cómo dice la persona que hará el abono. Solo orienta dónde buscar el pago: validar sigue siendo manual. */
-export const PAYMENT_METHODS = ["transfer", "bizum", "cash"] as const;
+export const PAYMENT_METHODS = ["transfer", "bizum", "cash", "paypal", "other"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const paymentMethod = (v: unknown): PaymentMethod | null => (PAYMENT_METHODS as readonly unknown[]).includes(v) ? (v as PaymentMethod) : null;
+
+/** Formas de abono que ofrece una edición, en el orden fijo. Sin ninguna válida, se ofrecen todas. */
+export function eventMethods(v: unknown): PaymentMethod[] {
+  const picked = Array.isArray(v) ? PAYMENT_METHODS.filter((m) => v.includes(m)) : [];
+  return picked.length ? picked : [...PAYMENT_METHODS];
+}
 
 export const emailKey = (v: string) => v.trim().toLowerCase();
 

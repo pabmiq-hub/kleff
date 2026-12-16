@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { normalizeRetoSlug, retoSlugSchema } from "./retos";
-import { emailKey, nextUnit, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, type PaymentMethod } from "./solidario";
+import { emailKey, eventMethods, nextUnit, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, type PaymentMethod } from "./solidario";
 import { cleanTranslations, DEFAULT_EVENT_TEXTS, EVENT_TEXT_FIELDS, localize, PRIZE_TEXT_FIELDS, solCopy, solLang, SOL_LANGS, type SolLang, type Translations } from "./solidario-i18n";
 
 async function admin(context: { supabase: any; userId: string }) {
@@ -23,14 +23,14 @@ const uuid = z.string().uuid();
 const amountS = z.number().positive().max(100000).transform((n) => Math.round(n * 100) / 100);
 const nickS = z.string().trim().min(2, "Escribe un pseudónimo.").max(40);
 const emailS = z.string().trim().email("Revisa el correo electrónico.").max(200);
-const EV_COLS = "id,title,slug,event_date,location,cover_url,description,payment_info,legal_info,prizes_intro,status,euros_per_ticket,bonus_enabled,bonus_every,bonus_tickets,results_published,more_prizes_coming,i18n";
+const EV_COLS = "id,title,slug,event_date,location,cover_url,description,payment_info,legal_info,prizes_intro,status,euros_per_ticket,bonus_enabled,bonus_every,bonus_tickets,results_published,more_prizes_coming,payment_methods,i18n";
 
 type EventRow = {
   id: string; title: string; slug: string; event_date: string | null; location: string | null; cover_url: string | null;
   description: string; payment_info: string; legal_info: string; prizes_intro: string; status: "draft" | "open" | "closed";
-  euros_per_ticket: number; bonus_enabled: boolean; bonus_every: number; bonus_tickets: number; results_published: boolean; more_prizes_coming: boolean; i18n: Translations;
+  euros_per_ticket: number; bonus_enabled: boolean; bonus_every: number; bonus_tickets: number; results_published: boolean; more_prizes_coming: boolean; payment_methods: PaymentMethod[]; i18n: Translations;
 };
-const toEvent = (r: any): EventRow => ({ ...r, euros_per_ticket: Number(r.euros_per_ticket), bonus_every: Number(r.bonus_every), i18n: cleanTranslations(r.i18n, EVENT_TEXT_FIELDS) });
+const toEvent = (r: any): EventRow => ({ ...r, euros_per_ticket: Number(r.euros_per_ticket), bonus_every: Number(r.bonus_every), payment_methods: eventMethods(r.payment_methods), i18n: cleanTranslations(r.i18n, EVENT_TEXT_FIELDS) });
 /** La edición con sus textos en el idioma de quien la lee (lo que falte, en castellano). */
 const inLang = (ev: EventRow, lang: SolLang) => localize(ev, ev.i18n, lang, EVENT_TEXT_FIELDS);
 const langS = z.enum(SOL_LANGS).default("es");
@@ -339,6 +339,17 @@ export const solidarioAdminSetMoreComing = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Qué formas de abono ofrece el formulario de esta edición (al menos una). */
+export const solidarioAdminSetMethods = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; methods: PaymentMethod[] }) => z.object({ id: uuid, methods: z.array(z.enum(PAYMENT_METHODS)).min(1, "Deja al menos una forma de abono.").max(PAYMENT_METHODS.length) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const methods = PAYMENT_METHODS.filter((m) => data.methods.includes(m));
+    check(await db.from("solidario_events").update({ payment_methods: methods }).eq("id", data.id));
+    return { methods };
+  });
+
 // ================= Admin: entidades colaboradoras =================
 const httpUrl = z.string().trim().url("Revisa la dirección web.").max(1000).refine((u) => /^https?:\/\//i.test(u), "La dirección debe empezar por https://");
 const sponsorInput = z.object({
@@ -505,6 +516,7 @@ export const solidarioDonate = createServerFn({ method: "POST" })
     const raw = check(await db.from("solidario_events").select(EV_COLS).eq("slug", data.slug.toLowerCase()).maybeSingle());
     if (!raw || raw.status !== "open") throw new Error(t.errClosed);
     const ev = toEvent(raw);
+    if (!ev.payment_methods.includes(data.method)) throw new Error(t.errMethod);
     const key = emailKey(data.email);
     const open = check(await db.from("solidario_donations").select("id", { count: "exact", head: false }).eq("event_id", ev.id).eq("email_key", key).eq("status", "pending")) as any[];
     if (open.length >= 5) throw new Error(t.errTooMany);

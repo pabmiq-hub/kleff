@@ -4,7 +4,7 @@ import { Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { solidarioDonate, solidarioPublic } from "@/lib/solidario.functions";
-import { euros, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, totalUnits, type PaymentMethod } from "@/lib/solidario";
+import { euros, parseAmount, ticketLabel, ticketsFor, totalUnits, type PaymentMethod } from "@/lib/solidario";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { describeRulesIn, solCopy, solDay, solPath, solTime, SOL_LANGS, type SolLang } from "@/lib/solidario-i18n";
 import { RichText } from "@/components/solidario/RichText";
@@ -117,7 +117,7 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
   const { event: e, prizes, resultsPublished, sponsors } = data;
   const t = solCopy[lang];
   const donate = useServerFn(solidarioDonate);
-  const [f, setF] = useState<{ nickname: string; email: string; amount: string; method: PaymentMethod | ""; repeat: boolean; consent: boolean }>({ nickname: "", email: "", amount: "", method: "", repeat: false, consent: false });
+  const [f, setF] = useState<{ nickname: string; email: string; amount: string; method: PaymentMethod | ""; repeat: boolean; consent: boolean }>({ nickname: "", email: "", amount: "", method: e.payment_methods.length === 1 ? e.payment_methods[0]! : "", repeat: false, consent: false });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ nickname: string; amount: number; method: PaymentMethod } | null>(null);
@@ -224,8 +224,8 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
                 </div>
                 <fieldset className="space-y-1.5">
                   <legend className="text-sm font-medium leading-none">{t.method}</legend>
-                  <div className="grid grid-cols-3 gap-2 pt-1.5">
-                    {PAYMENT_METHODS.map((m) => (
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 pt-1.5">
+                    {e.payment_methods.map((m) => (
                       <label key={m} className={`flex cursor-pointer items-center justify-center rounded-lg border px-2 py-3 text-center text-sm font-medium focus-within:ring-2 focus-within:ring-ring ${f.method === m ? "border-primary bg-primary/10 text-primary" : "bg-background hover:bg-muted"}`}>
                         <input type="radio" name="sol-method" value={m} required className="sr-only" checked={f.method === m} onChange={() => setF({ ...f, method: m })} />
                         {t.methods[m]}

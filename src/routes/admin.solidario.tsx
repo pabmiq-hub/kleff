@@ -5,7 +5,7 @@ import {
   solidarioAdminList, solidarioAdminCreate, solidarioAdminDelete, solidarioAdminGet, solidarioAdminUpdate, solidarioAdminPublish,
   solidarioAdminConfirm, solidarioAdminSetStatus, solidarioAdminSaveDonation, solidarioAdminDeleteDonation, solidarioAdminResend,
   solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners, solidarioAdminTranslate, solidarioAdminSearchGames,
-  solidarioAdminSortPrizes, solidarioAdminSetMoreComing, solidarioAdminSaveSponsor, solidarioAdminDeleteSponsor,
+  solidarioAdminSortPrizes, solidarioAdminSetMoreComing, solidarioAdminSetMethods, solidarioAdminSaveSponsor, solidarioAdminDeleteSponsor,
 } from "@/lib/solidario.functions";
 import { describeRules, euros, formatTickets, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/admin/solidario")({
 });
 
 const STATUS: Record<string, string> = { draft: "Borrador", open: "Abierto", closed: "Cerrado" };
-const METHOD: Record<PaymentMethod, string> = { transfer: "Transferencia", bizum: "Bizum", cash: "Efectivo" };
+const METHOD: Record<PaymentMethod, string> = { transfer: "Transferencia", bizum: "Bizum", cash: "Efectivo", paypal: "PayPal", other: "Otros" };
 const DSTATUS: Record<string, string> = { pending: "Pendiente", confirmed: "Validada", cancelled: "Cancelada" };
 const err = (e: unknown) => toast.error((e as Error).message);
 const fmtDate = (d: string | null) => d ? new Date(d).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Madrid" }) : "Sin fecha";
@@ -592,6 +592,32 @@ function toLocalInput(iso: string | null) {
   return new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+function MethodsPicker({ d, reload }: P) {
+  const setMethods = useServerFn(solidarioAdminSetMethods);
+  const [busy, setBusy] = useState(false);
+  const on = d.event.payment_methods;
+  const toggle = async (m: PaymentMethod, v: boolean) => {
+    const next = PAYMENT_METHODS.filter((x) => (x === m ? v : on.includes(x)));
+    if (!next.length) { toast.error("Deja al menos una forma de abono."); return; }
+    setBusy(true);
+    try { await setMethods({ data: { id: d.event.id, methods: next } }); toast.success("Formas de abono actualizadas"); await reload(); } catch (e) { err(e); } finally { setBusy(false); }
+  };
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium leading-none">Formas de abono en el formulario</legend>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1">
+        {PAYMENT_METHODS.map((m) => (
+          <label key={m} className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="h-4 w-4 accent-primary" checked={on.includes(m)} disabled={busy} onChange={(x) => toggle(m, x.target.checked)} />
+            {METHOD[m]}
+          </label>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">El formulario solo muestra las marcadas (se guarda al marcar). Con una sola, sale ya elegida. Explica cada una en «Cómo hacer el abono».</p>
+    </fieldset>
+  );
+}
+
 function Settings({ d, reload }: P) {
   const save = useServerFn(solidarioAdminUpdate);
   const translate = useServerFn(solidarioAdminTranslate);
@@ -692,6 +718,7 @@ function Settings({ d, reload }: P) {
               <p className="text-xs text-muted-foreground">Es una sola edición con un solo enlace: la página lleva un selector ES / CA / EN. Escribe aquí en castellano; con los botones de cada cuadro puedes poner negrita, cursiva y listas.</p>
               <label className="flex items-start gap-3 rounded-md border bg-muted/40 p-3 text-sm"><Switch checked={auto} onCheckedChange={setAuto} /><span><span className="font-medium">Traducir al catalán y al inglés al guardar</span><span className="block text-xs text-muted-foreground">Se traduce solo lo que cambies en castellano y lo que aún no tenga traducción. Lo que retoques a mano en las otras pestañas se respeta.</span></span></label>
               <div><Label>Información del evento</Label><RichTextarea rows={6} value={f.description} onChange={(v) => setF({ ...f, description: v })} placeholder="Qué es el evento, a quién va destinada la recaudación…" /></div>
+              <MethodsPicker d={d} reload={reload} />
               <div><Label>Cómo hacer el abono</Label><RichTextarea rows={4} value={f.payment_info} onChange={(v) => setF({ ...f, payment_info: v })} placeholder="Bizum al 600 000 000 o transferencia a ES00…" /><p className="mt-1 text-xs text-muted-foreground">El formulario y los correos añaden solos el aviso de indicar el pseudónimo en el concepto.</p></div>
               <div><Label>Información legal</Label><RichTextarea rows={4} value={f.legal_info} onChange={(v) => setF({ ...f, legal_info: v })} /></div>
               <div><Label>Texto de la página de premios</Label><RichTextarea rows={3} value={f.prizes_intro} onChange={(v) => setF({ ...f, prizes_intro: v })} placeholder="Gracias a las editoriales y personas que han donado estos juegos…" /></div>
