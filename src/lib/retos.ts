@@ -195,6 +195,25 @@ export function checklistGroups<T extends { title: string; group: string | null 
     .map(([k, list]) => [k, list.sort((a, b) => a.title.localeCompare(b.title, "es"))]);
 }
 
+/** Cambios de montaje aún sin guardar: juegos quitados, añadidos y casillas cambiadas. */
+export type MontajeDraft<A extends { title: string }> = { removed: string[]; added: A[]; marks: Record<string, boolean> };
+export const emptyMontajeDraft = <A extends { title: string }>(): MontajeDraft<A> => ({ removed: [], added: [], marks: {} });
+export const NEW_GAME_PREFIX = "new:";
+/** La lista tal como quedará al guardar. Un juego añadido que ya está en la lista no se repite. */
+export function applyMontajeDraft<G extends { id: string; title: string; montaje_done: boolean }, A extends { title: string }>(games: G[], draft: MontajeDraft<A>) {
+  const kept = games.filter((g) => !draft.removed.includes(g.id)).map((g) => ({ ...g, montaje_done: draft.marks[g.id] ?? g.montaje_done, unsaved: false }));
+  const seen = new Set(kept.map((g) => gameKey(g.title)));
+  const fresh = draft.added.filter((a) => { const k = gameKey(a.title); if (!k || seen.has(k)) return false; seen.add(k); return true; })
+    .map((a) => { const id = NEW_GAME_PREFIX + gameKey(a.title); return { ...a, id, montaje_done: draft.marks[id] ?? false, unsaved: true }; });
+  return [...kept, ...fresh];
+}
+/** Cuántos cambios hay pendientes de guardar. */
+export function montajeDraftCount<G extends { id: string; title: string; montaje_done: boolean }, A extends { title: string }>(games: G[], draft: MontajeDraft<A>) {
+  const list = applyMontajeDraft(games, draft);
+  const byId = new Map(games.map((g) => [g.id, g]));
+  return games.filter((g) => draft.removed.includes(g.id)).length + list.filter((g) => g.unsaved || byId.get(g.id)?.montaje_done !== g.montaje_done).length;
+}
+
 /** Texto para compartir con el equipo: juegos agrupados por ubicación; los que no están en la ludoteca, al final. */
 export function gamesChecklist(eventTitle: string, rows: ChecklistRow[]) {
   const lines = [`Juegos · ${eventTitle} (${rows.length})`];

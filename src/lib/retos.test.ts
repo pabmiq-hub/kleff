@@ -81,7 +81,7 @@ describe("retos · explorador de la ludoteca y lista de montaje", () => {
   });
 });
 
-import { montajeAccess, MONTAJE_BLOCK_MS, checklistGroups as cg, NOT_IN_LIBRARY as NIL } from "./retos";
+import { applyMontajeDraft, montajeDraftCount, emptyMontajeDraft, montajeAccess, MONTAJE_BLOCK_MS, checklistGroups as cg, NOT_IN_LIBRARY as NIL } from "./retos";
 describe("enlace privado de montaje", () => {
   const on = { enabled: true, password: "KLEFF7", token: "a".repeat(32), fails: 0, failAt: null };
   it("sin contraseña ni clave no se ve nada", () => {
@@ -106,5 +106,27 @@ describe("enlace privado de montaje", () => {
   it("los juegos que hay que traer van al final de la lista", () => {
     const g = cg([{ title: "Z", group: null }, { title: "B", group: "Estantería B" }, { title: "A", group: "Estantería A" }]);
     expect(g.map(([k]) => k)).toEqual(["Estantería A", "Estantería B", NIL]);
+  });
+});
+
+describe("cambios en el montaje antes de guardar", () => {
+  const games = [{ id: "a", title: "Azul", montaje_done: false }, { id: "c", title: "Catan", montaje_done: true }];
+  it("sin cambios no hay nada que guardar", () => {
+    expect(montajeDraftCount(games, emptyMontajeDraft())).toBe(0);
+    expect(applyMontajeDraft(games, emptyMontajeDraft()).map((g) => g.title)).toEqual(["Azul", "Catan"]);
+  });
+  it("un juego borrado desaparece de la lista y cuenta como cambio", () => {
+    const d = { removed: ["a"], added: [], marks: {} };
+    expect(applyMontajeDraft(games, d).map((g) => g.title)).toEqual(["Catan"]);
+    expect(montajeDraftCount(games, d)).toBe(1);
+  });
+  it("un juego añadido aparece una sola vez y no repite uno que ya está", () => {
+    const d = { removed: [], added: [{ title: "Dixit" }, { title: "dixit" }, { title: "AZUL" }], marks: {} };
+    expect(applyMontajeDraft(games, d).map((g) => g.title)).toEqual(["Azul", "Catan", "Dixit"]);
+    expect(montajeDraftCount(games, d)).toBe(1);
+  });
+  it("marcar y volver a dejar la casilla como estaba no deja cambios", () => {
+    expect(montajeDraftCount(games, { removed: [], added: [], marks: { a: true } })).toBe(1);
+    expect(montajeDraftCount(games, { removed: [], added: [], marks: { a: false, c: true } })).toBe(0);
   });
 });

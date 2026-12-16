@@ -200,28 +200,34 @@ const GAME_COLS = "id,title,image_url,year_published,min_players,max_players,dur
 export type RetoGame = { id: string; title: string; image_url: string | null; year_published: number | null; min_players: number | null; max_players: number | null; duration_minutes: number | null };
 const optInt = z.number().int().min(0).max(100000).nullish();
 
-/** Buscador de juegos para el reto: primero la ludoteca del club, después Ludoya. */
+const LOC_COLS = "shelf,shape,slot_number,drawer_number,drawer_letter,shelf_color,in_drawer";
+type Loc = { shelf: string | null; shape: string | null; slot_number: number | null; drawer_number: number | null; drawer_letter: string | null; shelf_color: string | null; in_drawer: boolean | null };
+const toLoc = (g: any): Loc => ({ shelf: g.shelf ?? null, shape: g.shape ?? null, slot_number: g.slot_number ?? null, drawer_number: g.drawer_number ?? null, drawer_letter: g.drawer_letter ?? null, shelf_color: g.shelf_color ?? null, in_drawer: g.in_drawer ?? null });
+type Hit = { title: string; image_url: string; year: number | null; min_players: number | null; max_players: number | null; duration_minutes: number | null; source: "club" | "ludoya" };
+export type MontajeHit = Hit & { location: Loc | null };
+/** Ludoteca del club primero, después Ludoya. Devuelve la ubicación: quien la llama decide si puede salir del servidor. */
+async function searchGames(db: any, q: string): Promise<MontajeHit[]> {
+  if (q.length < 2) return [];
+  const [own, ludoya] = await Promise.all([
+    db.from("bgg_games").select(`title,image_url,year_published,min_players,max_players,duration_minutes,${LOC_COLS}`).eq("is_active", true).ilike("title", `%${q.replace(/[%_\\]/g, "\\$&")}%`).not("image_url", "is", null).order("title").limit(8),
+    import("./ludoya.server").then((m) => m.searchLudoyaBoardgames(q, 12, 0)).catch((e) => { console.error("[retos] búsqueda en Ludoya", e); return []; }),
+  ]);
+  const hits: MontajeHit[] = ((own.data ?? []) as any[]).map((g) => ({ title: g.title, image_url: g.image_url, year: g.year_published ?? null, min_players: g.min_players ?? null, max_players: g.max_players ?? null, duration_minutes: g.duration_minutes ?? null, source: "club", location: toLoc(g) }));
+  const seen = new Set(hits.map((h) => `${h.title.toLowerCase()}|${h.year ?? ""}`));
+  for (const g of ludoya) {
+    const k = `${g.name.toLowerCase()}|${g.yearPublished ?? ""}`;
+    if (!g.imageUrl || !/^https:\/\//.test(g.imageUrl) || seen.has(k)) continue;
+    seen.add(k);
+    hits.push({ title: g.name, image_url: g.imageUrl, year: g.yearPublished ?? null, min_players: g.minPlayerCount ?? null, max_players: g.maxPlayerCount ?? null, duration_minutes: null, source: "ludoya", location: null });
+  }
+  return hits.slice(0, 16);
+}
+
+/** Buscador de juegos para el reto, sin ubicaciones. */
 export const retosAdminSearchGames = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { q: string }) => z.object({ q: z.string().trim().max(80) }).parse(d))
-  .handler(async ({ data, context }) => {
-    const db = await admin(context);
-    type Hit = { title: string; image_url: string; year: number | null; min_players: number | null; max_players: number | null; duration_minutes: number | null; source: "club" | "ludoya" };
-    if (data.q.length < 2) return [] as Hit[];
-    const [own, ludoya] = await Promise.all([
-      db.from("bgg_games").select("title,image_url,year_published,min_players,max_players,duration_minutes").eq("is_active", true).ilike("title", `%${data.q.replace(/[%_\\]/g, "\\$&")}%`).not("image_url", "is", null).order("title").limit(8),
-      import("./ludoya.server").then((m) => m.searchLudoyaBoardgames(data.q, 12, 0)).catch((e) => { console.error("[retos] búsqueda en Ludoya", e); return []; }),
-    ]);
-    const hits: Hit[] = ((own.data ?? []) as any[]).map((g) => ({ title: g.title, image_url: g.image_url, year: g.year_published ?? null, min_players: g.min_players ?? null, max_players: g.max_players ?? null, duration_minutes: g.duration_minutes ?? null, source: "club" }));
-    const seen = new Set(hits.map((h) => `${h.title.toLowerCase()}|${h.year ?? ""}`));
-    for (const g of ludoya) {
-      const k = `${g.name.toLowerCase()}|${g.yearPublished ?? ""}`;
-      if (!g.imageUrl || !/^https:\/\//.test(g.imageUrl) || seen.has(k)) continue;
-      seen.add(k);
-      hits.push({ title: g.name, image_url: g.imageUrl, year: g.yearPublished ?? null, min_players: g.minPlayerCount ?? null, max_players: g.maxPlayerCount ?? null, duration_minutes: null, source: "ludoya" });
-    }
-    return hits.slice(0, 16);
-  });
+  .handler(async ({ data, context }) => (await searchGames(await admin(context), data.q)).map(({ location: _l, ...h }): Hit => h));
 
 /** Ludoteca completa con su ubicación, para elegir juegos viéndolos y para la lista de montaje. Solo administración. */
 const LIBRARY_COLS = "id,title,image_url,year_published,min_players,max_players,duration_minutes,max_playtime,bgg_weight,bgg_type,shelf,shape,slot_number,drawer_number,drawer_letter,shelf_color,in_drawer";
@@ -257,36 +263,83 @@ export const retosAdminSetMontaje = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export type MontajeGame = RetoGame & { location: Pick<RetoLibraryGame, "shelf" | "shape" | "slot_number" | "drawer_number" | "drawer_letter" | "shelf_color" | "in_drawer"> | null };
+export type MontajeGame = RetoGame & { montaje_done: boolean; location: Loc | null };
 export type MontajeResult = { status: "off" | "locked" | "wrong" | "blocked" } | { status: "ok"; key: string; title: string; games: MontajeGame[] };
+type MontajeEvent = { id: string; title: string; montaje_token: string };
+
+/** Puerta única del montaje: nada de lo que hay detrás se lee ni se cambia sin la contraseña o la clave del enlace. */
+async function montajeGate(db: any, slug: string, attempt: { key?: string | null; password?: string | null }): Promise<{ status: "off" | "locked" | "wrong" | "blocked" } | { status: "ok"; ev: MontajeEvent }> {
+  const ev = check(await db.from("reto_events").select("id,title,montaje_enabled,montaje_password,montaje_token,montaje_fails,montaje_fail_at").eq("slug", slug.toLowerCase()).maybeSingle()) as any;
+  if (!ev) return { status: "off" };
+  const access = montajeAccess({ enabled: !!ev.montaje_enabled, password: ev.montaje_password, token: ev.montaje_token, fails: ev.montaje_fails ?? 0, failAt: ev.montaje_fail_at }, attempt);
+  if (access === "wrong") {
+    check(await db.rpc("reto_montaje_fail", { _event: ev.id }));
+    return { status: "wrong" };
+  }
+  if (access !== "ok") return { status: access };
+  if (attempt.password && ev.montaje_fails) await db.from("reto_events").update({ montaje_fails: 0, montaje_fail_at: null }).eq("id", ev.id);
+  return { status: "ok", ev: { id: ev.id, title: ev.title, montaje_token: ev.montaje_token } };
+}
+async function montajeList(db: any, ev: MontajeEvent): Promise<MontajeResult> {
+  const [games, library] = await Promise.all([
+    db.from("reto_games").select(GAME_COLS + ",montaje_done").eq("event_id", ev.id).order("title").limit(500).then((r: any) => check(r) as Array<RetoGame & { montaje_done: boolean }>),
+    loadLibrary<{ title: string } & Loc>(db, "title," + LOC_COLS),
+  ]);
+  const byKey = new Map(library.map((g) => [gameKey(g.title), g]));
+  return {
+    status: "ok", key: ev.montaje_token, title: ev.title,
+    games: games.map((g: RetoGame & { montaje_done: boolean }) => { const lib = byKey.get(gameKey(g.title)); return { ...g, montaje_done: !!g.montaje_done, location: lib ? toLoc(lib) : null }; }),
+  };
+}
+const montajeKeyS = z.object({ slug: z.string().max(60), key: z.string().min(1).max(80) });
 
 /** Lista de montaje para el equipo. Las ubicaciones solo salen del servidor tras validar la contraseña o la clave del enlace. */
 export const retosMontaje = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ slug: z.string().max(60), key: z.string().max(80).nullish(), password: z.string().max(80).nullish() }).parse(d))
   .handler(async ({ data }): Promise<MontajeResult> => {
     const db = await pub();
-    const ev = check(await db.from("reto_events").select("id,title,montaje_enabled,montaje_password,montaje_token,montaje_fails,montaje_fail_at").eq("slug", data.slug.toLowerCase()).maybeSingle()) as any;
-    if (!ev) return { status: "off" };
-    const access = montajeAccess({ enabled: !!ev.montaje_enabled, password: ev.montaje_password, token: ev.montaje_token, fails: ev.montaje_fails ?? 0, failAt: ev.montaje_fail_at }, { key: data.key, password: data.password });
-    if (access === "wrong") {
-      check(await db.rpc("reto_montaje_fail", { _event: ev.id }));
-      return { status: "wrong" };
+    const gate = await montajeGate(db, data.slug, { key: data.key, password: data.password });
+    return gate.status === "ok" ? montajeList(db, gate.ev) : gate;
+  });
+
+/** Buscador para añadir un juego desde el montaje; con la ubicación si está en la ludoteca. */
+export const retosMontajeSearch = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => montajeKeyS.extend({ q: z.string().trim().max(80) }).parse(d))
+  .handler(async ({ data }): Promise<MontajeHit[] | null> => {
+    const db = await pub();
+    const gate = await montajeGate(db, data.slug, { key: data.key });
+    return gate.status === "ok" ? searchGames(db, data.q) : null;
+  });
+
+const MAX_GAMES = 500;
+/** Guarda de una vez lo cambiado en el montaje: juegos quitados, añadidos y casillas. Solo envía cambios, así dos personas no se pisan. */
+export const retosMontajeSave = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => montajeKeyS.extend({
+    remove: z.array(uuid).max(MAX_GAMES),
+    marks: z.array(z.object({ id: uuid, done: z.boolean() })).max(MAX_GAMES),
+    add: z.array(z.object({ title: z.string().trim().min(1).max(200), image_url: z.string().url().startsWith("https://").max(1000).nullish(), year: optInt, min_players: optInt, max_players: optInt, duration_minutes: optInt, done: z.boolean() })).max(100),
+  }).parse(d))
+  .handler(async ({ data }): Promise<MontajeResult> => {
+    const db = await pub();
+    const gate = await montajeGate(db, data.slug, { key: data.key });
+    if (gate.status !== "ok") return gate;
+    const ev = gate.ev;
+    if (data.remove.length) check(await db.from("reto_games").delete().eq("event_id", ev.id).in("id", data.remove));
+    for (const done of [true, false]) {
+      const ids = data.marks.filter((m) => m.done === done && !data.remove.includes(m.id)).map((m) => m.id);
+      if (ids.length) check(await db.from("reto_games").update({ montaje_done: done }).eq("event_id", ev.id).in("id", ids));
     }
-    if (access !== "ok") return { status: access };
-    if (data.password && ev.montaje_fails) await db.from("reto_events").update({ montaje_fails: 0, montaje_fail_at: null }).eq("id", ev.id);
-    const LOC = "title,shelf,shape,slot_number,drawer_number,drawer_letter,shelf_color,in_drawer";
-    const [games, library] = await Promise.all([
-      db.from("reto_games").select(GAME_COLS).eq("event_id", ev.id).order("title").limit(500).then((r: any) => check(r) as RetoGame[]),
-      loadLibrary<{ title: string } & NonNullable<MontajeGame["location"]>>(db, LOC),
-    ]);
-    const byKey = new Map(library.map((g) => [gameKey(g.title), g]));
-    return {
-      status: "ok", key: ev.montaje_token as string, title: ev.title as string,
-      games: games.map((g: RetoGame) => {
-        const lib = byKey.get(gameKey(g.title));
-        return { ...g, location: lib ? { shelf: lib.shelf, shape: lib.shape, slot_number: lib.slot_number, drawer_number: lib.drawer_number, drawer_letter: lib.drawer_letter, shelf_color: lib.shelf_color, in_drawer: lib.in_drawer } : null };
-      }),
-    };
+    const rows = new Map<string, Record<string, unknown>>();
+    for (const g of data.add) {
+      const key = gameKey(g.title);
+      if (key && !rows.has(key)) rows.set(key, { event_id: ev.id, title: g.title, title_key: key, image_url: g.image_url || null, year_published: g.year ?? null, min_players: g.min_players || null, max_players: g.max_players || null, duration_minutes: g.duration_minutes || null, montaje_done: g.done });
+    }
+    if (rows.size) {
+      const cur = await db.from("reto_games").select("id", { count: "exact", head: true }).eq("event_id", ev.id);
+      if ((cur.count ?? 0) + rows.size > MAX_GAMES) throw new Error(`Un reto admite como máximo ${MAX_GAMES} juegos.`);
+      check(await db.from("reto_games").upsert([...rows.values()], { onConflict: "event_id,title_key", ignoreDuplicates: true }));
+    }
+    return montajeList(db, ev);
   });
 
 export const retosAdminAddGame = createServerFn({ method: "POST" })
