@@ -22,7 +22,8 @@ import {
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { OverrideMap, StyleProps } from "./types";
-import { buildOverrideMap } from "./types";
+import { buildOverrideMap, mergeOverrides } from "./types";
+import { canonicalPagePath } from "@/cms/pagePaths";
 
 interface SelectedElement {
   id: string;
@@ -67,19 +68,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const { isSuperAdmin } = useAuth();
   const { locale } = useI18n();
   const pagePath = useRouterState({
-    select: (s) => {
-      // Strip trailing slashes
-      let p = s.location.pathname.replace(/\/+$/, "");
-      if (p === "") p = "/";
-      // Strip locale prefix so /about, /en/about and /ca/about share the same overrides.
-      // Locales: es (default, no prefix), en, ca.
-      const localeMatch = p.match(/^\/(en|ca)(\/.*)?$/);
-      if (localeMatch) {
-        p = localeMatch[2] ?? "/";
-        if (p === "") p = "/";
-      }
-      return p;
-    },
+    // Same page under /sobre-nosotros, /en/about and /ca/qui-som shares one key.
+    select: (s) => canonicalPagePath(s.location.pathname),
   });
 
   // Read overrides pre-fetched by the page route loader (via getPageContent).
@@ -127,7 +117,14 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     try {
       if (isSuperAdmin) {
         const r = await getAll({ data: { pagePath, locale } });
-        setOverrides(buildOverrideMap(r.overrides));
+        // Rows come back unordered: apply published first, drafts on top, so an
+        // unpublished edit is never hidden by the older published value.
+        setOverrides(
+          mergeOverrides(
+            r.overrides.filter((o) => o.status === "published"),
+            r.overrides.filter((o) => o.status === "draft"),
+          ),
+        );
         setHasDrafts(r.overrides.some((o) => o.status === "draft"));
       } else {
         const r = await getPublic({ data: { pagePath, locale } });

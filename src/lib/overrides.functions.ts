@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { assertSuperAdmin } from "@/lib/assert-role.server";
+import { sanitizeHtml } from "@/lib/sanitize.server";
 import type { Json } from "@/integrations/supabase/types";
 
 const pathSchema = z.string().min(1).max(256).regex(/^\/[a-zA-Z0-9/_-]*$/);
@@ -135,6 +137,7 @@ export const adminGetPageOverrides = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.userId);
     const { data: rows, error } = await supabaseAdmin
       .from("content_overrides" as never)
       .select("element_id, property, value, status, updated_at, locale")
@@ -182,6 +185,12 @@ export const adminSaveOverride = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { userId } = context;
+    await assertSuperAdmin(userId);
+
+    // Text is rendered as HTML on the public site: sanitise before storing.
+    if (data.property === "text" && typeof data.value === "string") {
+      data.value = sanitizeHtml(data.value);
+    }
 
     const writeOne = async (locale: string, value: unknown) => {
       const { error } = await supabaseAdmin
