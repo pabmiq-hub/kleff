@@ -113,6 +113,13 @@
       "when": 1797511243949,
       "tag": "0015_hazte_socio_membership_and_partners",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797511993722,
+      "tag": "0016_tighten_cms_games_storage_rls_policies",
+      "breakpoints": true
     }
   ]
 }
