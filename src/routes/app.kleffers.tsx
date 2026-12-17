@@ -1,11 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { listKleffers, getKlefferProfile } from "@/lib/kleffers.functions";
+import { getMyKlefferProfile } from "@/lib/kleffer-profile.functions";
+import { hasAffinityData, isNewcomer, klefferAffinity, type Affinity } from "@/lib/kleffer-affinity";
 import { Input } from "@/components/ui/input";
 import { MemberBadgesRow } from "@/components/app/badges/MemberBadgesRow";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Search, ExternalLink, X, SlidersHorizontal, Dice5, Users, GraduationCap, CalendarClock, Languages, Target, Sparkles } from "lucide-react";
+import { Search, ExternalLink, X, SlidersHorizontal, Dice5, Users, GraduationCap, CalendarClock, Languages, Target, UserRound, CalendarCheck, Shuffle, BookOpen, Handshake } from "lucide-react";
 import { AVAILABILITY, GAME_TYPES, EXPERIENCE, LANGUAGES, GOALS } from "@/lib/kleffer-profile-options";
 import { useAppLocale } from "@/i18n/app-i18n";
 import {
@@ -116,12 +118,58 @@ function Section({
   );
 }
 
+function StyleTile({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-start gap-2.5 rounded-xl bg-cream-deep/50 p-2.5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-coral/15 text-coral-deep">
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink/50">{label}</p>
+        <p className="text-sm font-semibold leading-snug text-ink">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function CommonRow({ label, items }: { label: string; items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-coral-deep/80">{label}</p>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {items.map((it) => (
+          <span key={it} className="rounded-full bg-card px-2 py-0.5 text-xs font-medium text-ink ring-1 ring-coral/30">
+            {it}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function KleffersPage() {
   const { locale } = useAppLocale();
   const t = communityDict[locale].kleffers;
   const opt = klefferOptionLabels[locale];
   const fn = useServerFn(listKleffers);
   const detailFn = useServerFn(getKlefferProfile);
+  const mineFn = useServerFn(getMyKlefferProfile);
+  const [me, setMe] = useState<{ id: string | null; profile: KlefferExtended | null; loaded: boolean }>({
+    id: null,
+    profile: null,
+    loaded: false,
+  });
+  const [byAffinity, setByAffinity] = useState(false);
+  const [now, setNow] = useState(0);
   const [items, setItems] = useState<Kleffer[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -141,7 +189,24 @@ function KleffersPage() {
     void fn({ data: undefined as never })
       .then((r) => setItems(r.kleffers as Kleffer[]))
       .finally(() => setLoading(false));
-  }, [fn]);
+    setNow(Date.now());
+    void mineFn({ data: undefined as never })
+      .then((r) => {
+        const p = r.profile as (KlefferExtended & { user_id?: string }) | null;
+        setMe({ id: p?.user_id ?? null, profile: p, loaded: true });
+      })
+      .catch(() => setMe({ id: null, profile: null, loaded: true }));
+  }, [fn, mineFn]);
+
+  const affinityOf = useMemo(() => {
+    const map = new Map<string, Affinity>();
+    if (me.profile) {
+      for (const k of items) {
+        if (k.id !== me.id && k.extended) map.set(k.id, klefferAffinity(me.profile, k.extended));
+      }
+    }
+    return map;
+  }, [items, me]);
 
   const open = (k: Kleffer) => {
     setSelected(k);
@@ -157,9 +222,8 @@ function KleffersPage() {
       .finally(() => setDetailLoading(false));
   };
 
-  const filtered = useMemo(
-    () =>
-      items.filter((k) => {
+  const filtered = useMemo(() => {
+    const list = items.filter((k) => {
         const e = k.extended;
         if (onlyLudoya && !k.ludoya_username) return false;
         if (availability && !(e?.availability ?? []).includes(availability)) return false;
@@ -175,9 +239,15 @@ function KleffersPage() {
           (k.ludoya_display_name?.toLowerCase().includes(s) ?? false) ||
           (e?.favorite_games ?? []).some((g) => g.name.toLowerCase().includes(s))
         );
-      }),
-    [items, onlyLudoya, availability, gameType, experience, language, goal, q],
-  );
+    });
+    if (!byAffinity) return list;
+    // Stable sort: ties keep the member-number order.
+    return [...list].sort((a, b) => (affinityOf.get(b.id)?.count ?? 0) - (affinityOf.get(a.id)?.count ?? 0));
+  }, [items, onlyLudoya, availability, gameType, experience, language, goal, q, byAffinity, affinityOf]);
+
+  const selectedIsMe = !!selected && selected.id === me.id;
+  const affinity = selected && !selectedIsMe && me.profile ? klefferAffinity(me.profile, extended) : null;
+  const myProfileEmpty = me.loaded && !hasAffinityData(me.profile);
 
   const activeFilters =
     (onlyLudoya ? 1 : 0) +
@@ -285,6 +355,17 @@ function KleffersPage() {
             />
             {t.onlyLudoya}
           </label>
+          {affinityOf.size > 0 && (
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink/70">
+              <input
+                type="checkbox"
+                checked={byAffinity}
+                onChange={(e) => setByAffinity(e.target.checked)}
+                className="accent-coral"
+              />
+              {t.sortAffinity}
+            </label>
+          )}
           <span className="ml-auto self-center text-xs text-ink/50">{t.results(filtered.length)}</span>
         </div>
       </div>
@@ -295,6 +376,7 @@ function KleffersPage() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((k) => {
             const e = k.extended;
+            const common = affinityOf.get(k.id)?.count ?? 0;
             return (
               <button
                 key={k.id}
@@ -314,13 +396,19 @@ function KleffersPage() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="truncate font-semibold">@{k.username}</p>
+                  <p className="truncate font-semibold">
+                    @{k.username}
+                    {k.id === me.id && <span className="ml-1.5 text-xs font-normal text-ink/50">({t.you})</span>}
+                  </p>
                   <p className="text-xs text-ink/50">
                     {t.memberNumber} {k.member_number}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {k.ludoya_username ? <Chip tone="coral">{t.inLudoya}</Chip> : <Chip>{t.noLudoya}</Chip>}
                     {e?.experience_level && <Chip>{klefferLabelOf(opt.experience_level, e.experience_level)}</Chip>}
+                    {e?.teaches === "yes" && <Chip>{t.teaches}</Chip>}
+                    {now > 0 && isNewcomer(k.created_at, now) && <Chip>{t.newcomer}</Chip>}
+                    {common > 0 && <Chip tone="coral">{t.commonChip(common)}</Chip>}
                   </div>
                 </div>
               </button>
@@ -371,28 +459,83 @@ function KleffersPage() {
                   <p className="rounded-2xl bg-cream-deep/50 p-3 text-sm italic text-ink/70">“{extended.bio}”</p>
                 )}
 
-                {extended && (
-                  <Section icon={Users} title={t.profileTitle}>
-                    <ul className="space-y-1.5 text-sm text-ink/80">
-                      {extended.attends_alone && <li>{klefferLabelOf(opt.attends_alone, extended.attends_alone)}</li>}
-                      {extended.scheduled_games && (
-                        <li>{klefferLabelOf(opt.scheduled_games, extended.scheduled_games)}</li>
+                {affinity && (affinity.count > 0 || affinity.teachMatch) && (
+                  <section className="space-y-2.5 rounded-2xl border-2 border-coral/40 bg-coral/10 p-4">
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-coral-deep">
+                      <Handshake className="h-4 w-4 shrink-0" />
+                      {t.commonTitle}
+                      {affinity.count > 0 && (
+                        <span className="ml-auto rounded-full bg-coral px-2 py-0.5 text-xs font-semibold text-cream">
+                          {t.commonCount(affinity.count)}
+                        </span>
                       )}
-                      {extended.experience_level && (
-                        <li className="flex items-center gap-1.5">
-                          <GraduationCap className="h-3.5 w-3.5 shrink-0 text-ink/40" />
-                          {t.level}: {klefferLabelOf(opt.experience_level, extended.experience_level)}
-                        </li>
-                      )}
-                      {extended.teaches && (
-                        <li className="flex items-center gap-1.5">
-                          <Sparkles className="h-3.5 w-3.5 shrink-0 text-ink/40" />
-                          {klefferLabelOf(opt.teaches, extended.teaches)}
-                        </li>
-                      )}
-                    </ul>
-                  </Section>
+                    </h3>
+                    <CommonRow label={t.commonGames} items={affinity.games} />
+                    <CommonRow label={t.commonTypes} items={klefferLabelsOf(opt.game_types, affinity.gameTypes)} />
+                    <CommonRow
+                      label={t.commonAvailability}
+                      items={klefferLabelsOf(opt.availability, affinity.availability)}
+                    />
+                    <CommonRow label={t.commonGoals} items={klefferLabelsOf(opt.goals, affinity.goals)} />
+                    {affinity.teachMatch && (
+                      <p className="text-sm text-ink/80">
+                        {affinity.teachMatch === "i_teach" ? t.teachIDo : t.teachTheyDo}
+                      </p>
+                    )}
+                  </section>
                 )}
+
+                {!selectedIsMe && myProfileEmpty && extended && (
+                  <div className="rounded-2xl border border-dashed border-ink/20 p-3 text-sm text-ink/70">
+                    {t.completeMine}{" "}
+                    <Link to="/app/profile" className="font-semibold text-coral-deep underline">
+                      {t.completeMineCta}
+                    </Link>
+                  </div>
+                )}
+
+                {extended &&
+                  (extended.attends_alone ||
+                    extended.scheduled_games ||
+                    extended.experience_level ||
+                    extended.teaches) && (
+                    <Section icon={Users} title={t.profileTitle}>
+                      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                        {extended.attends_alone && (
+                          <StyleTile
+                            icon={extended.attends_alone === "with_friends" ? Users : UserRound}
+                            label={t.arrival}
+                            value={
+                              klefferLabelOf(t.styleShort.attends_alone, extended.attends_alone) ?? ""
+                            }
+                          />
+                        )}
+                        {extended.scheduled_games && (
+                          <StyleTile
+                            icon={extended.scheduled_games === "improvise" ? Shuffle : CalendarCheck}
+                            label={t.gamesPlan}
+                            value={
+                              klefferLabelOf(t.styleShort.scheduled_games, extended.scheduled_games) ?? ""
+                            }
+                          />
+                        )}
+                        {extended.experience_level && (
+                          <StyleTile
+                            icon={GraduationCap}
+                            label={t.level}
+                            value={klefferLabelOf(opt.experience_level, extended.experience_level) ?? ""}
+                          />
+                        )}
+                        {extended.teaches && (
+                          <StyleTile
+                            icon={BookOpen}
+                            label={t.explains}
+                            value={klefferLabelOf(t.styleShort.teaches, extended.teaches) ?? ""}
+                          />
+                        )}
+                      </div>
+                    </Section>
+                  )}
 
                 {(extended?.favorite_games ?? []).length > 0 && (
                   <Section icon={Dice5} title={t.favoriteGames}>
