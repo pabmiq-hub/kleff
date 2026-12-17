@@ -15,6 +15,7 @@ import { Route as ActividadesRouteImport } from './routes/actividades'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AvisoLegalRouteImport } from './routes/aviso-legal'
+import { Route as BecomeMemberRouteImport } from './routes/become-member'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as BloodOnTheClocktowerRouteImport } from './routes/blood-on-the-clocktower'
 import { Route as CatanRouteImport } from './routes/catan'
@@ -22,7 +23,9 @@ import { Route as ComoFuncionaRouteImport } from './routes/como-funciona'
 import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as CrushResponseRouteImport } from './routes/crush-response'
+import { Route as FerSeSociRouteImport } from './routes/fer-se-soci'
 import { Route as GuiaSlowFriendingRouteImport } from './routes/guia-slow-friending'
+import { Route as HazteSocioRouteImport } from './routes/hazte-socio'
 import { Route as JuegosSlowFriendingRouteImport } from './routes/juegos-slow-friending'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LudotecaRouteImport } from './routes/ludoteca'
@@ -78,6 +81,7 @@ import { Route as CaCatanRouteImport } from './routes/ca.catan'
 import { Route as CaComFuncionaRouteImport } from './routes/ca.com-funciona'
 import { Route as CaContacteRouteImport } from './routes/ca.contacte'
 import { Route as CaCookiesRouteImport } from './routes/ca.cookies'
+import { Route as CaFerSeSociRouteImport } from './routes/ca.fer-se-soci'
 import { Route as CaGuiaSlowFriendingRouteImport } from './routes/ca.guia-slow-friending'
 import { Route as CaJocsSlowFriendingRouteImport } from './routes/ca.jocs-slow-friending'
 import { Route as CaLudotecaRouteImport } from './routes/ca.ludoteca'
@@ -92,6 +96,7 @@ import { Route as ConcursoSlugRouteImport } from './routes/concurso.$slug'
 import { Route as EnIndexRouteImport } from './routes/en.index'
 import { Route as EnAboutRouteImport } from './routes/en.about'
 import { Route as EnActivitiesRouteImport } from './routes/en.activities'
+import { Route as EnBecomeMemberRouteImport } from './routes/en.become-member'
 import { Route as EnBlogRouteImport } from './routes/en.blog'
 import { Route as EnBloodOnTheClocktowerRouteImport } from './routes/en.blood-on-the-clocktower'
 import { Route as EnCatanRouteImport } from './routes/en.catan'
@@ -222,6 +227,11 @@ const AvisoLegalRoute = AvisoLegalRouteImport.update({
   path: '/aviso-legal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BecomeMemberRoute = BecomeMemberRouteImport.update({
+  id: '/become-member',
+  path: '/become-member',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogRoute = BlogRouteImport.update({
   id: '/blog',
   path: '/blog',
@@ -257,9 +267,19 @@ const CrushResponseRoute = CrushResponseRouteImport.update({
   path: '/crush-response',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FerSeSociRoute = FerSeSociRouteImport.update({
+  id: '/fer-se-soci',
+  path: '/fer-se-soci',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuiaSlowFriendingRoute = GuiaSlowFriendingRouteImport.update({
   id: '/guia-slow-friending',
   path: '/guia-slow-friending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HazteSocioRoute = HazteSocioRouteImport.update({
+  id: '/hazte-socio',
+  path: '/hazte-socio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JuegosSlowFriendingRoute = JuegosSlowFriendingRouteImport.update({
@@ -538,6 +558,11 @@ const CaCookiesRoute = CaCookiesRouteImport.update({
   path: '/ca/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CaFerSeSociRoute = CaFerSeSociRouteImport.update({
+  id: '/ca/fer-se-soci',
+  path: '/ca/fer-se-soci',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CaGuiaSlowFriendingRoute = CaGuiaSlowFriendingRouteImport.update({
   id: '/ca/guia-slow-friending',
   path: '/ca/guia-slow-friending',
@@ -606,6 +631,11 @@ const EnAboutRoute = EnAboutRouteImport.update({
 const EnActivitiesRoute = EnActivitiesRouteImport.update({
   id: '/en/activities',
   path: '/en/activities',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnBecomeMemberRoute = EnBecomeMemberRouteImport.update({
+  id: '/en/become-member',
+  path: '/en/become-member',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EnBlogRoute = EnBlogRouteImport.update({
@@ -1130,6 +1160,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/aviso-legal': typeof AvisoLegalRoute
+  '/become-member': typeof BecomeMemberRoute
   '/blog': typeof BlogRoute
   '/blood-on-the-clocktower': typeof BloodOnTheClocktowerRoute
   '/catan': typeof CatanRoute
@@ -1137,7 +1168,9 @@ export interface FileRoutesByFullPath {
   '/contacto': typeof ContactoRoute
   '/cookies': typeof CookiesRoute
   '/crush-response': typeof CrushResponseRoute
+  '/fer-se-soci': typeof FerSeSociRoute
   '/guia-slow-friending': typeof GuiaSlowFriendingRoute
+  '/hazte-socio': typeof HazteSocioRoute
   '/juegos-slow-friending': typeof JuegosSlowFriendingRoute
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
@@ -1190,6 +1223,7 @@ export interface FileRoutesByFullPath {
   '/ca/com-funciona': typeof CaComFuncionaRoute
   '/ca/contacte': typeof CaContacteRoute
   '/ca/cookies': typeof CaCookiesRoute
+  '/ca/fer-se-soci': typeof CaFerSeSociRoute
   '/ca/guia-slow-friending': typeof CaGuiaSlowFriendingRoute
   '/ca/jocs-slow-friending': typeof CaJocsSlowFriendingRoute
   '/ca/ludoteca': typeof CaLudotecaRoute
@@ -1203,6 +1237,7 @@ export interface FileRoutesByFullPath {
   '/concurso/$slug': typeof ConcursoSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/activities': typeof EnActivitiesRoute
+  '/en/become-member': typeof EnBecomeMemberRoute
   '/en/blog': typeof EnBlogRoute
   '/en/blood-on-the-clocktower': typeof EnBloodOnTheClocktowerRoute
   '/en/catan': typeof EnCatanRoute
@@ -1312,6 +1347,7 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/actividades': typeof ActividadesRoute
   '/aviso-legal': typeof AvisoLegalRoute
+  '/become-member': typeof BecomeMemberRoute
   '/blog': typeof BlogRoute
   '/blood-on-the-clocktower': typeof BloodOnTheClocktowerRoute
   '/catan': typeof CatanRoute
@@ -1319,7 +1355,9 @@ export interface FileRoutesByTo {
   '/contacto': typeof ContactoRoute
   '/cookies': typeof CookiesRoute
   '/crush-response': typeof CrushResponseRoute
+  '/fer-se-soci': typeof FerSeSociRoute
   '/guia-slow-friending': typeof GuiaSlowFriendingRoute
+  '/hazte-socio': typeof HazteSocioRoute
   '/juegos-slow-friending': typeof JuegosSlowFriendingRoute
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
@@ -1365,6 +1403,7 @@ export interface FileRoutesByTo {
   '/ca/com-funciona': typeof CaComFuncionaRoute
   '/ca/contacte': typeof CaContacteRoute
   '/ca/cookies': typeof CaCookiesRoute
+  '/ca/fer-se-soci': typeof CaFerSeSociRoute
   '/ca/guia-slow-friending': typeof CaGuiaSlowFriendingRoute
   '/ca/jocs-slow-friending': typeof CaJocsSlowFriendingRoute
   '/ca/ludoteca': typeof CaLudotecaRoute
@@ -1378,6 +1417,7 @@ export interface FileRoutesByTo {
   '/concurso/$slug': typeof ConcursoSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/activities': typeof EnActivitiesRoute
+  '/en/become-member': typeof EnBecomeMemberRoute
   '/en/blog': typeof EnBlogRoute
   '/en/blood-on-the-clocktower': typeof EnBloodOnTheClocktowerRoute
   '/en/catan': typeof EnCatanRoute
@@ -1490,6 +1530,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/aviso-legal': typeof AvisoLegalRoute
+  '/become-member': typeof BecomeMemberRoute
   '/blog': typeof BlogRoute
   '/blood-on-the-clocktower': typeof BloodOnTheClocktowerRoute
   '/catan': typeof CatanRoute
@@ -1497,7 +1538,9 @@ export interface FileRoutesById {
   '/contacto': typeof ContactoRoute
   '/cookies': typeof CookiesRoute
   '/crush-response': typeof CrushResponseRoute
+  '/fer-se-soci': typeof FerSeSociRoute
   '/guia-slow-friending': typeof GuiaSlowFriendingRoute
+  '/hazte-socio': typeof HazteSocioRoute
   '/juegos-slow-friending': typeof JuegosSlowFriendingRoute
   '/login': typeof LoginRoute
   '/ludoteca': typeof LudotecaRoute
@@ -1550,6 +1593,7 @@ export interface FileRoutesById {
   '/ca/com-funciona': typeof CaComFuncionaRoute
   '/ca/contacte': typeof CaContacteRoute
   '/ca/cookies': typeof CaCookiesRoute
+  '/ca/fer-se-soci': typeof CaFerSeSociRoute
   '/ca/guia-slow-friending': typeof CaGuiaSlowFriendingRoute
   '/ca/jocs-slow-friending': typeof CaJocsSlowFriendingRoute
   '/ca/ludoteca': typeof CaLudotecaRoute
@@ -1563,6 +1607,7 @@ export interface FileRoutesById {
   '/concurso/$slug': typeof ConcursoSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/activities': typeof EnActivitiesRoute
+  '/en/become-member': typeof EnBecomeMemberRoute
   '/en/blog': typeof EnBlogRoute
   '/en/blood-on-the-clocktower': typeof EnBloodOnTheClocktowerRoute
   '/en/catan': typeof EnCatanRoute
@@ -1676,6 +1721,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/aviso-legal'
+    | '/become-member'
     | '/blog'
     | '/blood-on-the-clocktower'
     | '/catan'
@@ -1683,7 +1729,9 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/cookies'
     | '/crush-response'
+    | '/fer-se-soci'
     | '/guia-slow-friending'
+    | '/hazte-socio'
     | '/juegos-slow-friending'
     | '/login'
     | '/ludoteca'
@@ -1736,6 +1784,7 @@ export interface FileRouteTypes {
     | '/ca/com-funciona'
     | '/ca/contacte'
     | '/ca/cookies'
+    | '/ca/fer-se-soci'
     | '/ca/guia-slow-friending'
     | '/ca/jocs-slow-friending'
     | '/ca/ludoteca'
@@ -1749,6 +1798,7 @@ export interface FileRouteTypes {
     | '/concurso/$slug'
     | '/en/about'
     | '/en/activities'
+    | '/en/become-member'
     | '/en/blog'
     | '/en/blood-on-the-clocktower'
     | '/en/catan'
@@ -1858,6 +1908,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/actividades'
     | '/aviso-legal'
+    | '/become-member'
     | '/blog'
     | '/blood-on-the-clocktower'
     | '/catan'
@@ -1865,7 +1916,9 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/cookies'
     | '/crush-response'
+    | '/fer-se-soci'
     | '/guia-slow-friending'
+    | '/hazte-socio'
     | '/juegos-slow-friending'
     | '/login'
     | '/ludoteca'
@@ -1911,6 +1964,7 @@ export interface FileRouteTypes {
     | '/ca/com-funciona'
     | '/ca/contacte'
     | '/ca/cookies'
+    | '/ca/fer-se-soci'
     | '/ca/guia-slow-friending'
     | '/ca/jocs-slow-friending'
     | '/ca/ludoteca'
@@ -1924,6 +1978,7 @@ export interface FileRouteTypes {
     | '/concurso/$slug'
     | '/en/about'
     | '/en/activities'
+    | '/en/become-member'
     | '/en/blog'
     | '/en/blood-on-the-clocktower'
     | '/en/catan'
@@ -2035,6 +2090,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/aviso-legal'
+    | '/become-member'
     | '/blog'
     | '/blood-on-the-clocktower'
     | '/catan'
@@ -2042,7 +2098,9 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/cookies'
     | '/crush-response'
+    | '/fer-se-soci'
     | '/guia-slow-friending'
+    | '/hazte-socio'
     | '/juegos-slow-friending'
     | '/login'
     | '/ludoteca'
@@ -2095,6 +2153,7 @@ export interface FileRouteTypes {
     | '/ca/com-funciona'
     | '/ca/contacte'
     | '/ca/cookies'
+    | '/ca/fer-se-soci'
     | '/ca/guia-slow-friending'
     | '/ca/jocs-slow-friending'
     | '/ca/ludoteca'
@@ -2108,6 +2167,7 @@ export interface FileRouteTypes {
     | '/concurso/$slug'
     | '/en/about'
     | '/en/activities'
+    | '/en/become-member'
     | '/en/blog'
     | '/en/blood-on-the-clocktower'
     | '/en/catan'
@@ -2220,6 +2280,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   AvisoLegalRoute: typeof AvisoLegalRoute
+  BecomeMemberRoute: typeof BecomeMemberRoute
   BlogRoute: typeof BlogRoute
   BloodOnTheClocktowerRoute: typeof BloodOnTheClocktowerRoute
   CatanRoute: typeof CatanRoute
@@ -2227,7 +2288,9 @@ export interface RootRouteChildren {
   ContactoRoute: typeof ContactoRoute
   CookiesRoute: typeof CookiesRoute
   CrushResponseRoute: typeof CrushResponseRoute
+  FerSeSociRoute: typeof FerSeSociRoute
   GuiaSlowFriendingRoute: typeof GuiaSlowFriendingRoute
+  HazteSocioRoute: typeof HazteSocioRoute
   JuegosSlowFriendingRoute: typeof JuegosSlowFriendingRoute
   LoginRoute: typeof LoginRoute
   LudotecaRoute: typeof LudotecaRoute
@@ -2256,6 +2319,7 @@ export interface RootRouteChildren {
   CaComFuncionaRoute: typeof CaComFuncionaRoute
   CaContacteRoute: typeof CaContacteRoute
   CaCookiesRoute: typeof CaCookiesRoute
+  CaFerSeSociRoute: typeof CaFerSeSociRoute
   CaGuiaSlowFriendingRoute: typeof CaGuiaSlowFriendingRoute
   CaJocsSlowFriendingRoute: typeof CaJocsSlowFriendingRoute
   CaLudotecaRoute: typeof CaLudotecaRoute
@@ -2269,6 +2333,7 @@ export interface RootRouteChildren {
   ConcursoSlugRoute: typeof ConcursoSlugRoute
   EnAboutRoute: typeof EnAboutRoute
   EnActivitiesRoute: typeof EnActivitiesRoute
+  EnBecomeMemberRoute: typeof EnBecomeMemberRoute
   EnBlogRoute: typeof EnBlogRoute
   EnBloodOnTheClocktowerRoute: typeof EnBloodOnTheClocktowerRoute
   EnCatanRoute: typeof EnCatanRoute
@@ -2377,6 +2442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AvisoLegalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/become-member': {
+      id: '/become-member'
+      path: '/become-member'
+      fullPath: '/become-member'
+      preLoaderRoute: typeof BecomeMemberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog': {
       id: '/blog'
       path: '/blog'
@@ -2426,11 +2498,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CrushResponseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fer-se-soci': {
+      id: '/fer-se-soci'
+      path: '/fer-se-soci'
+      fullPath: '/fer-se-soci'
+      preLoaderRoute: typeof FerSeSociRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guia-slow-friending': {
       id: '/guia-slow-friending'
       path: '/guia-slow-friending'
       fullPath: '/guia-slow-friending'
       preLoaderRoute: typeof GuiaSlowFriendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hazte-socio': {
+      id: '/hazte-socio'
+      path: '/hazte-socio'
+      fullPath: '/hazte-socio'
+      preLoaderRoute: typeof HazteSocioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/juegos-slow-friending': {
@@ -2818,6 +2904,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CaCookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ca/fer-se-soci': {
+      id: '/ca/fer-se-soci'
+      path: '/ca/fer-se-soci'
+      fullPath: '/ca/fer-se-soci'
+      preLoaderRoute: typeof CaFerSeSociRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ca/guia-slow-friending': {
       id: '/ca/guia-slow-friending'
       path: '/ca/guia-slow-friending'
@@ -2914,6 +3007,13 @@ declare module '@tanstack/react-router' {
       path: '/en/activities'
       fullPath: '/en/activities'
       preLoaderRoute: typeof EnActivitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/become-member': {
+      id: '/en/become-member'
+      path: '/en/become-member'
+      fullPath: '/en/become-member'
+      preLoaderRoute: typeof EnBecomeMemberRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/en/blog': {
@@ -3834,6 +3934,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   AvisoLegalRoute: AvisoLegalRoute,
+  BecomeMemberRoute: BecomeMemberRoute,
   BlogRoute: BlogRoute,
   BloodOnTheClocktowerRoute: BloodOnTheClocktowerRoute,
   CatanRoute: CatanRoute,
@@ -3841,7 +3942,9 @@ const rootRouteChildren: RootRouteChildren = {
   ContactoRoute: ContactoRoute,
   CookiesRoute: CookiesRoute,
   CrushResponseRoute: CrushResponseRoute,
+  FerSeSociRoute: FerSeSociRoute,
   GuiaSlowFriendingRoute: GuiaSlowFriendingRoute,
+  HazteSocioRoute: HazteSocioRoute,
   JuegosSlowFriendingRoute: JuegosSlowFriendingRoute,
   LoginRoute: LoginRoute,
   LudotecaRoute: LudotecaRoute,
@@ -3870,6 +3973,7 @@ const rootRouteChildren: RootRouteChildren = {
   CaComFuncionaRoute: CaComFuncionaRoute,
   CaContacteRoute: CaContacteRoute,
   CaCookiesRoute: CaCookiesRoute,
+  CaFerSeSociRoute: CaFerSeSociRoute,
   CaGuiaSlowFriendingRoute: CaGuiaSlowFriendingRoute,
   CaJocsSlowFriendingRoute: CaJocsSlowFriendingRoute,
   CaLudotecaRoute: CaLudotecaRoute,
@@ -3883,6 +3987,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConcursoSlugRoute: ConcursoSlugRoute,
   EnAboutRoute: EnAboutRoute,
   EnActivitiesRoute: EnActivitiesRoute,
+  EnBecomeMemberRoute: EnBecomeMemberRoute,
   EnBlogRoute: EnBlogRoute,
   EnBloodOnTheClocktowerRoute: EnBloodOnTheClocktowerRoute,
   EnCatanRoute: EnCatanRoute,

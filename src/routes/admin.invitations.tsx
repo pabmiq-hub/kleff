@@ -2,9 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { createInvitation, listInvitations, revokeInvitation } from "@/lib/admin.functions";
+import {
+  approveMembershipApplication,
+  listMembershipApplications,
+  rejectMembershipApplication,
+} from "@/lib/membership.functions";
+import type { MembershipApplication } from "@/lib/membership";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/invitations")({
@@ -24,15 +31,25 @@ function InvitationsPage() {
   const createFn = useServerFn(createInvitation);
   const listFn = useServerFn(listInvitations);
   const revokeFn = useServerFn(revokeInvitation);
+  const listAppsFn = useServerFn(listMembershipApplications);
+  const approveAppFn = useServerFn(approveMembershipApplication);
+  const rejectAppFn = useServerFn(rejectMembershipApplication);
 
   const [email, setEmail] = useState("");
   const [items, setItems] = useState<Invitation[]>([]);
+  const [applications, setApplications] = useState<MembershipApplication[]>([]);
+  const [busyAppId, setBusyAppId] = useState<string | null>(null);
+  const [showReviewedApps, setShowReviewedApps] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [lastUrl, setLastUrl] = useState<string | null>(null);
 
   const refresh = async () => {
-    const r = await listFn({ data: undefined as never });
+    const [r, a] = await Promise.all([
+      listFn({ data: undefined as never }),
+      listAppsFn({ data: undefined as never }),
+    ]);
     setItems(r.invitations as Invitation[]);
+    setApplications(a.applications);
   };
 
   useEffect(() => {
@@ -69,12 +86,132 @@ function InvitationsPage() {
     }
   };
 
+  const handleApproveApp = async (app: MembershipApplication) => {
+    setBusyAppId(app.id);
+    try {
+      const r = await approveAppFn({ data: { id: app.id } });
+      setLastUrl(r.inviteUrl);
+      await refresh();
+      if (r.emailSent) {
+        toast.success(`Solicitud aprobada e invitación enviada a ${app.email}`);
+      } else {
+        toast.warning("Solicitud aprobada, pero el email no se pudo enviar. Copia el enlace manualmente.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo aprobar la solicitud");
+    } finally {
+      setBusyAppId(null);
+    }
+  };
+
+  const handleRejectApp = async (app: MembershipApplication) => {
+    if (!confirm(`¿Descartar la solicitud de ${app.full_name} (${app.email})?`)) return;
+    setBusyAppId(app.id);
+    try {
+      await rejectAppFn({ data: { id: app.id } });
+      await refresh();
+      toast.success("Solicitud descartada");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo descartar");
+    } finally {
+      setBusyAppId(null);
+    }
+  };
+
+  const pendingApps = applications.filter((a) => a.status === "pending");
+  const reviewedApps = applications.filter((a) => a.status !== "pending");
+
   return (
     <div className="space-y-6">
       <header>
         <h1 className="font-display text-4xl font-bold">Invitaciones</h1>
-        <p className="text-ink/60 mt-1">Invita a nuevos socios al club.</p>
+        <p className="text-ink/60 mt-1">Gestiona solicitudes de alta e invita a nuevos socios al club.</p>
       </header>
+
+      <section className="bg-ink/5 border border-ink/15 rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="font-display font-bold text-xl">Solicitudes desde «Hazte socio»</h2>
+            {pendingApps.length > 0 && (
+              <Badge className="bg-coral text-cream hover:bg-coral">{pendingApps.length} pendientes</Badge>
+            )}
+          </div>
+          {reviewedApps.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => setShowReviewedApps((v) => !v)}>
+              {showReviewedApps
+                ? "Ocultar revisadas"
+                : `Ver revisadas (${reviewedApps.length})`}
+            </Button>
+          )}
+        </div>
+
+        {pendingApps.length === 0 ? (
+          <p className="text-sm text-ink/50">No hay solicitudes pendientes de aprobar.</p>
+        ) : (
+          <div className="space-y-3">
+            {pendingApps.map((app) => (
+              <div
+                key={app.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-ink/15 bg-white/70 p-4"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold text-sm">{app.full_name}</p>
+                    <Badge variant="outline" className="text-[11px] uppercase">
+                      {app.locale}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-ink/70 break-all">
+                    {app.email}
+                    {app.phone ? ` · ${app.phone}` : ""}
+                    {" · "}
+                    {new Date(app.created_at).toLocaleDateString()}
+                  </p>
+                  {app.notes && <p className="text-xs text-ink/80 italic">«{app.notes}»</p>}
+                </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  <Button
+                    size="sm"
+                    disabled={busyAppId === app.id}
+                    className="bg-coral hover:bg-coral-deep text-cream"
+                    onClick={() => handleApproveApp(app)}
+                  >
+                    {busyAppId === app.id ? "Enviando…" : "Aprobar y enviar invitación"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busyAppId === app.id}
+                    onClick={() => handleRejectApp(app)}
+                  >
+                    Descartar
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {showReviewedApps && reviewedApps.length > 0 && (
+          <div className="pt-3 border-t border-ink/10 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink/50">Revisadas</p>
+            {reviewedApps.map((app) => (
+              <div
+                key={app.id}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink/70 py-1.5 border-b border-ink/5 last:border-0"
+              >
+                <span>
+                  <strong className="text-ink">{app.full_name}</strong> ({app.email})
+                </span>
+                <span>
+                  {app.status === "approved" ? "Aprobada" : "Descartada"} ·{" "}
+                  {new Date(app.reviewed_at ?? app.created_at).toLocaleDateString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <form onSubmit={handleCreate} className="bg-ink/5 border border-ink/15 rounded-2xl p-6 space-y-3">
         <h2 className="font-display font-bold text-xl">Invitar a alguien</h2>

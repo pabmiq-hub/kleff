@@ -31,9 +31,11 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/blog", changefreq: "weekly", priority: "0.9" },
           { path: "/guia-slow-friending", changefreq: "monthly", priority: "0.6" },
           { path: "/juegos-slow-friending", changefreq: "weekly", priority: "0.6" },
+          { path: "/hazte-socio", changefreq: "monthly", priority: "0.9" },
           // English
           { path: "/en/slow-friending-guide", changefreq: "monthly", priority: "0.5" },
           { path: "/en/slow-friending-games", changefreq: "weekly", priority: "0.5" },
+          { path: "/en/become-member", changefreq: "monthly", priority: "0.8" },
           { path: "/en", changefreq: "weekly", priority: "0.9" },
           { path: "/en/activities", changefreq: "weekly", priority: "0.8" },
           { path: "/en/how-it-works", changefreq: "monthly", priority: "0.7" },
@@ -46,6 +48,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           // Catalan
           { path: "/ca/guia-slow-friending", changefreq: "monthly", priority: "0.5" },
           { path: "/ca/jocs-slow-friending", changefreq: "weekly", priority: "0.5" },
+          { path: "/ca/fer-se-soci", changefreq: "monthly", priority: "0.8" },
           { path: "/ca", changefreq: "weekly", priority: "0.9" },
           { path: "/ca/activitats", changefreq: "weekly", priority: "0.8" },
           { path: "/ca/com-funciona", changefreq: "monthly", priority: "0.7" },

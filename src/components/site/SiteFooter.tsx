@@ -5,6 +5,7 @@ const logo = logoAsset.url;
 import { useI18n } from "@/i18n/I18nProvider";
 import { guideLang } from "@/konektum/lib/eventGames";
 import { guideCopy } from "@/components/pages/slowFriendingGuideCopy";
+import { becomeMemberCopy } from "@/components/pages/becomeMemberCopy";
 import { openCookieSettings } from "@/components/site/CookieConsent";
 
 export function SiteFooter() {
@@ -50,6 +51,11 @@ export function SiteFooter() {
             <li>
               <Link to={href("/how-it-works")} className="hover:text-coral transition-colors font-medium">
                 {t.nav.how}
+              </Link>
+            </li>
+            <li>
+              <Link to={href("/become-member")} className="hover:text-coral transition-colors font-medium">
+                {becomeMemberCopy[locale].footerLink}
               </Link>
             </li>
             <li>

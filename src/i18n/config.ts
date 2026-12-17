@@ -61,6 +61,11 @@ export const PAGE_SLUGS: Record<string, Record<Locale, string>> = {
     ca: "slow-friending-ludic",
     en: "slow-friending",
   },
+  "become-member": {
+    es: "hazte-socio",
+    ca: "fer-se-soci",
+    en: "become-member",
+  },
 };
 
 /** Reverse lookup: any localized slug -> logical page key. */

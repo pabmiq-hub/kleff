@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertFinanzasRead, assertFinanzasWrite, db } from "@/lib/permissions.server";
 import { gastoRecibida, ingresoEmitida, ivaTrimestre, quarterOf, r2, saldoDisponible } from "@/lib/finanzas";
+import { normalizePartnerDiscount, normalizeWebUrl } from "@/lib/membership";
 
 // ---------------------------------------------------------------- tipos
 export type Categoria = {
@@ -101,6 +102,10 @@ export type CuentaColaboracion = {
   id: string;
   nombre: string;
   descripcion: string | null;
+  logo_url: string | null;
+  descuento_porcentaje: number | null;
+  activa: boolean;
+  web_url: string | null;
   fecha_creacion: string;
   aportado: number;
   gastado: number;
@@ -699,7 +704,19 @@ export const finListColaboraciones = createServerFn({ method: "POST" })
       const gastado = as
         .filter((a: AccionColaboracion) => a.tipo === "gasto")
         .reduce((s: number, a: AccionColaboracion) => s + num(a.importe), 0);
-      return { ...c, aportado, gastado, saldo: Math.round((aportado - gastado) * 100) / 100 };
+      return {
+        ...c,
+        logo_url: c.logo_url ?? null,
+        descuento_porcentaje:
+          c.descuento_porcentaje === null || c.descuento_porcentaje === undefined
+            ? null
+            : num(c.descuento_porcentaje),
+        activa: Boolean(c.activa),
+        web_url: c.web_url ?? null,
+        aportado,
+        gastado,
+        saldo: Math.round((aportado - gastado) * 100) / 100,
+      };
     });
   });
 
@@ -711,17 +728,73 @@ export const finCreateCuentaColaboracion = createServerFn({ method: "POST" })
         id: z.string().uuid().optional(),
         nombre: z.string().min(1).max(200),
         descripcion: z.string().max(1000).nullable().optional(),
+        logo_url: z.string().max(2000).nullable().optional(),
+        descuento_porcentaje: z.number().min(0).max(100).nullable().optional(),
+        activa: z.boolean().optional(),
+        web_url: z.string().max(500).nullable().optional(),
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     await assertFinanzasWrite(context.userId);
-    const payload = { nombre: data.nombre.trim(), descripcion: data.descripcion ?? null };
+    const descuento = normalizePartnerDiscount(data.descuento_porcentaje);
+    const payload = {
+      nombre: data.nombre.trim(),
+      descripcion: data.descripcion?.trim() || null,
+      logo_url: data.logo_url?.trim() || null,
+      descuento_porcentaje: descuento,
+      activa: Boolean(data.activa),
+      web_url: normalizeWebUrl(data.web_url),
+    };
     const { error } = data.id
       ? await db.from("cuentas_colaboracion").update(payload).eq("id", data.id)
       : await db.from("cuentas_colaboracion").insert(payload);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+export const finUploadPartnerLogo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        fileName: z.string().min(1).max(255),
+        contentType: z.string().min(1).max(128),
+        base64: z.string().min(1),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<{ url: string }> => {
+    await assertFinanzasWrite(context.userId);
+    const ALLOWED = ["image/webp", "image/jpeg", "image/png", "image/svg+xml"];
+    const baseType = (data.contentType.split(";")[0] ?? "").trim().toLowerCase();
+    if (!ALLOWED.includes(baseType)) {
+      throw new Error("Solo se aceptan logos en formato WebP, PNG, JPEG o SVG.");
+    }
+    if (data.base64.length > 3 * 1024 * 1024) {
+      throw new Error("El logo es demasiado grande (máximo 2 MB).");
+    }
+    const extMap: Record<string, string> = {
+      "image/webp": "webp",
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/svg+xml": "svg",
+    };
+    const slug = data.fileName
+      .replace(/\.[^.]+$/, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "logo";
+    const suffix = Math.random().toString(36).slice(2, 8);
+    const path = `partners/${slug}-${suffix}.${extMap[baseType] ?? "png"}`;
+    const bytes = Uint8Array.from(atob(data.base64), (ch) => ch.charCodeAt(0));
+    const { error } = await db.storage
+      .from("media")
+      .upload(path, bytes, { contentType: baseType, upsert: false });
+    if (error) throw new Error(error.message);
+    const { data: pub } = db.storage.from("media").getPublicUrl(path);
+    return { url: pub.publicUrl };
   });
 
 export const finListAcciones = createServerFn({ method: "POST" })

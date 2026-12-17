@@ -243,48 +243,8 @@ export const createInvitation = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.userId);
-
-    // Already a user with this email?
-    // Accounts without member profile nor role can be invited again (the invitation completes them).
-    const existing = await existingAccountFor(data.email);
-    if (existing.decision === "blocked") throw new Error("Ya existe un socio con ese correo");
-
-    // Pending invitation?
-    const { data: pending } = await supabaseAdmin
-      .from("invitations")
-      .select("id")
-      .eq("email", data.email)
-      .is("accepted_at", null)
-      .is("revoked_at", null)
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle();
-    if (pending) throw new Error("Ya existe una invitación pendiente para ese correo");
-
-    const { raw, hash } = generateInviteToken();
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-
-    const { error: insertErr } = await supabaseAdmin.from("invitations").insert({
-      email: data.email,
-      token_hash: hash,
-      invited_by: context.userId,
-      expires_at: expiresAt,
-    });
-    if (insertErr) throw new Error(insertErr.message);
-
-    // Build invitation URL — always use production kleff.es domain
-    const origin = process.env.SITE_URL || "https://kleff.es";
-    const inviteUrl = `${origin}/invite/${raw}`;
-
-    // Send invitation email via Resend (fire-and-forget)
-    const { subject, html } = invitationEmail({ inviteUrl, expiresAt });
-    const emailResult = await sendEmailSafe({
-      to: data.email,
-      subject,
-      html,
-      tags: [{ name: "type", value: "invitation" }],
-    });
-
-    return { success: true, inviteUrl, email: data.email, emailSent: !!emailResult };
+    const { issueMemberInvitation } = await import("@/lib/member-invite.server");
+    return issueMemberInvitation(data.email, context.userId);
   });
 
 // ---------------- Admin: list invitations ----------------
