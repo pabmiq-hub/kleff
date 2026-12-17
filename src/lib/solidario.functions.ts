@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { normalizeRetoSlug, retoSlugSchema } from "./retos";
-import { emailKey, eventMethods, nextUnit, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, type PaymentMethod } from "./solidario";
+import { boxClash, boxLabel, boxOf, BOX_MAX, emailKey, eventMethods, nextUnit, numberInOrder, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, type PaymentMethod } from "./solidario";
 import { cleanTranslations, DEFAULT_EVENT_TEXTS, EVENT_TEXT_FIELDS, localize, PRIZE_TEXT_FIELDS, solCopy, solLang, SOL_LANGS, type SolLang, type Translations } from "./solidario-i18n";
 
 async function admin(context: { supabase: any; userId: string }) {
@@ -16,7 +16,7 @@ async function pub() {
   return supabaseAdmin as any;
 }
 function check<T = any>(r: { data: T; error: any }): T {
-  if (r.error) throw new Error(r.error.code === "23505" ? "Ese enlace ya está en uso." : r.error.message);
+  if (r.error) throw new Error(r.error.code === "23505" ? "Ese enlace ya está en uso." : r.error.code === "23P01" ? "Ese número de caja ya lo tiene otro premio." : r.error.message);
   return r.data;
 }
 const uuid = z.string().uuid();
@@ -150,14 +150,14 @@ export const solidarioAdminGet = createServerFn({ method: "GET" })
     const [dons, tix, prizes, sponsors] = await Promise.all([
       db.from("solidario_donations").select("id,nickname,email,email_key,amount,status,is_repeat,reminders,reminder_sent_at,tickets_email_sent_at,confirmed_at,created_at,language,payment_method").eq("event_id", data.id).order("created_at", { ascending: false }).limit(5000),
       db.from("solidario_tickets").select("id,email_key,number").eq("event_id", data.id).order("number").limit(20000),
-      db.from("solidario_prizes").select("id,title,donor,description,image_url,sort_order,units,i18n,solidario_prize_wins(id,unit,ticket_id,notified_at)").eq("event_id", data.id).order("sort_order").order("created_at"),
+      db.from("solidario_prizes").select("id,title,donor,description,image_url,sort_order,units,box_start,i18n,solidario_prize_wins(id,unit,ticket_id,notified_at,delivered_at)").eq("event_id", data.id).order("sort_order").order("created_at"),
       db.from("solidario_sponsors").select("id,name,logo_url,website,sort_order").eq("event_id", data.id).order("sort_order").order("created_at"),
     ]);
     return {
       event,
       donations: (check(dons) as any[]).map(({ payment_method, ...d }) => ({ ...d, amount: Number(d.amount), method: paymentMethod(payment_method) })) as Array<{ id: string; nickname: string; email: string; email_key: string; amount: number; status: "pending" | "confirmed" | "cancelled"; is_repeat: boolean; reminders: number; reminder_sent_at: string | null; tickets_email_sent_at: string | null; confirmed_at: string | null; created_at: string; language: string; method: PaymentMethod | null }>,
       tickets: check(tix) as Array<{ id: string; email_key: string; number: number }>,
-      prizes: (check(prizes) as any[]).map(({ solidario_prize_wins: wins, ...p }) => ({ ...p, i18n: cleanTranslations(p.i18n, PRIZE_TEXT_FIELDS), wins: [...(wins ?? [])].sort((a: any, b: any) => a.unit - b.unit) })) as Array<{ id: string; title: string; donor: string; description: string; image_url: string | null; sort_order: number; units: number; i18n: Translations; wins: Array<{ id: string; unit: number; ticket_id: string; notified_at: string | null }> }>,
+      prizes: (check(prizes) as any[]).map(({ solidario_prize_wins: wins, ...p }) => ({ ...p, i18n: cleanTranslations(p.i18n, PRIZE_TEXT_FIELDS), wins: [...(wins ?? [])].sort((a: any, b: any) => a.unit - b.unit) })) as Array<{ id: string; title: string; donor: string; description: string; image_url: string | null; sort_order: number; units: number; box_start: number | null; i18n: Translations; wins: Array<{ id: string; unit: number; ticket_id: string; notified_at: string | null; delivered_at: string | null }> }>,
       sponsors: check(sponsors) as Array<{ id: string; name: string; logo_url: string | null; website: string | null; sort_order: number }>,
     };
   });
@@ -259,6 +259,14 @@ export const solidarioAdminRemind = createServerFn({ method: "POST" })
   });
 
 // ================= Admin: premios y sorteo =================
+const boxS = z.number().int().min(1, "Las cajas se numeran desde el 1.").max(BOX_MAX);
+/** Comprueba que las cajas de un premio no se pisan con las de otro de la misma edición. */
+async function assertBoxFree(db: any, eventId: string, id: string | undefined, start: number, units: number) {
+  if (start + units - 1 > BOX_MAX) throw new Error(`Las cajas llegan como mucho a la ${BOX_MAX}.`);
+  const others = check(await db.from("solidario_prizes").select("id,title,units,box_start").eq("event_id", eventId).not("box_start", "is", null).limit(2000)) as Array<{ id: string; title: string; units: number; box_start: number }>;
+  const clash = boxClash(others, id, start, units);
+  if (clash) throw new Error(`${boxLabel(start, units)} se pisa con «${clash.title}» (${boxLabel(clash.box_start, clash.units)}). Elige otro número de caja o déjalo vacío.`);
+}
 const prizeInput = z.object({
   id: uuid.optional(), eventId: uuid,
   title: z.string().trim().min(1).max(160),
@@ -267,6 +275,8 @@ const prizeInput = z.object({
   image_url: z.string().url().max(1000).nullish().or(z.literal("")),
   sort_order: z.number().int().min(0).max(100000),
   units: z.number().int().min(1, "Un premio tiene al menos 1 unidad.").max(99).default(1),
+  /** Primera caja del premio; null la quita y sin indicar se deja como está. */
+  box_start: boxS.nullish(),
   i18n: z.unknown().optional().transform((v) => cleanTranslations(v, PRIZE_TEXT_FIELDS, 1000)),
 });
 export const solidarioAdminSavePrize = createServerFn({ method: "POST" })
@@ -280,8 +290,11 @@ export const solidarioAdminSavePrize = createServerFn({ method: "POST" })
       if (drawn.error) throw new Error(drawn.error.message);
       if ((drawn.count ?? 0) > data.units) throw new Error(`Ya hay ${drawn.count} unidades sorteadas de este premio: anula alguna antes de bajar las unidades.`);
     }
-    if (data.id) check(await db.from("solidario_prizes").update(row).eq("id", data.id).eq("event_id", data.eventId));
-    else check(await db.from("solidario_prizes").insert({ ...row, event_id: data.eventId }));
+    let box = data.box_start;
+    if (box === undefined && data.id) box = (check(await db.from("solidario_prizes").select("box_start").eq("id", data.id).maybeSingle()) as any)?.box_start ?? null;
+    if (box != null) await assertBoxFree(db, data.eventId, data.id, box, data.units);
+    if (data.id) check(await db.from("solidario_prizes").update({ ...row, box_start: box ?? null }).eq("id", data.id).eq("event_id", data.eventId));
+    else check(await db.from("solidario_prizes").insert({ ...row, box_start: box ?? null, event_id: data.eventId }));
     return { ok: true };
   });
 
@@ -327,6 +340,44 @@ export const solidarioAdminSortPrizes = createServerFn({ method: "POST" })
     const moved = sortAZ(prizes).map((p, i) => ({ id: p.id, from: p.sort_order, to: i + 1 })).filter((p) => p.from !== p.to);
     for (let i = 0; i < moved.length; i += 20) await Promise.all(moved.slice(i, i + 20).map(async (p) => { check(await db.from("solidario_prizes").update({ sort_order: p.to }).eq("id", p.id)); }));
     return { total: prizes.length };
+  });
+
+/** Numera las cajas de corrido (1 a N) en el orden actual de la lista, o quita todos los números. */
+export const solidarioAdminNumberBoxes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string; mode: "auto" | "clear" }) => z.object({ eventId: uuid, mode: z.enum(["auto", "clear"]) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const prizes = check(await db.from("solidario_prizes").select("id,units").eq("event_id", data.eventId).order("sort_order").order("created_at").limit(2000)) as Array<{ id: string; units: number }>;
+    // Primero se vacían todos: así ninguna caja nueva choca con una antigua mientras se renumera.
+    check(await db.from("solidario_prizes").update({ box_start: null }).eq("event_id", data.eventId).not("box_start", "is", null));
+    if (data.mode === "clear") return { boxes: 0 };
+    const starts = [...numberInOrder(prizes)];
+    for (let i = 0; i < starts.length; i += 20) await Promise.all(starts.slice(i, i + 20).map(async ([id, box_start]) => { check(await db.from("solidario_prizes").update({ box_start }).eq("id", id)); }));
+    return { boxes: prizes.reduce((n, p) => n + p.units, 0) };
+  });
+
+/** Pone o quita el número de caja de un premio (sus unidades ocupan cajas consecutivas desde ese número). */
+export const solidarioAdminSetBox = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { prizeId: string; start: number | null }) => z.object({ prizeId: uuid, start: boxS.nullable() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const prize = check(await db.from("solidario_prizes").select("id,event_id,units").eq("id", data.prizeId).maybeSingle()) as any;
+    if (!prize) throw new Error("Este premio ya no existe.");
+    if (data.start != null) await assertBoxFree(db, prize.event_id, prize.id, data.start, prize.units);
+    check(await db.from("solidario_prizes").update({ box_start: data.start }).eq("id", prize.id));
+    return { ok: true };
+  });
+
+/** Marca una unidad sorteada como entregada en mano (o lo deshace). */
+export const solidarioAdminSetDelivered = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { winId: string; delivered: boolean }) => z.object({ winId: uuid, delivered: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    check(await db.from("solidario_prize_wins").update({ delivered_at: data.delivered ? new Date().toISOString() : null }).eq("id", data.winId));
+    return { ok: true };
   });
 
 /** Aviso «muchos más por llegar» en la página de premios y en el botón del formulario. */
@@ -426,14 +477,14 @@ export const solidarioAdminNotifyWinners = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await admin(context);
     const ev = await eventById(db, data.eventId);
-    const wins = check(await db.from("solidario_prize_wins").select("id,solidario_tickets(number,email_key),solidario_prizes!inner(event_id,title,donor,i18n)").eq("solidario_prizes.event_id", ev.id).is("notified_at", null).limit(5000)) as any[];
-    const byKey = new Map<string, { ids: string[]; wins: { number: number; prize: any; donor: string }[] }>();
+    const wins = check(await db.from("solidario_prize_wins").select("id,unit,solidario_tickets(number,email_key),solidario_prizes!inner(event_id,title,donor,i18n,box_start)").eq("solidario_prizes.event_id", ev.id).is("notified_at", null).limit(5000)) as any[];
+    const byKey = new Map<string, { ids: string[]; wins: { number: number; prize: any; donor: string; box: number | null }[] }>();
     for (const w of wins) {
       const t = w.solidario_tickets, p = w.solidario_prizes;
       if (!t || !p) continue;
       const g = byKey.get(t.email_key) ?? { ids: [], wins: [] };
       g.ids.push(w.id);
-      g.wins.push({ number: t.number, prize: p, donor: p.donor });
+      g.wins.push({ number: t.number, prize: p, donor: p.donor, box: boxOf(p.box_start ?? null, w.unit) });
       byKey.set(t.email_key, g);
     }
     const { sendWinnerEmail } = await import("./solidario-email.server");

@@ -5,9 +5,9 @@ import {
   solidarioAdminList, solidarioAdminCreate, solidarioAdminDelete, solidarioAdminGet, solidarioAdminUpdate, solidarioAdminPublish,
   solidarioAdminConfirm, solidarioAdminSetStatus, solidarioAdminSaveDonation, solidarioAdminDeleteDonation, solidarioAdminResend,
   solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners, solidarioAdminTranslate, solidarioAdminSearchGames,
-  solidarioAdminSortPrizes, solidarioAdminSetMoreComing, solidarioAdminSetMethods, solidarioAdminSaveSponsor, solidarioAdminDeleteSponsor,
+  solidarioAdminSortPrizes, solidarioAdminNumberBoxes, solidarioAdminSetBox, solidarioAdminSetDelivered, solidarioAdminSetMoreComing, solidarioAdminSetMethods, solidarioAdminSaveSponsor, solidarioAdminDeleteSponsor,
 } from "@/lib/solidario.functions";
-import { describeRules, euros, formatTickets, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
+import { boxLabel, boxOf, deliveryRows, freeBoxStart, describeRules, euros, formatTickets, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { SOL_LANG_NAMES, type SolLang } from "@/lib/solidario-i18n";
 import { RichTextarea } from "@/components/solidario/RichText";
@@ -18,10 +18,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ArrowDownAZ, ArrowLeft, BellRing, Building2, Check, Copy, Download, ExternalLink, Gift, Languages, Mail, MoreVertical, Pencil, Plus, Search, Send, Shuffle, Trash2, Trophy } from "lucide-react";
+import { ArrowDownAZ, ArrowLeft, BellRing, Building2, Check, Copy, Download, Eraser, ExternalLink, Gift, Hash, Languages, Mail, MoreVertical, MousePointerClick, PackageCheck, Pencil, Plus, Search, Send, Shuffle, Trash2, Trophy } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
 
@@ -350,7 +351,13 @@ function Prizes({ d, reload }: P) {
   const translate = useServerFn(solidarioAdminTranslate);
   const sortAz = useServerFn(solidarioAdminSortPrizes);
   const setMore = useServerFn(solidarioAdminSetMoreComing);
-  const [edit, setEdit] = useState<{ id?: string; title: string; donor: string; description: string; image_url: string; sort_order: number; units: number; i18n: Tr } | null>(null);
+  const numberBoxes = useServerFn(solidarioAdminNumberBoxes);
+  const setBox = useServerFn(solidarioAdminSetBox);
+  const setDelivered = useServerFn(solidarioAdminSetDelivered);
+  const [clickMode, setClickMode] = useState(false);
+  const [delivery, setDelivery] = useState(false);
+  const [onlyPending, setOnlyPending] = useState(false);
+  const [edit, setEdit] = useState<{ id?: string; title: string; donor: string; description: string; image_url: string; sort_order: number; units: number; box: string; i18n: Tr } | null>(null);
   const [translating, setTranslating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -365,6 +372,18 @@ function Prizes({ d, reload }: P) {
   const unitsTotal = d.prizes.reduce((n, p) => n + p.units, 0);
   const unitsDrawn = d.prizes.reduce((n, p) => n + p.wins.length, 0);
   const url = `https://kleff.es/solidario/${d.event.slug}/premios`;
+  const boxed = d.prizes.reduce((n, p) => n + (p.box_start != null ? p.units : 0), 0);
+  const rows = useMemo(() => deliveryRows(d.prizes), [d]);
+  const delivered = rows.filter((r) => r.win?.delivered_at).length;
+  const winnerOf = (ticketId: string) => { const t = ticketById.get(ticketId); return { t, who: t ? people.get(t.email_key) : null }; };
+  const run = async (fn: () => Promise<unknown>, ok?: string) => { setBusy(true); try { await fn(); if (ok) toast.success(ok); await reload(); } catch (e) { err(e); } finally { setBusy(false); } };
+  const deliveryCsv = () => {
+    const csv = ["caja;premio;unidad;numero;pseudonimo;correo;entregado", ...rows.map((r) => { const w = r.win ? winnerOf(r.win.ticket_id) : null; return [r.box ?? "", r.prize.title, `${r.unit}/${r.prize.units}`, w?.t?.number ?? "", w?.who?.nickname ?? "", w?.who?.email ?? "", r.win?.delivered_at ? "sí" : "no"].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"); })].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+    a.download = `entrega-${d.event.slug}.csv`;
+    a.click();
+  };
 
   const startDraw = async (prize: Prize) => {
     if (!inDrum.length) { toast.error("No quedan números sin premio en el bombo."); return; }
@@ -398,11 +417,23 @@ function Prizes({ d, reload }: P) {
         </div>
       </div>
 
+      <div className="space-y-3 rounded-lg border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-medium">Cajas para la entrega</div><span className="text-sm text-muted-foreground">{boxed} de {unitsTotal} cajas numeradas</span></div>
+        <p className="text-sm text-muted-foreground">Pon a cada caja física una pegatina con su número. Si un juego tiene varias unidades, sus cajas llevan números seguidos. El correo a las personas premiadas indica la caja que les ha tocado.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" disabled={!d.prizes.length || busy} title="Numera todas las cajas siguiendo el orden actual de la lista" onClick={() => { if (boxed && !confirm("Ya hay cajas numeradas: se van a renumerar todas de corrido en el orden actual de la lista. ¿Continuar?")) return; void run(async () => { const r = await numberBoxes({ data: { eventId: d.event.id, mode: "auto" } }); toast.success(`Cajas numeradas de la 1 a la ${r.boxes}`); }); }}><Hash className="mr-1 h-4 w-4" />Numerar de corrido (1 a {unitsTotal})</Button>
+          <Button size="sm" variant={clickMode ? "default" : "outline"} disabled={!d.prizes.length} onClick={() => setClickMode((v) => !v)}><MousePointerClick className="mr-1 h-4 w-4" />{clickMode ? "Terminar de numerar" : "Numerar tocando"}</Button>
+          <Button size="sm" variant="outline" disabled={!d.prizes.length} onClick={() => setDelivery(true)}><PackageCheck className="mr-1 h-4 w-4" />Lista de entrega</Button>
+          {boxed > 0 && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (!confirm("¿Quitar el número de todas las cajas?")) return; void run(() => numberBoxes({ data: { eventId: d.event.id, mode: "clear" } }), "Números de caja quitados"); }}><Eraser className="mr-1 h-4 w-4" />Quitar números</Button>}
+        </div>
+        {clickMode && <p className="rounded-md bg-muted px-3 py-2 text-sm" aria-live="polite">Toca «Poner caja» en cada premio, en el orden en que los vayas colocando. Siguiente caja libre: <strong>{freeBoxStart(d.prizes, 1)}</strong>.</p>}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium">Premios{unitsTotal !== d.prizes.length ? ` · ${unitsTotal} unidades en total` : ""}</h3>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={d.prizes.length < 2 || busy} title="Reordena todos los premios por nombre. Después puedes cambiar el orden de cualquiera desde su ficha." onClick={async () => { setBusy(true); try { await sortAz({ data: { eventId: d.event.id } }); toast.success("Premios ordenados de la A a la Z"); await reload(); } catch (e) { err(e); } finally { setBusy(false); } }}><ArrowDownAZ className="mr-1 h-4 w-4" />Ordenar alfabéticamente (A-Z)</Button>
-          <Button size="sm" onClick={() => setEdit({ title: "", donor: "", description: "", image_url: "", sort_order: d.prizes.length ? Math.max(...d.prizes.map((p) => p.sort_order)) + 1 : 1, units: 1, i18n: trOf(null) })}><Plus className="mr-1 h-4 w-4" />Añadir premio</Button>
+          <Button size="sm" onClick={() => setEdit({ title: "", donor: "", description: "", image_url: "", sort_order: d.prizes.length ? Math.max(...d.prizes.map((p) => p.sort_order)) + 1 : 1, units: 1, box: "", i18n: trOf(null) })}><Plus className="mr-1 h-4 w-4" />Añadir premio</Button>
         </div>
       </div>
       <div className="divide-y rounded-lg border bg-card">
@@ -412,14 +443,14 @@ function Prizes({ d, reload }: P) {
             <div key={p.id} className="flex flex-wrap items-center gap-3 p-3">
               {p.image_url ? <img src={getLudoyaImageUrl(p.image_url)} alt="" className="h-16 w-16 rounded-md bg-muted object-contain" loading="lazy" /> : <div className="flex h-16 w-16 items-center justify-center rounded-md bg-muted"><Gift className="h-6 w-6 text-muted-foreground" /></div>}
               <div className="min-w-0 flex-1 basis-48">
-                <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{p.title}</span>{p.units > 1 && <Badge variant="secondary">{p.units} unidades</Badge>}</div>
+                <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{p.title}</span>{p.units > 1 && <Badge variant="secondary">{p.units} unidades</Badge>}{p.box_start != null && <Badge variant="outline" className="tabular-nums">{boxLabel(p.box_start, p.units)}</Badge>}</div>
                 <div className="text-xs text-muted-foreground">{p.donor ? `Donado por ${p.donor}` : "Sin donante indicado"}</div>
-                {p.wins.map((w, i) => {
+                {p.wins.map((w) => {
                   const t = ticketById.get(w.ticket_id);
                   const who = t ? people.get(t.email_key) : null;
                   return (
                     <div key={w.id} className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                      {p.units > 1 && <span className="text-xs text-muted-foreground">Unidad {i + 1}</span>}
+                      {(p.units > 1 || p.box_start != null) && <span className="text-xs text-muted-foreground">{[p.units > 1 ? `Unidad ${w.unit}` : "", boxLabel(boxOf(p.box_start, w.unit)) ?? ""].filter(Boolean).join(" · ")}</span>}
                       <Badge><Trophy className="mr-1 h-3 w-3" />{t ? ticketLabel(t.number) : "—"} · {who?.nickname ?? "—"}</Badge>
                       <span className="text-xs text-muted-foreground">{who?.email}{w.notified_at ? " · avisado" : " · sin avisar"}</span>
                       <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={async () => { if (!confirm(`¿Anular este resultado de «${p.title}»? El número ${t ? ticketLabel(t.number) : ""} vuelve al bombo.`)) return; try { await clear({ data: { winId: w.id } }); await reload(); } catch (e) { err(e); } }}>Anular</Button>
@@ -428,8 +459,11 @@ function Prizes({ d, reload }: P) {
                 })}
               </div>
               <div className="flex items-center gap-1">
-                {left > 0 && <Button size="sm" disabled={!!stage} onClick={() => startDraw(p)}><Shuffle className="mr-1 h-4 w-4" />{p.units > 1 ? `Sortear unidad ${p.wins.length + 1}/${p.units}` : "Sortear"}</Button>}
-                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: p.id, title: p.title, donor: p.donor, description: p.description, image_url: p.image_url ?? "", sort_order: p.sort_order, units: p.units, i18n: trOf(p.i18n) })}><Pencil className="h-4 w-4" /></Button>
+                {clickMode && (p.box_start == null
+                  ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => setBox({ data: { prizeId: p.id, start: freeBoxStart(d.prizes, p.units) } }))}><Hash className="mr-1 h-4 w-4" />Poner {boxLabel(freeBoxStart(d.prizes, p.units), p.units)?.toLowerCase()}</Button>
+                  : <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => setBox({ data: { prizeId: p.id, start: null } }))}>Quitar número</Button>)}
+                {!clickMode && left > 0 && <Button size="sm" disabled={!!stage} onClick={() => startDraw(p)}><Shuffle className="mr-1 h-4 w-4" />{p.units > 1 ? `Sortear unidad ${p.wins.length + 1}/${p.units}` : "Sortear"}</Button>}
+                <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: p.id, title: p.title, donor: p.donor, description: p.description, image_url: p.image_url ?? "", sort_order: p.sort_order, units: p.units, box: p.box_start != null ? String(p.box_start) : "", i18n: trOf(p.i18n) })}><Pencil className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" title="Eliminar" onClick={async () => { if (!confirm(p.wins.length ? `«${p.title}» ya tiene ${p.wins.length} ${p.wins.length === 1 ? "resultado sorteado" : "resultados sorteados"}, que se perderán. ¿Eliminar el premio?` : `¿Eliminar el premio «${p.title}»?`)) return; try { await del({ data: { id: p.id } }); await reload(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
               </div>
             </div>
@@ -451,7 +485,9 @@ function Prizes({ d, reload }: P) {
               <div className="flex flex-wrap gap-3">
                 <div className="w-28"><Label htmlFor="sol-prize-units">Unidades</Label><Input id="sol-prize-units" type="number" min={1} max={99} value={edit.units} onChange={(e) => setEdit({ ...edit, units: Math.max(1, Math.min(99, Math.round(Number(e.target.value)) || 1)) })} /></div>
                 <div className="w-28"><Label htmlFor="sol-prize-order">Orden</Label><Input id="sol-prize-order" type="number" min={0} value={edit.sort_order} onChange={(e) => setEdit({ ...edit, sort_order: Number(e.target.value) })} /></div>
+                <div className="w-28"><Label htmlFor="sol-prize-box">Caja n.º</Label><Input id="sol-prize-box" type="number" min={1} max={9999} placeholder="—" value={edit.box} onChange={(e) => setEdit({ ...edit, box: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></div>
               </div>
+              {edit.box && edit.units > 1 && <p className="text-xs text-muted-foreground">Sus {edit.units} unidades ocuparán las {boxLabel(Number(edit.box), edit.units)?.toLowerCase()}.</p>}
               <p className="text-xs text-muted-foreground">Si hay varias copias del mismo juego, pon cuántas: se ve una sola tarjeta con «{edit.units > 1 ? edit.units : 3} unidades» y cada copia se sortea por separado.</p>
               <details className="rounded-lg border p-3" open={!!(edit.i18n.ca.title || edit.i18n.en.title || edit.i18n.ca.description || edit.i18n.en.description)}>
                 <summary className="cursor-pointer text-sm font-medium">Catalán e inglés (opcional)</summary>
@@ -475,13 +511,40 @@ function Prizes({ d, reload }: P) {
               </details>
             </div>
           )}
-          <DialogFooter><Button disabled={uploading || !edit?.title.trim()} onClick={async () => { if (!edit) return; try { await save({ data: { ...edit, eventId: d.event.id } }); setEdit(null); await reload(); } catch (e) { err(e); } }}>{uploading ? "Subiendo imagen…" : "Guardar"}</Button></DialogFooter>
+          <DialogFooter><Button disabled={uploading || !edit?.title.trim()} onClick={async () => { if (!edit) return; try { const { box, ...prize } = edit; await save({ data: { ...prize, box_start: box ? Number(box) : null, eventId: d.event.id } }); setEdit(null); await reload(); } catch (e) { err(e); } }}>{uploading ? "Subiendo imagen…" : "Guardar"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={delivery} onOpenChange={setDelivery}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Lista de entrega</DialogTitle></DialogHeader>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-muted-foreground">{delivered} de {unitsDrawn} premios sorteados entregados</span>
+            <label className="flex items-center gap-2"><Switch checked={onlyPending} onCheckedChange={setOnlyPending} />Solo por entregar</label>
+            <Button size="sm" variant="outline" className="ml-auto" onClick={deliveryCsv}><Download className="mr-1 h-4 w-4" />CSV</Button>
+          </div>
+          {boxed < unitsTotal && <p className="text-xs text-muted-foreground">Hay {unitsTotal - boxed} {unitsTotal - boxed === 1 ? "caja" : "cajas"} sin número: aparecen al final.</p>}
+          <div className="divide-y rounded-lg border">
+            {rows.filter((r) => !onlyPending || (r.win && !r.win.delivered_at)).map((r) => {
+              const w = r.win ? winnerOf(r.win.ticket_id) : null;
+              return (
+                <label key={r.key} className={`grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 p-2.5 text-sm ${r.win?.delivered_at ? "bg-muted/50" : ""}`}>
+                  <span className="font-display text-lg tabular-nums">{r.box ?? "—"}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{r.prize.title}{r.prize.units > 1 && <span className="font-normal text-muted-foreground"> · unidad {r.unit}/{r.prize.units}</span>}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{r.win ? `${w?.t ? ticketLabel(w.t.number) : "—"} · ${w?.who?.nickname ?? "—"}` : "Sin sortear"}</span>
+                  </span>
+                  {r.win ? <span className="flex items-center gap-2 text-xs"><Checkbox checked={!!r.win.delivered_at} disabled={busy} onCheckedChange={(v) => { const id = r.win!.id; void run(() => setDelivered({ data: { winId: id, delivered: v === true } })); }} />Entregado</span> : <span />}
+                </label>
+              );
+            })}
+          </div>
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!stage} onOpenChange={(o) => { if (!o && stage?.result) setStage(null); }}>
         <DialogContent className="text-center">
-          <DialogHeader><DialogTitle className="text-center">{stage?.prize.title}{stage && stage.prize.units > 1 ? ` · unidad ${stage.unit}/${stage.prize.units}` : ""}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-center">{stage?.prize.title}{stage && stage.prize.units > 1 ? ` · unidad ${stage.unit}/${stage.prize.units}` : ""}{stage && stage.prize.box_start != null ? ` · ${boxLabel(boxOf(stage.prize.box_start, stage.unit))}` : ""}</DialogTitle></DialogHeader>
           {stage && (
             <div className="space-y-3 py-4" aria-live="polite">
               <div className={`font-display text-7xl tabular-nums ${stage.result ? "text-primary" : "text-muted-foreground"}`}>{ticketLabel(stage.result?.number ?? stage.rolling ?? 0)}</div>

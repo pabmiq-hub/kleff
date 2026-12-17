@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventMethods, formatTickets, nextUnit, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
+import { eventMethods, formatTickets, boxClash, boxLabel, boxOf, deliveryRows, freeBoxStart, nextUnit, numberInOrder, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
 
 const base = { euros_per_ticket: 3, bonus_enabled: false, bonus_every: 10, bonus_tickets: 1 };
 
@@ -107,5 +107,41 @@ describe("forma de abono", () => {
 
   it("cada unidad cuenta como un premio", () => {
     expect(totalUnits([{ units: 3 }, { units: 1 }, { units: 2 }])).toBe(6);
+  });
+});
+
+describe("cajas de premios", () => {
+  const prizes = [{ id: "a", units: 1, box_start: null }, { id: "b", units: 2, box_start: null }, { id: "c", units: 1, box_start: null }];
+  it("numera de corrido y las unidades de un mismo juego quedan consecutivas", () => {
+    const n = numberInOrder(prizes);
+    expect([n.get("a"), n.get("b"), n.get("c")]).toEqual([1, 2, 4]);
+    expect(boxLabel(2, 2)).toBe("Cajas 2–3");
+    expect(boxLabel(4)).toBe("Caja 4");
+    expect(boxOf(2, 2)).toBe(3);
+    expect(boxOf(null, 1)).toBeNull();
+  });
+  it("dos premios nunca comparten un número de caja", () => {
+    const set = [{ id: "a", units: 1, box_start: 1 }, { id: "b", units: 2, box_start: 4 }];
+    expect(boxClash(set, "x", 5, 1)?.id).toBe("b");
+    expect(boxClash(set, "x", 3, 2)?.id).toBe("b");
+    expect(boxClash(set, "x", 2, 2)).toBeNull();
+    expect(boxClash(set, "b", 4, 3)).toBeNull();
+  });
+  it("al numerar tocando se usa el primer hueco donde caben todas las unidades", () => {
+    const set = [{ id: "a", units: 1, box_start: 1 }, { id: "b", units: 2, box_start: 4 }];
+    expect(freeBoxStart(set, 1)).toBe(2);
+    expect(freeBoxStart(set, 2)).toBe(2);
+    expect(freeBoxStart(set, 3)).toBe(6);
+    expect(freeBoxStart([], 3)).toBe(1);
+  });
+  it("la lista de entrega va por número de caja, una fila por unidad y las sin número al final", () => {
+    const rows = deliveryRows([
+      { id: "z", title: "Sin número", units: 1, box_start: null, wins: [] },
+      { id: "b", title: "Dixit", units: 2, box_start: 4, wins: [{ unit: 2 }] },
+      { id: "a", title: "Catan", units: 1, box_start: 1, wins: [] },
+    ]);
+    expect(rows.map((r) => r.box)).toEqual([1, 4, 5, null]);
+    expect(rows[2]?.win).toEqual({ unit: 2 });
+    expect(rows[1]?.win).toBeNull();
   });
 });

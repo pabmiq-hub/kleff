@@ -72,3 +72,46 @@ export function nextUnit(units: number, drawn: readonly number[]): number | null
 
 /** Premios que se reparten en total: cada unidad cuenta como un premio. */
 export const totalUnits = (prizes: readonly { units: number }[]) => prizes.reduce((s, p) => s + Math.max(1, p.units), 0);
+
+// ---- Cajas: número físico de cada unidad de premio, para la entrega ----
+export type Boxed = { id: string; units: number; box_start: number | null };
+export const BOX_MAX = 9999;
+
+/** Caja de una unidad concreta: la unidad n de un premio es su primera caja + n - 1. */
+export const boxOf = (start: number | null, unit: number) => (start == null ? null : start + unit - 1);
+
+/** «Caja 4» o «Cajas 4–6». Distinto de los números de la rifa (#004) para que no se confundan. */
+export const boxLabel = (start: number | null, units = 1) =>
+  start == null ? null : units > 1 ? `Cajas ${start}–${start + units - 1}` : `Caja ${start}`;
+
+/** Numeración de corrido en el orden dado: las unidades de un mismo premio quedan consecutivas. */
+export function numberInOrder(prizes: readonly { id: string; units: number }[], from = 1): Map<string, number> {
+  const out = new Map<string, number>();
+  let n = from;
+  for (const p of prizes) { out.set(p.id, n); n += Math.max(1, p.units); }
+  return out;
+}
+
+/** Premio con el que se pisarían las cajas start … start + units - 1, o null si están libres. */
+export function boxClash<T extends Boxed>(prizes: readonly T[], id: string | undefined, start: number, units: number): T | null {
+  const end = start + Math.max(1, units) - 1;
+  return prizes.find((p) => p.id !== id && p.box_start != null && p.box_start <= end && start <= p.box_start + Math.max(1, p.units) - 1) ?? null;
+}
+
+/** Primer hueco donde caben `units` cajas seguidas (rellena los huecos antes de seguir por el final). */
+export function freeBoxStart(prizes: readonly Boxed[], units: number, id?: string): number {
+  let start = 1;
+  for (;;) {
+    const clash = boxClash(prizes, id, start, units);
+    if (!clash) return start;
+    start = clash.box_start! + Math.max(1, clash.units);
+  }
+}
+
+/** Lista de entrega: una fila por unidad, por número de caja (las que no tienen número, al final). */
+export function deliveryRows<T extends { id: string; title: string; units: number; box_start: number | null; wins: readonly { unit: number }[] }>(prizes: readonly T[]) {
+  const rows: Array<{ key: string; prize: T; unit: number; box: number | null; win: T["wins"][number] | null }> = [];
+  for (const p of prizes) for (let u = 1; u <= Math.max(1, p.units); u++)
+    rows.push({ key: `${p.id}:${u}`, prize: p, unit: u, box: boxOf(p.box_start, u), win: p.wins.find((w) => w.unit === u) ?? null });
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => (a.r.box ?? Infinity) - (b.r.box ?? Infinity) || a.i - b.i).map((x) => x.r);
+}

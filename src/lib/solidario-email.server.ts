@@ -53,9 +53,9 @@ export function sendTicketsEmail(ev: Ev, p: { nickname: string; email: string; t
 }
 
 /** A cada persona premiada: sus números ganadores y el premio de cada uno. */
-export function sendWinnerEmail(ev: Ev, p: { nickname: string; email: string; lang: SolLang; wins: { number: number; prize: string; donor: string }[] }) {
+export function sendWinnerEmail(ev: Ev, p: { nickname: string; email: string; lang: SolLang; wins: { number: number; prize: string; donor: string; box?: number | null }[] }) {
   const t = solCopy[p.lang];
-  const rows = p.wins.map((w) => `<div style="padding:8px 0;border-top:1px solid #e5e0d5;"><strong>${ticketLabel(w.number)}</strong> · ${escape(w.prize)}${w.donor ? `<br><span style="font-size:13px;color:#6b6b6b;">${t.donatedBy} ${escape(w.donor)}</span>` : ""}</div>`).join("");
+  const rows = p.wins.map((w) => `<div style="padding:8px 0;border-top:1px solid #e5e0d5;"><strong>${ticketLabel(w.number)}</strong> · ${escape(w.prize)}${w.box != null ? ` · <strong>${t.boxLabel(w.box)}</strong>` : ""}${w.donor ? `<br><span style="font-size:13px;color:#6b6b6b;">${t.donatedBy} ${escape(w.donor)}</span>` : ""}</div>`).join("");
   const body = `
     <h1 style="font-size:22px;margin:0 0 12px;">${t.mailWinTitle(escape(p.nickname))}</h1>
     <p>${t.mailWinText(escape(ev.title), p.wins.length)}</p>

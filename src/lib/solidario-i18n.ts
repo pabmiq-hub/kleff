@@ -156,6 +156,7 @@ const es = {
   mailWinCollect: (n: number) => `Responde a este correo y te contamos cómo recoger ${n === 1 ? "tu premio" : "tus premios"}. ¡Gracias por tu aportación!`,
   mailWinSubject: (t: string) => `¡Te ha tocado un premio en ${t}!`,
   mailWinPreview: "Uno de tus números ha sido premiado",
+  boxLabel: (n: number) => `Caja ${n}`,
 };
 export type SolCopy = typeof es;
 
@@ -248,6 +249,7 @@ const ca: SolCopy = {
   mailWinCollect: (n) => `Respon a aquest correu i t'expliquem com recollir ${n === 1 ? "el teu premi" : "els teus premis"}. Gràcies per la teva aportació!`,
   mailWinSubject: (t) => `T'ha tocat un premi a ${t}!`,
   mailWinPreview: "Un dels teus números ha estat premiat",
+  boxLabel: (n) => `Caixa ${n}`,
 };
 
 const en: SolCopy = {
@@ -339,6 +341,7 @@ const en: SolCopy = {
   mailWinCollect: (n) => `Reply to this email and we'll tell you how to collect your ${n === 1 ? "prize" : "prizes"}. Thank you for your contribution!`,
   mailWinSubject: (t) => `You've won a prize at ${t}!`,
   mailWinPreview: "One of your numbers has won a prize",
+  boxLabel: (n) => `Box ${n}`,
 };
 
 export const solCopy: Record<SolLang, SolCopy> = { es, ca, en };
