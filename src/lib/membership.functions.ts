@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   isPartnerVisiblePublicly,
   normalizeEmail,
+  membershipApplicationSchema,
   type ApplicationLocale,
   type MembershipApplication,
   type PartnerDiscount,
@@ -63,18 +64,7 @@ export const listActivePartnerDiscounts = createServerFn({ method: "GET" }).hand
 // ---------------- Public: submit membership application ----------------
 
 export const submitMembershipApplication = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        fullName: z.string().trim().min(2).max(120),
-        email: z.string().trim().email().max(255),
-        phone: z.string().trim().max(40).optional().default(""),
-        notes: z.string().trim().max(600).optional().default(""),
-        locale: z.enum(["es", "ca", "en"]).optional().default("es"),
-        website: z.string().max(100).optional().default(""), // honeypot
-      })
-      .parse(input),
-  )
+  .inputValidator((input: unknown) => membershipApplicationSchema.parse(input))
   .handler(async ({ data }) => {
     if (data.website.trim().length > 0) {
       return { ok: true as const, status: "submitted" as const };
@@ -101,10 +91,10 @@ export const submitMembershipApplication = createServerFn({ method: "POST" })
     }
 
     const { error } = await supabaseAdmin.from("membership_applications").insert({
-      full_name: data.fullName,
+      full_name: "",
       email,
-      phone: data.phone || null,
-      notes: data.notes || null,
+      phone: null,
+      notes: null,
       locale: data.locale as ApplicationLocale,
       status: "pending",
     });

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export interface PartnerDiscount {
   id: string;
   nombre: string;
@@ -76,3 +78,9 @@ export function isPartnerVisiblePublicly(partner: {
 }): boolean {
   return Boolean(partner.activa) && typeof partner.descuento_porcentaje === "number" && partner.descuento_porcentaje > 0;
 }
+/** Public request collects email only; personal details belong to invitation acceptance. */
+export const membershipApplicationSchema = z.object({
+  email: z.string().trim().email().max(255).transform(normalizeEmail),
+  locale: z.enum(["es", "ca", "en"]).optional().default("es"),
+  website: z.string().max(100).optional().default(""),
+});

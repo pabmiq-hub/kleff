@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   KLEFF_DIE_FACES,
+  membershipApplicationSchema,
   formatDiscountPercent,
   isPartnerVisiblePublicly,
   isValidDieCorner,
@@ -39,5 +40,16 @@ describe("membership helpers", () => {
     expect(formatDiscountPercent(10, "es")).toBe("10%");
     expect(formatDiscountPercent(7.5, "es")).toBe("7,5%");
     expect(formatDiscountPercent(7.5, "en")).toBe("7.5%");
+  });
+});
+describe("email-only membership applications", () => {
+  it("accepts a request with only email and normalizes it", () => {
+    expect(membershipApplicationSchema.parse({ email: "  Kleffer@example.com " })).toEqual({ email: "kleffer@example.com", locale: "es", website: "" });
+  });
+  it("rejects invalid email addresses", () => {
+    expect(membershipApplicationSchema.safeParse({ email: "not-an-email" }).success).toBe(false);
+  });
+  it("does not collect personal details before invitation acceptance", () => {
+    expect(membershipApplicationSchema.parse({ email: "kleffer@example.com", fullName: "Name", phone: "123", notes: "Note", locale: "en" })).toEqual({ email: "kleffer@example.com", locale: "en", website: "" });
   });
 });

@@ -105,7 +105,7 @@ function InvitationsPage() {
   };
 
   const handleRejectApp = async (app: MembershipApplication) => {
-    if (!confirm(`¿Descartar la solicitud de ${app.full_name} (${app.email})?`)) return;
+    if (!confirm(`¿Descartar la solicitud de ${app.full_name ? `${app.full_name} (${app.email})` : app.email}?`)) return;
     setBusyAppId(app.id);
     try {
       await rejectAppFn({ data: { id: app.id } });
@@ -156,7 +156,7 @@ function InvitationsPage() {
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold text-sm">{app.full_name}</p>
+                    <p className="font-semibold text-sm">{app.full_name || app.email}</p>
                     <Badge variant="outline" className="text-[11px] uppercase">
                       {app.locale}
                     </Badge>
@@ -201,7 +201,7 @@ function InvitationsPage() {
                 className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink/70 py-1.5 border-b border-ink/5 last:border-0"
               >
                 <span>
-                  <strong className="text-ink">{app.full_name}</strong> ({app.email})
+                  <strong className="text-ink">{app.full_name || app.email}</strong>{app.full_name ? ` (${app.email})` : ""}
                 </span>
                 <span>
                   {app.status === "approved" ? "Aprobada" : "Descartada"} ·{" "}
