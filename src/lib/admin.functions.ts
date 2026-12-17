@@ -2,22 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { createHash, randomBytes } from "crypto";
 import { sendEmailSafe } from "@/lib/email/send.server";
 import { invitationEmail } from "@/lib/email/templates.server";
 import { inviteDecision, type InviteDecision } from "@/lib/member-invite";
 
 
 // ---------------- Helpers ----------------
-
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-function generateInviteToken(): { raw: string; hash: string } {
-  const raw = randomBytes(32).toString("base64url");
-  return { raw, hash: hashToken(raw) };
-}
 
 async function assertSuperAdmin(userId: string): Promise<void> {
   const { data, error } = await supabaseAdmin
@@ -65,6 +55,7 @@ async function nextMemberNumber(): Promise<number> {
 export const validateInvitation = createServerFn({ method: "POST" })
   .inputValidator((input: { token: string }) => z.object({ token: z.string().min(10).max(200) }).parse(input))
   .handler(async ({ data }) => {
+    const { hashToken } = await import("@/lib/member-invite.server");
     const tokenHash = hashToken(data.token);
     const { data: invite, error } = await supabaseAdmin
       .from("invitations")
@@ -112,6 +103,7 @@ const profileSchema = z.object({
 export const acceptInvitation = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => profileSchema.parse(input))
   .handler(async ({ data }) => {
+    const { hashToken } = await import("@/lib/member-invite.server");
     const tokenHash = hashToken(data.token);
 
     // Validate invitation

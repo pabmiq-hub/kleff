@@ -5,7 +5,7 @@ import { invitationEmail } from "@/lib/email/templates.server";
 import { inviteDecision, type InviteDecision } from "@/lib/member-invite";
 import { normalizeEmail } from "@/lib/membership";
 
-function hashToken(token: string): string {
+export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
