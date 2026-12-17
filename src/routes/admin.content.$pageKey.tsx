@@ -29,10 +29,18 @@ export const Route = createFileRoute("/admin/content/$pageKey")({
   component: PageEditor,
 });
 
+type EditLocale = "es" | "ca" | "en";
+const EDIT_LOCALES: { code: EditLocale; label: string }[] = [
+  { code: "es", label: "Castellano" },
+  { code: "ca", label: "Català" },
+  { code: "en", label: "English" },
+];
+
 function PageEditor() {
   const { schema } = Route.useLoaderData();
   const [activeKey, setActiveKey] = useState(schema.sections[0]?.key ?? "");
   const activeSection = schema.sections.find((s: SectionSchema) => s.key === activeKey) ?? schema.sections[0];
+  const [locale, setLocale] = useState<EditLocale>("es");
 
   return (
     <div className="space-y-6">
@@ -56,6 +64,23 @@ function PageEditor() {
         </div>
       </header>
 
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Idioma que editas">
+        <span className="text-xs uppercase tracking-wider text-ink/40 mr-1">Idioma</span>
+        {EDIT_LOCALES.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            aria-pressed={locale === l.code}
+            onClick={() => setLocale(l.code)}
+            className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
+              locale === l.code ? "bg-coral text-ink font-semibold" : "bg-ink/10 text-ink/70 hover:bg-ink/15"
+            }`}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+
       <div className="grid lg:grid-cols-[260px_1fr] gap-6">
         <nav className="space-y-1">
           <p className="text-xs uppercase tracking-wider text-ink/40 px-3 mb-2">Zonas editables</p>
@@ -74,13 +99,13 @@ function PageEditor() {
           ))}
         </nav>
 
-        {activeSection && <SectionEditor key={activeSection.key} section={activeSection} />}
+        {activeSection && <SectionEditor key={`${activeSection.key}:${locale}`} section={activeSection} locale={locale} />}
       </div>
     </div>
   );
 }
 
-function SectionEditor({ section }: { section: SectionSchema }) {
+function SectionEditor({ section, locale }: { section: SectionSchema; locale: EditLocale }) {
   const get = useServerFn(adminGetSection);
   const save = useServerFn(adminSaveSection);
   const [content, setContent] = useState<Record<string, unknown>>(section.defaults);
@@ -90,7 +115,7 @@ function SectionEditor({ section }: { section: SectionSchema }) {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    get({ data: { sectionKey: section.key } })
+    get({ data: { sectionKey: section.key, locale } })
       .then((r) => {
         if (cancelled) return;
         const stored = (r.section?.content ?? null) as Record<string, unknown> | null;
@@ -101,12 +126,12 @@ function SectionEditor({ section }: { section: SectionSchema }) {
     return () => {
       cancelled = true;
     };
-  }, [section.key]);
+  }, [section.key, locale]);
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await save({ data: { sectionKey: section.key, content, schemaVersion: 1 } });
+      await save({ data: { sectionKey: section.key, content, schemaVersion: 1, locale } });
       toast.success("Cambios guardados");
     } catch (e) {
       toast.error((e as Error).message);
@@ -125,6 +150,11 @@ function SectionEditor({ section }: { section: SectionSchema }) {
         <h2 className="font-display text-2xl font-semibold">{section.label}</h2>
         {section.description && <p className="text-sm text-ink/60 mt-1">{section.description}</p>}
         <p className="text-xs font-mono text-ink/30 mt-1">{section.key}</p>
+        <p className="text-sm text-ink/60 mt-3 rounded-lg bg-ink/5 px-3 py-2">
+          {locale === "es"
+            ? "Al guardar el castellano, el catalán y el inglés de esta zona se vuelven a traducir automáticamente y sustituyen lo que hubiera."
+            : "Este cambio solo afecta a este idioma. Si después guardas esta zona en castellano, se volverá a traducir y lo sustituirá."}
+        </p>
       </div>
 
       <div className="space-y-5">
