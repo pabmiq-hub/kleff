@@ -9,6 +9,7 @@ import { EditorProvider } from "@/editor/EditorProvider";
 import { EditorOverlay } from "@/editor/EditorOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { CookieConsent } from "@/components/site/CookieConsent";
+import { CONSENT_DEFAULTS_SCRIPT } from "@/lib/consentDefaults";
 
 function NotFoundComponent() {
   return (
@@ -57,6 +58,7 @@ export const Route = createRootRoute({
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/bAnIbqAHB3bI0vZgvtW7HqSDclV2/social-images/social-1777293925502-board-games-juegos-de-mesa-kleff-barcelona.webp" },
     ],
     scripts: [
+      { children: CONSENT_DEFAULTS_SCRIPT },
       {
         type: "application/ld+json",
         children: JSON.stringify({

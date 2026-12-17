@@ -179,7 +179,7 @@ Usamos la analítica de Lovable, que no utiliza cookies, no guarda nada en tu di
 
 Registra las páginas visitadas, de dónde llega la visita, el país, el navegador, el sistema operativo y el tipo de dispositivo, el tiempo de permanencia, la velocidad de carga, los errores y los clics en botones y enlaces. Los datos detallados se conservan 90 días y los resúmenes diarios, un año.
 
-Registramos los clics para todas las visitas, salvo que tu navegador envíe una señal de Control Global de Privacidad (GPC). Contamos estadísticas básicas de visita para todas las personas, con independencia de lo que elijas en el aviso de cookies: páginas visitadas, tiempo en página, velocidad de carga y errores. Esto no usa cookies ni te identifica.
+Donde preguntamos primero, solo registramos los clics después de que aceptes. En el resto de lugares, los registramos hasta que digas que no. Si tu navegador envía una señal de Control Global de Privacidad (GPC), nunca los registramos. Tu elección se guarda en tu navegador durante 6 meses si rechazas y 12 meses si aceptas. Contamos estadísticas básicas de visita para todas las personas, con independencia de lo que elijas en el aviso de cookies: páginas visitadas, tiempo en página, velocidad de carga y errores. Esto no usa cookies ni te identifica.
 
 ## 3. Base jurídica
 
@@ -219,7 +219,7 @@ Si consideras que no hemos atendido correctamente tu solicitud, puedes reclamar 
 
 ## 7. Menores de edad
 
-Las actividades de KLEFF se dirigen a personas adultas, salvo que una actividad indique otra cosa. No recogemos conscientemente datos de menores de 14 años sin el consentimiento de sus padres, madres o tutores.
+En las actividades de KLEFF pueden participar menores de edad acompañados de una persona adulta, salvo en las actividades que indiquen una edad mínima. Los datos de menores de 14 años solo se tratan con el consentimiento de sus padres, madres o tutores legales. No tomamos fotografías ni vídeos de menores salvo autorización expresa de sus tutores legales.
 
 ## 8. Seguridad
 
@@ -253,7 +253,7 @@ Medimos el uso de la web con la analítica de Lovable, que no utiliza cookies, n
 
 Registra las páginas visitadas, de dónde llega la visita, el país, el navegador, el sistema operativo y el tipo de dispositivo, el tiempo de permanencia, la velocidad de carga, los errores y los clics en botones y enlaces. Los datos detallados se conservan 90 días y los resúmenes diarios, un año.
 
-Registramos los clics para todas las visitas, salvo que tu navegador envíe una señal de Control Global de Privacidad (GPC). Contamos estadísticas básicas de visita para todas las personas, con independencia de lo que elijas en el aviso de cookies: páginas visitadas, tiempo en página, velocidad de carga y errores. Esto no usa cookies ni te identifica.
+Donde preguntamos primero, solo registramos los clics después de que aceptes. En el resto de lugares, los registramos hasta que digas que no. Si tu navegador envía una señal de Control Global de Privacidad (GPC), nunca los registramos. Tu elección se guarda en tu navegador durante 6 meses si rechazas y 12 meses si aceptas. Contamos estadísticas básicas de visita para todas las personas, con independencia de lo que elijas en el aviso de cookies: páginas visitadas, tiempo en página, velocidad de carga y errores. Esto no usa cookies ni te identifica.
 
 ## 4. Contenidos de terceros
 
@@ -261,7 +261,7 @@ Algunas páginas pueden mostrar vídeos de YouTube o Vimeo, y la web carga tipog
 
 ## 5. Cómo gestionar tu elección
 
-Puedes abrir de nuevo el panel de preferencias con el botón de esta página o con el enlace «Preferencias de cookies» del pie. Tu elección se guarda en tu navegador hasta que la cambies o borres los datos de navegación. Si en el futuro incorporamos cookies analíticas o de marketing, solo se activarán si las has aceptado.
+Puedes abrir de nuevo el panel de preferencias con el botón de esta página o con el enlace «Preferencias de cookies» del pie. Si rechazas, dejamos de registrar tus clics. Tu elección se guarda en tu navegador durante 6 meses si rechazas y 12 meses si aceptas, o hasta que la cambies o borres los datos de navegación. Si en el futuro incorporamos cookies analíticas o de marketing, solo se activarán si las has aceptado.
 
 También puedes borrar o bloquear las cookies y el almacenamiento local desde la configuración de tu navegador. Si lo haces, se cerrará tu sesión y la web dejará de reconocer tu perfil en las actividades en curso.
 
@@ -285,10 +285,13 @@ KLEFF organiza noches de juegos, torneos, eventos de Slow Friending, partidas de
 - Los datos de la inscripción deben ser reales y propios. No se admite más de una inscripción por persona y actividad.
 - Algunas actividades tienen plazas limitadas o repartidas por franja de edad o género. La plaza queda confirmada cuando se cumplen las condiciones indicadas en el formulario (por ejemplo, el pago).
 - Si no puedes asistir, avísanos con la mayor antelación posible para liberar tu plaza.
+- Los menores de edad pueden participar acompañados de una persona adulta, salvo en las actividades que indiquen una edad mínima.
 
 ## 4. Precios, pagos y devoluciones
 
-Muchas actividades son gratuitas con la consumición mínima que establezca el local; otras tienen un precio que se indica antes de inscribirte. El pago se realiza por el medio señalado en cada actividad (plataforma de venta de entradas, transferencia, Bizum o efectivo). Las condiciones de cancelación y devolución son las indicadas en cada actividad; si no se indica nada, escríbenos a ${C.companyEmail} y estudiaremos tu caso. Si KLEFF cancela una actividad de pago, se devolverá el importe abonado.
+Algunas actividades solo requieren hacer una consumición al inicio: se gestiona en el momento de acceder al espacio y no hay pago por adelantado.
+
+Otras actividades requieren un abono previo, cuyo importe se indica antes de inscribirte y que se realiza por el medio señalado en cada actividad (plataforma de venta de entradas, transferencia, Bizum o efectivo). En estas actividades **no es posible obtener un reembolso**, salvo que KLEFF cancele la actividad por causas de fuerza mayor, como la indisponibilidad del espacio, un número insuficiente de participantes para el desarrollo adecuado de la actividad, causas meteorológicas u otras similares. En ese caso se devolverá el importe abonado.
 
 ## 5. Socios y socias
 
@@ -326,7 +329,7 @@ KLEFF es una comunidad inclusiva, multilingüe y respetuosa. No se toleran condu
 
 ## 11. Imágenes de las actividades
 
-En las actividades pueden tomarse fotografías o vídeos para difundir la actividad del club. Si no quieres aparecer, díselo a la organización en el evento o escríbenos a ${C.companyEmail}.
+En las actividades pueden tomarse fotografías o vídeos para difundir la actividad del club. Si no quieres aparecer, díselo a la organización en el evento o escríbenos a ${C.companyEmail}. No se toman fotografías ni vídeos de menores salvo autorización expresa de sus tutores legales.
 
 ## 12. Responsabilidad
 
@@ -344,7 +347,7 @@ Estos Términos se rigen por la legislación española. Las partes se someten a 
   inventoryTitle: "Cookies y almacenamiento que utilizamos",
   inventory: [
     { name: "Cookie técnica de alojamiento", provider: "Lovable (alojamiento)", category: "necesaria", purpose: "Garantiza que todas las páginas que cargas pertenecen a la misma versión del sitio. No contiene información sobre ti.", duration: "Hasta 7 días" },
-    { name: "kleff-cookie-consent / konektum_cookie_consent", provider: "kleff.es (almacenamiento local)", category: "necesaria", purpose: "Guarda tu respuesta al aviso de cookies para no volver a preguntarte.", duration: "Hasta que la cambies o borres los datos del navegador" },
+    { name: "cookie_consent_analytics / cookie_consent_advertising", provider: "kleff.es (almacenamiento local)", category: "necesaria", purpose: "Guarda tu respuesta al aviso de cookies para no volver a preguntarte.", duration: "6 meses si rechazas, 12 meses si aceptas" },
     { name: "Sesión de socios y administración", provider: "kleff.es (almacenamiento local)", category: "necesaria", purpose: "Mantiene iniciada tu sesión en el área de socios o de administración.", duration: "Hasta que cierres sesión o caduque" },
     { name: "kon_account_session", provider: "kleff.es (almacenamiento local)", category: "necesaria", purpose: "Mantiene tu acceso a «Mi cuenta» tras introducir el código enviado a tu correo.", duration: "30 días" },
     { name: "Identificadores de participación", provider: "kleff.es (almacenamiento local)", category: "necesaria", purpose: "Reconocen tu perfil con pseudónimo en partidas, misiones, Hitster, concursos y paneles de evento para que puedas retomar la actividad en ese dispositivo.", duration: "Hasta que borres los datos del navegador" },
@@ -487,7 +490,7 @@ Fem servir l'analítica de Lovable, que no utilitza galetes, no desa res al teu 
 
 Registra les pàgines visitades, d'on arriba la visita, el país, el navegador, el sistema operatiu i el tipus de dispositiu, el temps de permanència, la velocitat de càrrega, els errors i els clics en botons i enllaços. Les dades detallades es conserven 90 dies i els resums diaris, un any.
 
-Registrem els clics per a totes les visites, llevat que el teu navegador enviï un senyal de Control Global de Privacitat (GPC). Comptem estadístiques bàsiques de visita per a tothom, independentment del que triïs a l'avís de galetes: pàgines visitades, temps a la pàgina, velocitat de càrrega i errors. Això no fa servir galetes ni t'identifica.
+On preguntem primer, només registrem els clics després que acceptis. A la resta de llocs, els registrem fins que diguis que no. Si el teu navegador envia un senyal de Control Global de Privacitat (GPC), no els registrem mai. La teva elecció es desa al teu navegador durant 6 mesos si rebutges i 12 mesos si acceptes. Comptem estadístiques bàsiques de visita per a tothom, independentment del que triïs a l'avís de galetes: pàgines visitades, temps a la pàgina, velocitat de càrrega i errors. Això no fa servir galetes ni t'identifica.
 
 ## 3. Base jurídica
 
@@ -527,7 +530,7 @@ Si consideres que no hem atès correctament la teva sol·licitud, pots reclamar 
 
 ## 7. Menors d'edat
 
-Les activitats de KLEFF s'adrecen a persones adultes, llevat que una activitat indiqui una altra cosa. No recollim conscientment dades de menors de 14 anys sense el consentiment dels seus pares, mares o tutors.
+A les activitats de KLEFF hi poden participar menors d'edat acompanyats d'una persona adulta, llevat de les activitats que indiquin una edat mínima. Les dades de menors de 14 anys només es tracten amb el consentiment dels seus pares, mares o tutors legals. No fem fotografies ni vídeos de menors llevat d'autorització expressa dels seus tutors legals.
 
 ## 8. Seguretat
 
@@ -561,7 +564,7 @@ Mesurem l'ús de la web amb l'analítica de Lovable, que no utilitza galetes, no
 
 Registra les pàgines visitades, d'on arriba la visita, el país, el navegador, el sistema operatiu i el tipus de dispositiu, el temps de permanència, la velocitat de càrrega, els errors i els clics en botons i enllaços. Les dades detallades es conserven 90 dies i els resums diaris, un any.
 
-Registrem els clics per a totes les visites, llevat que el teu navegador enviï un senyal de Control Global de Privacitat (GPC). Comptem estadístiques bàsiques de visita per a tothom, independentment del que triïs a l'avís de galetes: pàgines visitades, temps a la pàgina, velocitat de càrrega i errors. Això no fa servir galetes ni t'identifica.
+On preguntem primer, només registrem els clics després que acceptis. A la resta de llocs, els registrem fins que diguis que no. Si el teu navegador envia un senyal de Control Global de Privacitat (GPC), no els registrem mai. La teva elecció es desa al teu navegador durant 6 mesos si rebutges i 12 mesos si acceptes. Comptem estadístiques bàsiques de visita per a tothom, independentment del que triïs a l'avís de galetes: pàgines visitades, temps a la pàgina, velocitat de càrrega i errors. Això no fa servir galetes ni t'identifica.
 
 ## 4. Continguts de tercers
 
@@ -569,7 +572,7 @@ Algunes pàgines poden mostrar vídeos de YouTube o Vimeo, i la web carrega tipo
 
 ## 5. Com gestionar la teva elecció
 
-Pots tornar a obrir el panell de preferències amb el botó d'aquesta pàgina o amb l'enllaç «Preferències de galetes» del peu. La teva elecció es desa al teu navegador fins que la canviïs o esborris les dades de navegació. Si en el futur incorporem galetes analítiques o de màrqueting, només s'activaran si les has acceptades.
+Pots tornar a obrir el panell de preferències amb el botó d'aquesta pàgina o amb l'enllaç «Preferències de galetes» del peu. Si rebutges, deixem de registrar els teus clics. La teva elecció es desa al teu navegador durant 6 mesos si rebutges i 12 mesos si acceptes, o fins que la canviïs o esborris les dades de navegació. Si en el futur incorporem galetes analítiques o de màrqueting, només s'activaran si les has acceptades.
 
 També pots esborrar o bloquejar les galetes i l'emmagatzematge local des de la configuració del teu navegador. Si ho fas, es tancarà la teva sessió i la web deixarà de reconèixer el teu perfil a les activitats en curs.
 
@@ -593,10 +596,13 @@ KLEFF organitza nits de jocs, torneigs, esdeveniments de Slow Friending, partide
 - Les dades de la inscripció han de ser reals i pròpies. No s'admet més d'una inscripció per persona i activitat.
 - Algunes activitats tenen places limitades o repartides per franja d'edat o gènere. La plaça queda confirmada quan es compleixen les condicions indicades al formulari (per exemple, el pagament).
 - Si no pots assistir-hi, avisa'ns amb la màxima antelació possible per alliberar la teva plaça.
+- Els menors d'edat hi poden participar acompanyats d'una persona adulta, llevat de les activitats que indiquin una edat mínima.
 
 ## 4. Preus, pagaments i devolucions
 
-Moltes activitats són gratuïtes amb la consumició mínima que estableixi el local; d'altres tenen un preu que s'indica abans d'inscriure't. El pagament es fa pel mitjà assenyalat a cada activitat (plataforma de venda d'entrades, transferència, Bizum o efectiu). Les condicions de cancel·lació i devolució són les indicades a cada activitat; si no s'hi indica res, escriu-nos a ${C.companyEmail} i estudiarem el teu cas. Si KLEFF cancel·la una activitat de pagament, es retornarà l'import abonat.
+Algunes activitats només requereixen fer una consumició a l'inici: es gestiona en el moment d'accedir a l'espai i no hi ha pagament per avançat.
+
+Altres activitats requereixen un abonament previ, l'import del qual s'indica abans d'inscriure't i que es fa pel mitjà assenyalat a cada activitat (plataforma de venda d'entrades, transferència, Bizum o efectiu). En aquestes activitats **no és possible obtenir un reemborsament**, llevat que KLEFF cancel·li l'activitat per causes de força major, com ara la indisponibilitat de l'espai, un nombre insuficient de participants per al desenvolupament adequat de l'activitat, causes meteorològiques o altres de similars. En aquest cas es retornarà l'import abonat.
 
 ## 5. Socis i sòcies
 
@@ -634,7 +640,7 @@ KLEFF és una comunitat inclusiva, multilingüe i respectuosa. No es toleren con
 
 ## 11. Imatges de les activitats
 
-A les activitats es poden fer fotografies o vídeos per difondre l'activitat del club. Si no hi vols aparèixer, digues-ho a l'organització a l'esdeveniment o escriu-nos a ${C.companyEmail}.
+A les activitats es poden fer fotografies o vídeos per difondre l'activitat del club. Si no hi vols aparèixer, digues-ho a l'organització a l'esdeveniment o escriu-nos a ${C.companyEmail}. No es fan fotografies ni vídeos de menors llevat d'autorització expressa dels seus tutors legals.
 
 ## 12. Responsabilitat
 
@@ -652,7 +658,7 @@ Aquests Termes es regeixen per la legislació espanyola. Les parts se sotmeten a
   inventoryTitle: "Galetes i emmagatzematge que fem servir",
   inventory: [
     { name: "Galeta tècnica d'allotjament", provider: "Lovable (allotjament)", category: "necessària", purpose: "Garanteix que totes les pàgines que carregues pertanyen a la mateixa versió del lloc. No conté informació sobre tu.", duration: "Fins a 7 dies" },
-    { name: "kleff-cookie-consent / konektum_cookie_consent", provider: "kleff.es (emmagatzematge local)", category: "necessària", purpose: "Desa la teva resposta a l'avís de galetes per no tornar-te a preguntar.", duration: "Fins que la canviïs o esborris les dades del navegador" },
+    { name: "cookie_consent_analytics / cookie_consent_advertising", provider: "kleff.es (emmagatzematge local)", category: "necessària", purpose: "Desa la teva resposta a l'avís de galetes per no tornar-te a preguntar.", duration: "6 mesos si rebutges, 12 mesos si acceptes" },
     { name: "Sessió de socis i administració", provider: "kleff.es (emmagatzematge local)", category: "necessària", purpose: "Manté iniciada la teva sessió a l'àrea de socis o d'administració.", duration: "Fins que tanquis la sessió o caduqui" },
     { name: "kon_account_session", provider: "kleff.es (emmagatzematge local)", category: "necessària", purpose: "Manté el teu accés a «El meu compte» després d'introduir el codi enviat al teu correu.", duration: "30 dies" },
     { name: "Identificadors de participació", provider: "kleff.es (emmagatzematge local)", category: "necessària", purpose: "Reconeixen el teu perfil amb pseudònim en partides, missions, Hitster, concursos i panells d'esdeveniment perquè puguis reprendre l'activitat en aquell dispositiu.", duration: "Fins que esborris les dades del navegador" },
@@ -795,7 +801,7 @@ We use Lovable's analytics, which uses no cookies, stores nothing on your device
 
 It records the pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and clicks on buttons and links. Detailed data is kept for 90 days and daily summaries for a year.
 
-We record clicks for every visitor, unless your browser sends a Global Privacy Control signal. We count basic visit statistics for every visitor, whatever you choose on our cookie banner: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.
+Where we ask first, we record clicks only after you accept. Elsewhere, we record them until you say no. If your browser sends a Global Privacy Control signal, we never record them. Your choice is saved in your browser for 6 months after you reject and 12 months after you accept. We count basic visit statistics for every visitor, whatever you choose on our cookie banner: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.
 
 ## 3. Legal basis
 
@@ -835,7 +841,7 @@ If you believe we have not dealt with your request properly, you can lodge a com
 
 ## 7. Minors
 
-KLEFF activities are aimed at adults, unless an activity states otherwise. We do not knowingly collect data from children under 14 without the consent of their parents or guardians.
+Minors can take part in KLEFF activities when accompanied by an adult, except in activities that state a minimum age. Data of children under 14 is only processed with the consent of their parents or legal guardians. We do not take photographs or videos of minors without the express authorisation of their legal guardians.
 
 ## 8. Security
 
@@ -869,7 +875,7 @@ We measure use of the website with Lovable's analytics, which uses no cookies, s
 
 It records the pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and clicks on buttons and links. Detailed data is kept for 90 days and daily summaries for a year.
 
-We record clicks for every visitor, unless your browser sends a Global Privacy Control signal. We count basic visit statistics for every visitor, whatever you choose on our cookie banner: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.
+Where we ask first, we record clicks only after you accept. Elsewhere, we record them until you say no. If your browser sends a Global Privacy Control signal, we never record them. Your choice is saved in your browser for 6 months after you reject and 12 months after you accept. We count basic visit statistics for every visitor, whatever you choose on our cookie banner: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.
 
 ## 4. Third-party content
 
@@ -877,7 +883,7 @@ Some pages may show YouTube or Vimeo videos, and the website loads fonts from Go
 
 ## 5. How to manage your choice
 
-You can reopen the preferences panel with the button on this page or with the “Cookie preferences” link in the footer. Your choice is saved in your browser until you change it or clear your browsing data. If we add analytics or marketing cookies in the future, they will only be switched on if you have accepted them.
+You can reopen the preferences panel with the button on this page or with the “Cookie preferences” link in the footer. If you reject, we stop recording your clicks. Your choice is saved in your browser for 6 months after you reject and 12 months after you accept, or until you change it or clear your browsing data. If we add analytics or marketing cookies in the future, they will only be switched on if you have accepted them.
 
 You can also delete or block cookies and local storage in your browser settings. If you do, you will be signed out and the website will no longer recognise your profile in ongoing activities.
 
@@ -901,10 +907,13 @@ KLEFF organises game nights, tournaments, Slow Friending events, mystery games, 
 - The details you sign up with must be real and your own. Only one sign-up per person and activity is allowed.
 - Some activities have limited places or places split by age range or gender. Your place is confirmed when the conditions stated in the form are met (for example, payment).
 - If you cannot attend, please tell us as early as possible so we can free up your place.
+- Minors can take part when accompanied by an adult, except in activities that state a minimum age.
 
 ## 4. Prices, payments and refunds
 
-Many activities are free with the minimum spend set by the venue; others have a price that is shown before you sign up. Payment is made by the method stated for each activity (ticketing platform, bank transfer, Bizum or cash). Cancellation and refund conditions are those stated for each activity; if nothing is stated, write to us at ${C.companyEmail} and we will look at your case. If KLEFF cancels a paid activity, the amount paid will be refunded.
+Some activities only require you to buy a drink or food item at the start: this is handled when you enter the venue and there is no payment in advance.
+
+Other activities require payment in advance; the amount is shown before you sign up and is paid by the method stated for each activity (ticketing platform, bank transfer, Bizum or cash). For these activities **no refund is possible**, unless KLEFF cancels the activity for reasons of force majeure, such as the venue being unavailable, too few participants for the activity to run properly, weather conditions or similar causes. In that case the amount paid will be refunded.
 
 ## 5. Members
 
@@ -942,7 +951,7 @@ KLEFF is an inclusive, multilingual and respectful community. Discriminatory, ha
 
 ## 11. Photos and videos of activities
 
-Photographs or videos may be taken at activities to publicise the club's activity. If you do not want to appear, tell the organisers at the event or write to us at ${C.companyEmail}.
+Photographs or videos may be taken at activities to publicise the club's activity. If you do not want to appear, tell the organisers at the event or write to us at ${C.companyEmail}. No photographs or videos of minors are taken without the express authorisation of their legal guardians.
 
 ## 12. Liability
 
@@ -960,7 +969,7 @@ These Terms are governed by Spanish law. The parties submit to the Courts of Bar
   inventoryTitle: "Cookies and storage we use",
   inventory: [
     { name: "Hosting technical cookie", provider: "Lovable (hosting)", category: "necessary", purpose: "Makes sure every page you load comes from the same version of the site. It holds no information about you.", duration: "Up to 7 days" },
-    { name: "kleff-cookie-consent / konektum_cookie_consent", provider: "kleff.es (local storage)", category: "necessary", purpose: "Stores your answer to the cookie notice so we don't ask you again.", duration: "Until you change it or clear your browser data" },
+    { name: "cookie_consent_analytics / cookie_consent_advertising", provider: "kleff.es (local storage)", category: "necessary", purpose: "Stores your answer to the cookie notice so we don't ask you again.", duration: "6 months if you reject, 12 months if you accept" },
     { name: "Member and admin session", provider: "kleff.es (local storage)", category: "necessary", purpose: "Keeps you signed in to the members' or administration area.", duration: "Until you sign out or it expires" },
     { name: "kon_account_session", provider: "kleff.es (local storage)", category: "necessary", purpose: "Keeps your access to “My account” after you enter the code sent to your email.", duration: "30 days" },
     { name: "Participation identifiers", provider: "kleff.es (local storage)", category: "necessary", purpose: "Recognise your pseudonymous profile in games, missions, Hitster, contests and event panels so you can pick the activity up again on that device.", duration: "Until you clear your browser data" },

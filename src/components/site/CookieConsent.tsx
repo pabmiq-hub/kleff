@@ -1,30 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/i18n/I18nProvider";
+import { needsAnswer, onConsentChange, readChoice, saveChoices, type Purpose } from "@/lib/consent";
 
-const STORAGE_KEY = "kleff-cookie-consent";
 const OPEN_EVENT = "kleff:open-cookie-settings";
-
-export type CookieConsent = {
-  necessary: true;
-  analytics: boolean;
-  marketing: boolean;
-  timestamp: string;
-  version: 1;
-};
-
-export function getCookieConsent(): CookieConsent | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CookieConsent;
-    if (parsed.version !== 1) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
+const PURPOSES: Purpose[] = ["analytics", "advertising"];
 
 export function openCookieSettings() {
   if (typeof window === "undefined") return;
@@ -33,7 +13,7 @@ export function openCookieSettings() {
 
 const COPY = {
   es: {
-    banner: "Usamos cookies propias y de terceros para que la web funcione, recordar tus preferencias y, si aceptas, medir el uso de forma anónima para mejorarla.",
+    banner: "Usamos cookies y almacenamiento necesarios para que la web funcione y recuerde tus preferencias. Contamos las visitas sin identificarte. Si aceptas, también medimos los clics en botones y enlaces. Nos ayuda a mejorar la web.",
     accept: "Aceptar todas",
     reject: "Rechazar",
     configure: "Configurar",
@@ -43,17 +23,18 @@ const COPY = {
     necessaryTitle: "Estrictamente necesarias",
     necessaryDesc: "Imprescindibles para que la web funcione (sesión, seguridad, recordar tus preferencias).",
     analyticsTitle: "Analíticas",
-    analyticsDesc: "Nos ayudan a entender, de forma agregada y anónima, cómo se usa la web para mejorarla.",
+    analyticsDesc: "Contamos las visitas sin identificarte. Si la activas, también medimos los clics en botones y enlaces. Proporcionada por Lovable.",
     marketingTitle: "Marketing",
-    marketingDesc: "Permiten mostrar contenidos o anuncios más relevantes en sitios de terceros.",
+    marketingDesc: "Ahora mismo no usamos herramientas de publicidad. Si las incorporamos, solo se activarán si lo has aceptado aquí.",
     save: "Guardar preferencias",
     acceptAll: "Aceptar todas",
     rejectAll: "Rechazar todas",
     always: "Siempre activas",
+    gpc: "Tu navegador envía una señal de privacidad (GPC), así que estas opciones permanecen desactivadas.",
     policyHref: "/cookies",
   },
   en: {
-    banner: "We use our own and third-party cookies to make the site work, remember your preferences and, if you agree, measure usage anonymously to improve it.",
+    banner: "We use cookies and storage needed for the site to work and remember your preferences. We count visits without identifying you. If you accept, we also measure clicks on buttons and links. This helps us improve the site.",
     accept: "Accept all",
     reject: "Reject",
     configure: "Configure",
@@ -63,17 +44,18 @@ const COPY = {
     necessaryTitle: "Strictly necessary",
     necessaryDesc: "Required for the site to work (session, security, remembering your preferences).",
     analyticsTitle: "Analytics",
-    analyticsDesc: "Help us understand, anonymously and in aggregate, how the site is used so we can improve it.",
+    analyticsDesc: "We count visits without identifying you. If you switch this on, we also measure clicks on buttons and links. Provided by Lovable.",
     marketingTitle: "Marketing",
-    marketingDesc: "Allow showing more relevant content or ads on third-party sites.",
+    marketingDesc: "We don't use any advertising tools right now. If we add them, they will only run if you have accepted here.",
     save: "Save preferences",
     acceptAll: "Accept all",
     rejectAll: "Reject all",
     always: "Always active",
+    gpc: "Your browser sends a privacy signal (GPC), so these options stay switched off.",
     policyHref: "/cookies",
   },
   ca: {
-    banner: "Fem servir galetes pròpies i de tercers perquè la web funcioni, recordar les teves preferències i, si ho acceptes, mesurar-ne l'ús de manera anònima per millorar-la.",
+    banner: "Fem servir galetes i emmagatzematge necessaris perquè la web funcioni i recordi les teves preferències. Comptem les visites sense identificar-te. Si ho acceptes, també mesurem els clics en botons i enllaços. Ens ajuda a millorar la web.",
     accept: "Acceptar-les totes",
     reject: "Rebutjar",
     configure: "Configurar",
@@ -83,13 +65,14 @@ const COPY = {
     necessaryTitle: "Estrictament necessàries",
     necessaryDesc: "Imprescindibles perquè la web funcioni (sessió, seguretat, recordar preferències).",
     analyticsTitle: "Analítiques",
-    analyticsDesc: "Ens ajuden a entendre, de manera agregada i anònima, com s'usa la web per millorar-la.",
+    analyticsDesc: "Comptem les visites sense identificar-te. Si l'actives, també mesurem els clics en botons i enllaços. Proporcionada per Lovable.",
     marketingTitle: "Màrqueting",
-    marketingDesc: "Permeten mostrar continguts o anuncis més rellevants en llocs de tercers.",
+    marketingDesc: "Ara mateix no fem servir eines de publicitat. Si n'incorporem, només s'activaran si ho has acceptat aquí.",
     save: "Desar preferències",
     acceptAll: "Acceptar-les totes",
     rejectAll: "Rebutjar-les totes",
     always: "Sempre actives",
+    gpc: "El teu navegador envia un senyal de privadesa (GPC), així que aquestes opcions es mantenen desactivades.",
     policyHref: "/cookies",
   },
 };
@@ -104,45 +87,42 @@ export function CookieConsent() {
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
 
+  const [gpc, setGpc] = useState(false);
+
   useEffect(() => {
     setMounted(true);
-    const existing = getCookieConsent();
-    if (!existing) {
-      setBannerVisible(true);
-    } else {
-      setAnalytics(existing.analytics);
-      setMarketing(existing.marketing);
-    }
+    const sync = () => {
+      setAnalytics(readChoice("analytics") === "granted");
+      setMarketing(readChoice("advertising") === "granted");
+    };
+    sync();
+    setGpc((navigator as unknown as { globalPrivacyControl?: boolean }).globalPrivacyControl === true);
+    let cancelled = false;
+    void needsAnswer(PURPOSES).then((needed) => {
+      if (!cancelled) setBannerVisible(needed);
+    });
     const onOpen = () => {
-      const cur = getCookieConsent();
-      if (cur) {
-        setAnalytics(cur.analytics);
-        setMarketing(cur.marketing);
-      }
+      sync();
       setOpen(true);
     };
     window.addEventListener(OPEN_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+    // Follows a choice made in another tab.
+    const off = onConsentChange(sync);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(OPEN_EVENT, onOpen);
+      off();
+    };
   }, []);
 
+  // Reject sends "denied" to the visit statistics, which then stop recording clicks.
   function save(consent: { analytics: boolean; marketing: boolean }) {
-    const payload: CookieConsent = {
-      necessary: true,
-      analytics: consent.analytics,
-      marketing: consent.marketing,
-      timestamp: new Date().toISOString(),
-      version: 1,
-    };
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      /* ignore */
-    }
-    setAnalytics(consent.analytics);
-    setMarketing(consent.marketing);
+    saveChoices({
+      analytics: consent.analytics ? "granted" : "denied",
+      advertising: consent.marketing ? "granted" : "denied",
+    });
     setBannerVisible(false);
     setOpen(false);
-    window.dispatchEvent(new CustomEvent("kleff:cookie-consent-changed", { detail: payload }));
   }
 
   if (!mounted) return null;
@@ -214,15 +194,20 @@ export function CookieConsent() {
               <CategoryRow
                 title={t.analyticsTitle}
                 desc={t.analyticsDesc}
-                checked={analytics}
+                checked={analytics && !gpc}
+                disabled={gpc}
+                off={gpc}
                 onChange={setAnalytics}
               />
               <CategoryRow
                 title={t.marketingTitle}
                 desc={t.marketingDesc}
-                checked={marketing}
+                checked={marketing && !gpc}
+                disabled={gpc}
+                off={gpc}
                 onChange={setMarketing}
               />
+              {gpc && <p className="text-xs text-muted-foreground leading-relaxed">{t.gpc}</p>}
             </div>
             <div className="p-6 border-t border-border/60 flex flex-wrap gap-2 justify-end bg-muted/30">
               <button
@@ -234,7 +219,7 @@ export function CookieConsent() {
               </button>
               <button
                 type="button"
-                onClick={() => save({ analytics, marketing })}
+                onClick={() => save({ analytics: analytics && !gpc, marketing: marketing && !gpc })}
                 className="rounded-full border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
               >
                 {t.save}
@@ -259,6 +244,7 @@ function CategoryRow({
   desc,
   checked,
   disabled,
+  off,
   badge,
   onChange,
 }: {
@@ -266,6 +252,7 @@ function CategoryRow({
   desc: string;
   checked: boolean;
   disabled?: boolean;
+  off?: boolean;
   badge?: string;
   onChange: (v: boolean) => void;
 }) {
@@ -292,7 +279,7 @@ function CategoryRow({
         />
         <span
           className={`relative h-6 w-11 rounded-full transition-colors ${
-            disabled ? "bg-coral/50 cursor-not-allowed" : checked ? "bg-coral" : "bg-muted-foreground/30"
+            off ? "bg-muted-foreground/20 cursor-not-allowed" : disabled ? "bg-coral/50 cursor-not-allowed" : checked ? "bg-coral" : "bg-muted-foreground/30"
           }`}
         >
           <span
