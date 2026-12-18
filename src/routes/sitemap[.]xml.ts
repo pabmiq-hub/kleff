@@ -25,6 +25,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/contacto", changefreq: "monthly", priority: "0.7" },
           { path: "/medios", changefreq: "monthly", priority: "0.6" },
           { path: "/torneos", changefreq: "weekly", priority: "0.7" },
+          { path: "/reglas-torneo-mario-kart", changefreq: "monthly", priority: "0.6" },
           { path: "/catan", changefreq: "monthly", priority: "0.6" },
           { path: "/blood-on-the-clocktower", changefreq: "monthly", priority: "0.6" },
           { path: "/roles-ocultos", changefreq: "monthly", priority: "0.6" },

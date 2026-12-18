@@ -32,6 +32,7 @@ import { Route as LudotecaRouteImport } from './routes/ludoteca'
 import { Route as MediosRouteImport } from './routes/medios'
 import { Route as MiCuentaRouteImport } from './routes/mi-cuenta'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
+import { Route as ReglasTorneoMarioKartRouteImport } from './routes/reglas-torneo-mario-kart'
 import { Route as RepeatResponseRouteImport } from './routes/repeat-response'
 import { Route as RolesOcultosRouteImport } from './routes/roles-ocultos'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -310,6 +311,11 @@ const MiCuentaRoute = MiCuentaRouteImport.update({
 const PrivacidadRoute = PrivacidadRouteImport.update({
   id: '/privacidad',
   path: '/privacidad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReglasTorneoMarioKartRoute = ReglasTorneoMarioKartRouteImport.update({
+  id: '/reglas-torneo-mario-kart',
+  path: '/reglas-torneo-mario-kart',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RepeatResponseRoute = RepeatResponseRouteImport.update({
@@ -1177,6 +1183,7 @@ export interface FileRoutesByFullPath {
   '/medios': typeof MediosRoute
   '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
+  '/reglas-torneo-mario-kart': typeof ReglasTorneoMarioKartRoute
   '/repeat-response': typeof RepeatResponseRoute
   '/roles-ocultos': typeof RolesOcultosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -1364,6 +1371,7 @@ export interface FileRoutesByTo {
   '/medios': typeof MediosRoute
   '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
+  '/reglas-torneo-mario-kart': typeof ReglasTorneoMarioKartRoute
   '/repeat-response': typeof RepeatResponseRoute
   '/roles-ocultos': typeof RolesOcultosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -1547,6 +1555,7 @@ export interface FileRoutesById {
   '/medios': typeof MediosRoute
   '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
+  '/reglas-torneo-mario-kart': typeof ReglasTorneoMarioKartRoute
   '/repeat-response': typeof RepeatResponseRoute
   '/roles-ocultos': typeof RolesOcultosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -1738,6 +1747,7 @@ export interface FileRouteTypes {
     | '/medios'
     | '/mi-cuenta'
     | '/privacidad'
+    | '/reglas-torneo-mario-kart'
     | '/repeat-response'
     | '/roles-ocultos'
     | '/sitemap.xml'
@@ -1925,6 +1935,7 @@ export interface FileRouteTypes {
     | '/medios'
     | '/mi-cuenta'
     | '/privacidad'
+    | '/reglas-torneo-mario-kart'
     | '/repeat-response'
     | '/roles-ocultos'
     | '/sitemap.xml'
@@ -2107,6 +2118,7 @@ export interface FileRouteTypes {
     | '/medios'
     | '/mi-cuenta'
     | '/privacidad'
+    | '/reglas-torneo-mario-kart'
     | '/repeat-response'
     | '/roles-ocultos'
     | '/sitemap.xml'
@@ -2297,6 +2309,7 @@ export interface RootRouteChildren {
   MediosRoute: typeof MediosRoute
   MiCuentaRoute: typeof MiCuentaRoute
   PrivacidadRoute: typeof PrivacidadRoute
+  ReglasTorneoMarioKartRoute: typeof ReglasTorneoMarioKartRoute
   RepeatResponseRoute: typeof RepeatResponseRoute
   RolesOcultosRoute: typeof RolesOcultosRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -2559,6 +2572,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidad'
       fullPath: '/privacidad'
       preLoaderRoute: typeof PrivacidadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reglas-torneo-mario-kart': {
+      id: '/reglas-torneo-mario-kart'
+      path: '/reglas-torneo-mario-kart'
+      fullPath: '/reglas-torneo-mario-kart'
+      preLoaderRoute: typeof ReglasTorneoMarioKartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/repeat-response': {
@@ -3951,6 +3971,7 @@ const rootRouteChildren: RootRouteChildren = {
   MediosRoute: MediosRoute,
   MiCuentaRoute: MiCuentaRoute,
   PrivacidadRoute: PrivacidadRoute,
+  ReglasTorneoMarioKartRoute: ReglasTorneoMarioKartRoute,
   RepeatResponseRoute: RepeatResponseRoute,
   RolesOcultosRoute: RolesOcultosRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
