@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
 import {
   solidarioAdminList, solidarioAdminCreate, solidarioAdminDelete, solidarioAdminGet, solidarioAdminUpdate, solidarioAdminPublish,
   solidarioAdminConfirm, solidarioAdminSetStatus, solidarioAdminSaveDonation, solidarioAdminDeleteDonation, solidarioAdminResend,
@@ -41,8 +41,9 @@ const fmtDay = (d: string) => new Date(d).toLocaleString("es-ES", { day: "numeri
 const copy = (t: string) => { void navigator.clipboard.writeText(t); toast.success("Enlace copiado"); };
 
 function AdminSolidarioPage() {
+  const [queryClient] = useState(() => new QueryClient());
   const [selected, setSelected] = useState<string | null>(null);
-  return selected ? <EditionDetail id={selected} onBack={() => setSelected(null)} /> : <EditionList onOpen={setSelected} />;
+  return <QueryClientProvider client={queryClient}>{selected ? <EditionDetail id={selected} onBack={() => setSelected(null)} /> : <EditionList onOpen={setSelected} />}</QueryClientProvider>;
 }
 
 type Tr = Record<"ca" | "en", Record<string, string>>;
