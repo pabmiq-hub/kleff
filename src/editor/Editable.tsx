@@ -1,3 +1,4 @@
+import { stripDictMarkers } from "@/i18n/dictOverrides";
 import {
   type CSSProperties,
   type ReactNode,
@@ -32,7 +33,7 @@ function styleToCss(s: StyleProps | undefined): CSSProperties {
  * Normalise to the small HTML subset we store: <br> for line breaks, plain spaces.
  */
 function normalizeEditedHtml(html: string): string {
-  return html
+  return stripDictMarkers(html)
     .replace(/<\/div>\s*<div[^>]*>/gi, "<br>")
     .replace(/<\/p>\s*<p[^>]*>/gi, "<br><br>")
     .replace(/<\/?(div|p)[^>]*>/gi, "")

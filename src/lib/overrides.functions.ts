@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertSuperAdmin } from "@/lib/assert-role.server";
 import { sanitizeHtml } from "@/lib/sanitize.server";
 import type { Json } from "@/integrations/supabase/types";
+import { GLOBAL_PAGE_PATH } from "@/i18n/dictOverrides";
 
 const pathSchema = z.string().min(1).max(256).regex(/^\/[a-zA-Z0-9/_-]*$/);
 const elementIdSchema = z.string().min(1).max(128).regex(/^[a-zA-Z0-9._:-]+$/);
@@ -126,6 +127,27 @@ export const getPublishedOverrides = createServerFn({ method: "GET" })
     };
   });
 
+/**
+ * Published global (dictionary) overrides for ALL locales. Small table slice,
+ * read by the root route so the first paint already has the edited texts.
+ */
+export const getGlobalOverrides = createServerFn({ method: "GET" }).handler(async () => {
+  const { data: rows, error } = await supabaseAdmin
+    .from("content_overrides" as never)
+    .select("element_id, value, locale")
+    .eq("page_path", GLOBAL_PAGE_PATH)
+    .eq("status", "published")
+    .eq("property", "text");
+  if (error) {
+    console.error("getGlobalOverrides error", error);
+    return { overrides: [] as Array<{ element_id: string; value: string; locale: string }> };
+  }
+  const overrides = ((rows ?? []) as Array<{ element_id: string; value: unknown; locale: string }>)
+    .filter((r) => typeof r.value === "string")
+    .map((r) => ({ element_id: r.element_id, value: r.value as string, locale: r.locale }));
+  return { overrides };
+});
+
 // ---------- Admin reads ----------
 
 export const adminGetPageOverrides = createServerFn({ method: "POST" })
@@ -188,7 +210,11 @@ export const adminSaveOverride = createServerFn({ method: "POST" })
     await assertSuperAdmin(userId);
 
     // Text is rendered as HTML on the public site: sanitise before storing.
-    if (data.property === "text" && typeof data.value === "string") {
+    if (
+      data.property === "text" &&
+      typeof data.value === "string" &&
+      data.pagePath !== GLOBAL_PAGE_PATH
+    ) {
       data.value = sanitizeHtml(data.value);
     }
 

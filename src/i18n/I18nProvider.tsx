@@ -1,7 +1,9 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { DEFAULT_LOCALE, isLocale, localizedPath, type Locale } from "./config";
 import { dictionaries, type Dict } from "./dictionaries";
+import { applyDictOverrides } from "./dictOverrides";
+import { useEditorOptional } from "@/editor/EditorProvider";
 
 type I18nContextValue = {
   locale: Locale;
@@ -17,7 +19,15 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const locale = detectLocaleFromPath(pathname);
-  const t = dictionaries[locale];
+  // Edited texts (global dictionary overrides). While an admin is in edit mode every
+  // string also carries an invisible key marker so a click can find its entry.
+  const editor = useEditorOptional();
+  const dictTexts = editor?.dictTexts;
+  const markers = !!editor?.editMode;
+  const t = useMemo(
+    () => applyDictOverrides(dictionaries[locale], dictTexts ?? {}, markers),
+    [locale, dictTexts, markers],
+  );
 
   const value: I18nContextValue = {
     locale,

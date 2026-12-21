@@ -68,7 +68,7 @@ export function EditorOverlay() {
 
       {/* Top bar — sólida, oscura, full width */}
       {editMode && (
-        <div className="fixed top-0 left-0 right-0 z-[70] h-12 bg-[#1a1a1a] border-b border-black/20 text-white shadow-md">
+        <div data-editor-ui className="fixed top-0 left-0 right-0 z-[70] h-12 bg-[#1a1a1a] border-b border-black/20 text-white shadow-md">
           <div className="flex h-full items-center justify-between gap-3 px-4">
             <div className="flex items-center gap-2 text-sm">
               <Pencil className="h-4 w-4 text-coral" />
@@ -147,7 +147,7 @@ function PropertiesPanel({ onClose, hasSelection }: { onClose: () => void; hasSe
   const style = (ov.style ?? {}) as StyleProps;
 
   return (
-    <aside className="fixed top-12 right-0 bottom-0 w-[360px] z-[65] bg-white text-neutral-900 border-l border-neutral-200 shadow-[-4px_0_24px_rgba(0,0,0,0.08)] overflow-y-auto">
+    <aside data-editor-ui className="fixed top-12 right-0 bottom-0 w-[360px] z-[65] bg-white text-neutral-900 border-l border-neutral-200 shadow-[-4px_0_24px_rgba(0,0,0,0.08)] overflow-y-auto">
       <header className="sticky top-0 bg-white border-b border-neutral-200 px-4 py-3 flex items-center justify-between z-10">
         <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-wider text-neutral-500 font-semibold">
@@ -177,15 +177,26 @@ function PropertiesPanel({ onClose, hasSelection }: { onClose: () => void; hasSe
               <>
                 {selected.kind === "text" && !isCms && (
                   <Section icon={<Type className="h-4 w-4" />} title="Contenido">
+                    {selected.id.startsWith("dict:") ? (
+                      <p className="text-[11px] text-neutral-500 mb-2 leading-snug">
+                        Texto compartido del sitio: el cambio se aplica en <strong>todas las páginas</strong> donde
+                        aparece. Solo texto plano. Al editar en castellano se traduce a catalán e inglés.
+                      </p>
+                    ) : (
                     <p className="text-[11px] text-neutral-500 mb-2 leading-snug">
                       <strong>Doble clic</strong> sobre el texto en la página para editarlo en línea.
                       Selecciona palabras y usa la barra flotante para <b>negrita</b>, <i>cursiva</i> o
                       enlaces.
                     </p>
+                    )}
                     <Textarea
-                      value={ov.text ?? ""}
+                      value={ov.text ?? selected.defaultText ?? ""}
                       onChange={(e) => void setText(selected.id, e.target.value)}
-                      placeholder="Texto (admite HTML básico: <b>, <i>, <u>, <a>)…"
+                      placeholder={
+                        selected.id.startsWith("dict:")
+                          ? "Texto del sitio…"
+                          : "Texto (admite HTML básico: <b>, <i>, <u>, <a>)…"
+                      }
                       rows={4}
                       className="bg-white border-neutral-300 text-neutral-900 font-mono text-xs"
                     />

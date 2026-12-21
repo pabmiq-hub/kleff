@@ -18,9 +18,19 @@ import {
   adminDiscardDrafts,
   adminPublishPage,
   getPublishedOverrides,
+  getGlobalOverrides,
 } from "@/lib/overrides.functions";
 import { useAuth } from "@/auth/AuthProvider";
-import { useI18n } from "@/i18n/I18nProvider";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
+import {
+  DICT_PREFIX,
+  GLOBAL_PAGE_PATH,
+  decodeDictKeys,
+  readDictValue,
+  toPlainText,
+  type DictTexts,
+} from "@/i18n/dictOverrides";
+import { dictionaries } from "@/i18n/dictionaries";
 import type { OverrideMap, StyleProps } from "./types";
 import { buildOverrideMap, mergeOverrides } from "./types";
 import { canonicalPagePath } from "@/cms/pagePaths";
@@ -29,6 +39,8 @@ interface SelectedElement {
   id: string;
   kind: "text" | "image";
   rect: DOMRect;
+  /** Original dictionary text (global "dict:" entries), shown before any override. */
+  defaultText?: string;
 }
 
 interface EditorContextValue {
@@ -42,6 +54,8 @@ interface EditorContextValue {
 
   // overrides
   overrides: OverrideMap;
+  /** Text overrides of the translation dictionaries for the current locale. */
+  dictTexts: DictTexts;
   loading: boolean;
   hasDrafts: boolean;
 
@@ -66,7 +80,8 @@ const EditorContext = createContext<EditorContextValue | undefined>(undefined);
 
 export function EditorProvider({ children }: { children: ReactNode }) {
   const { isSuperAdmin } = useAuth();
-  const { locale } = useI18n();
+  // Derived here (not from I18nProvider) because I18nProvider reads this provider.
+  const locale = useRouterState({ select: (s) => localeFromPath(s.location.pathname) });
   const pagePath = useRouterState({
     // Same page under /sobre-nosotros, /en/about and /ca/qui-som shares one key.
     select: (s) => canonicalPagePath(s.location.pathname),
@@ -95,15 +110,29 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  // Published dictionary overrides (all locales) fetched by the root route loader.
+  const globalRows = useRouterState({
+    select: (s) => {
+      const ld = s.matches[0]?.loaderData as
+        | { globalOverrides?: Array<{ element_id: string; value: string; locale: string }> }
+        | undefined;
+      return ld?.globalOverrides ?? null;
+    },
+  });
+
   const [editMode, setEditMode] = useState(false);
   const [overrides, setOverrides] = useState<OverrideMap>(() =>
-    loaderOverrides ? buildOverrideMap(loaderOverrides) : {},
+    buildOverrideMap([
+      ...(loaderOverrides ?? []),
+      ...globalToRows(globalRows, locale),
+    ]),
   );
   const [loading, setLoading] = useState(false);
   const [hasDrafts, setHasDrafts] = useState(false);
   const [selected, setSelected] = useState<SelectedElement | null>(null);
 
   const getPublic = useServerFn(getPublishedOverrides);
+  const getGlobalPublic = useServerFn(getGlobalOverrides);
   const getAll = useServerFn(adminGetPageOverrides);
   const save = useServerFn(adminSaveOverride);
   const clear = useServerFn(adminClearOverride);
@@ -116,19 +145,28 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       if (isSuperAdmin) {
-        const r = await getAll({ data: { pagePath, locale } });
+        const [page, global] = await Promise.all([
+          getAll({ data: { pagePath, locale } }),
+          getAll({ data: { pagePath: GLOBAL_PAGE_PATH, locale } }),
+        ]);
+        // Dictionary entries are per-locale with NO fallback to Spanish (each
+        // dictionary already has its own translation).
+        const rows = [...page.overrides, ...global.overrides.filter((o) => o.locale === locale)];
         // Rows come back unordered: apply published first, drafts on top, so an
         // unpublished edit is never hidden by the older published value.
         setOverrides(
           mergeOverrides(
-            r.overrides.filter((o) => o.status === "published"),
-            r.overrides.filter((o) => o.status === "draft"),
+            rows.filter((o) => o.status === "published"),
+            rows.filter((o) => o.status === "draft"),
           ),
         );
-        setHasDrafts(r.overrides.some((o) => o.status === "draft"));
+        setHasDrafts(rows.some((o) => o.status === "draft"));
       } else {
-        const r = await getPublic({ data: { pagePath, locale } });
-        setOverrides(buildOverrideMap(r.overrides));
+        const [page, global] = await Promise.all([
+          getPublic({ data: { pagePath, locale } }),
+          globalRows ? Promise.resolve({ overrides: globalRows }) : getGlobalPublic(),
+        ]);
+        setOverrides(buildOverrideMap([...page.overrides, ...globalToRows(global.overrides, locale)]));
         setHasDrafts(false);
       }
     } catch (e) {
@@ -136,7 +174,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [isSuperAdmin, pagePath, locale, getAll, getPublic]);
+  }, [isSuperAdmin, pagePath, locale, globalRows, getAll, getPublic, getGlobalPublic]);
 
   // Reload when route, locale or admin status changes.
   // For non-admins, if the loader already provided overrides for this page+locale
@@ -146,13 +184,13 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     if (lastLoadedKey.current === key) return;
     lastLoadedKey.current = key;
     if (!isSuperAdmin && loaderOverrides) {
-      setOverrides(buildOverrideMap(loaderOverrides));
+      setOverrides(buildOverrideMap([...loaderOverrides, ...globalToRows(globalRows, locale)]));
       setHasDrafts(false);
     } else {
       void reload();
     }
     setSelected(null);
-  }, [pagePath, locale, isSuperAdmin, reload, loaderOverrides]);
+  }, [pagePath, locale, isSuperAdmin, reload, loaderOverrides, globalRows]);
 
   // Disable edit mode for non-admins automatically
   useEffect(() => {
@@ -190,7 +228,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     async (elementId: string, property: string, value: unknown) => {
       try {
         await save({
-          data: { pagePath, elementId, property, value: value as never, locale },
+          data: { pagePath: pathFor(elementId, pagePath), elementId, property, value: value as never, locale },
         });
       } catch (e) {
         toast.error((e as Error).message);
@@ -202,8 +240,10 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
   const setText = useCallback(
     async (elementId: string, text: string) => {
-      applyLocal(elementId, "text", text);
-      await persist(elementId, "text", text);
+      // Dictionary entries are plain text (React escapes them); page elements are HTML.
+      const clean = elementId.startsWith(DICT_PREFIX) ? toPlainText(text) : text;
+      applyLocal(elementId, "text", clean);
+      await persist(elementId, "text", clean);
       // If editing in a non-source locale, the backend won't auto-translate;
       // the change stays local to this locale (manual override).
       if (locale === "es") {
@@ -259,7 +299,9 @@ export function EditorProvider({ children }: { children: ReactNode }) {
         return next;
       });
       try {
-        await clear({ data: { pagePath, elementId, property, locale, allLocales: true } });
+        await clear({
+          data: { pagePath: pathFor(elementId, pagePath), elementId, property, locale, allLocales: true },
+        });
       } catch (e) {
         toast.error((e as Error).message);
       }
@@ -269,7 +311,10 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
   const discardDrafts = useCallback(async () => {
     try {
-      await discardFn({ data: { pagePath } });
+      await Promise.all([
+        discardFn({ data: { pagePath } }),
+        discardFn({ data: { pagePath: GLOBAL_PAGE_PATH } }),
+      ]);
       toast.success("Borradores descartados");
       setSelected(null);
       await reload();
@@ -280,13 +325,48 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
   const publish = useCallback(async () => {
     try {
-      const r = await publishFn({ data: { pagePath } });
-      toast.success(`Publicados ${r.published} cambios`);
+      const [r, g] = await Promise.all([
+        publishFn({ data: { pagePath } }),
+        publishFn({ data: { pagePath: GLOBAL_PAGE_PATH } }),
+      ]);
+      toast.success(`Publicados ${r.published + g.published} cambios`);
       await reload();
     } catch (e) {
       toast.error((e as Error).message);
     }
   }, [publishFn, pagePath, reload]);
+
+  const dictTexts = useMemo<DictTexts>(() => {
+    const out: DictTexts = {};
+    for (const [id, ov] of Object.entries(overrides)) {
+      if (id.startsWith(DICT_PREFIX) && typeof ov.text === "string") out[id.slice(DICT_PREFIX.length)] = ov.text;
+    }
+    return out;
+  }, [overrides]);
+
+  // Edit mode: clicking ANY text rendered from the dictionaries selects its entry.
+  useEffect(() => {
+    if (!editMode || typeof document === "undefined") return;
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest("[data-edit-id],[data-editor-ui],aside,[role='dialog'],[data-radix-popper-content-wrapper]")) {
+        return;
+      }
+      const found = findDictKeyAt(e.clientX, e.clientY, target);
+      if (!found) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setSelected({
+        id: `${DICT_PREFIX}${found.key}`,
+        kind: "text",
+        rect: found.el.getBoundingClientRect(),
+        defaultText: readDictValue(dictionaries[locale], found.key),
+      });
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [editMode, locale]);
 
   // URL hint to auto-open edit mode for super admins (e.g. ?edit=1)
   useEffect(() => {
@@ -303,6 +383,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       toggleEditMode,
       pagePath,
       overrides,
+      dictTexts,
       loading,
       hasDrafts,
       selected,
@@ -322,6 +403,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       toggleEditMode,
       pagePath,
       overrides,
+      dictTexts,
       loading,
       hasDrafts,
       selected,
@@ -339,8 +421,56 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
 }
 
+function localeFromPath(pathname: string): Locale {
+  const first = pathname.split("/").filter(Boolean)[0];
+  return first && isLocale(first) ? first : DEFAULT_LOCALE;
+}
+
+/** Overrides for dictionary entries live under one global pseudo-page. */
+function pathFor(elementId: string, pagePath: string): string {
+  return elementId.startsWith(DICT_PREFIX) ? GLOBAL_PAGE_PATH : pagePath;
+}
+
+function globalToRows(
+  rows: Array<{ element_id: string; value: string; locale: string }> | null,
+  locale: Locale,
+): Array<{ element_id: string; property: string; value: unknown }> {
+  if (!rows) return [];
+  return rows
+    .filter((r) => r.locale === locale)
+    .map((r) => ({ element_id: r.element_id, property: "text", value: r.value }));
+}
+
+/** Finds the dictionary key behind the text under the pointer (nearest text node). */
+function findDictKeyAt(x: number, y: number, target: HTMLElement): { key: string; el: HTMLElement } | null {
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node } | null;
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  };
+  const hit =
+    doc.caretPositionFromPoint?.(x, y)?.offsetNode ?? doc.caretRangeFromPoint?.(x, y)?.startContainer ?? null;
+  const keyIn = (node: Node | null): string | null =>
+    node && node.nodeType === Node.TEXT_NODE ? (decodeDictKeys(node.nodeValue ?? "")[0] ?? null) : null;
+  const fromHit = keyIn(hit);
+  if (fromHit && hit?.parentElement && target.contains(hit)) return { key: fromHit, el: hit.parentElement };
+  // Fallback: own text nodes of the target, then of its ancestors.
+  let el: HTMLElement | null = target;
+  for (let i = 0; el && i < 4; i++, el = el.parentElement) {
+    for (const child of Array.from(el.childNodes)) {
+      const k = keyIn(child);
+      if (k) return { key: k, el };
+    }
+  }
+  return null;
+}
+
 export function useEditor(): EditorContextValue {
   const ctx = useContext(EditorContext);
   if (!ctx) throw new Error("useEditor must be used within EditorProvider");
   return ctx;
+}
+
+/** For components that may render outside the editor (e.g. I18nProvider in tests). */
+export function useEditorOptional(): EditorContextValue | undefined {
+  return useContext(EditorContext);
 }
