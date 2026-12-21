@@ -1,7 +1,7 @@
 import type { ImgHTMLAttributes } from "react";
 import { getOptimizedImageUrl, getResponsiveImageSrcSet } from "@/lib/image-delivery";
 
-const DEFAULT_RESPONSIVE_WIDTHS = [480, 768, 1080, 1600, 2000];
+const DEFAULT_RESPONSIVE_WIDTHS = [480, 768, 1080, 1600];
 
 type OptimizedImgProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "width" | "height"> & {
   src: string | null | undefined;
