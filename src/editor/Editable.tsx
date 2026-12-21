@@ -73,10 +73,8 @@ export function EditableText({
   const [editing, setEditing] = useState(false);
 
   const ov = overrides[id];
-  if (ov?.hidden && !editMode) return null;
-  if (ov?.hidden && editMode) {
-    // show ghost so admin can re-enable from sidebar
-  }
+  // Hidden elements stay rendered (ghost) in edit mode so the admin can re-enable
+  // them from the sidebar. The early return for visitors is below, AFTER all hooks.
 
   const text = ov?.text;
   // Override text is stored as (sanitised) HTML: contentEditable serialises "&" as
@@ -146,6 +144,9 @@ export function EditableText({
     },
     [editing]
   );
+
+  // Hooks above must run on every render; only now can we bail out for visitors.
+  if (ov?.hidden && !editMode) return null;
 
   const editorClasses = editMode
     ? `relative cursor-text outline-offset-2 transition-all ${

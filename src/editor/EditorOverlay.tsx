@@ -215,7 +215,8 @@ function PropertiesPanel({ onClose, hasSelection }: { onClose: () => void; hasSe
                   <Section icon={<Type className="h-4 w-4" />} title="Contenido">
                     <p className="text-[11px] text-neutral-500 leading-snug">
                       <strong>Doble clic</strong> sobre el texto en la página para editarlo en línea.
-                      Los cambios se guardan automáticamente y se traducen.
+                      Estos textos de sección se guardan y <strong>publican al instante</strong> (no
+                      pasan por «Publicar») y se traducen automáticamente.
                     </p>
                   </Section>
                 )}

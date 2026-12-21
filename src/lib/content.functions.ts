@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertSuperAdmin } from "@/lib/assert-role.server";
 import type { Json } from "@/integrations/supabase/types";
-import { getPageSchema, withDefaults, type PageSchema, type SectionSchema } from "@/cms/schemas";
+import { getPageSchema, getSectionSchema, withDefaults, type PageSchema, type SectionSchema } from "@/cms/schemas";
 
 const LOCALES = ["es", "ca", "en"] as const;
 type Locale = (typeof LOCALES)[number];
@@ -259,17 +259,16 @@ export const adminSaveSection = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    // Previous Spanish source: lets the translation step touch only what changed.
-    let prevEs: Record<string, unknown> | null = null;
-    if (data.locale === "es" && !data.skipTranslate) {
-      const { data: prev } = await supabaseAdmin
-        .from("content_sections")
-        .select("content")
-        .eq("section_key", data.sectionKey)
-        .eq("locale", "es")
-        .maybeSingle();
-      prevEs = (prev?.content ?? null) as Record<string, unknown> | null;
-    }
+    // Previous stored content of THIS locale: lets us (a) translate only what changed
+    // in the Spanish source and (b) know which fields this save really modified.
+    const { data: prevRow } = await supabaseAdmin
+      .from("content_sections")
+      .select("content")
+      .eq("section_key", data.sectionKey)
+      .eq("locale", data.locale)
+      .maybeSingle();
+    const prevStored = (prevRow?.content ?? null) as Record<string, unknown> | null;
+    const prevEs = data.locale === "es" && !data.skipTranslate ? prevStored : null;
 
     const { data: row, error } = await supabase
       .from("content_sections")
@@ -287,6 +286,8 @@ export const adminSaveSection = createServerFn({ method: "POST" })
       .single();
 
     if (error) throw new Error(error.message);
+
+    await clearShadowingOverrides(data.sectionKey, data.locale, data.content, prevStored);
 
     // When Spanish source changes, translate to ca/en.
     // We MUST await this: in the Cloudflare Workers runtime, fire-and-forget
@@ -412,6 +413,38 @@ async function translateAndSave(
     } catch (e) {
       console.error(`[content] translate ${target.locale} failed`, e);
     }
+  }
+}
+
+/**
+ * The visual editor can store a text override for an element whose id mirrors a
+ * section field ("home.hero.eyebrow" ↔ section "home.hero", field "eyebrow").
+ * Overrides win over section content, so a later edit in /admin/content would be
+ * invisible. When a field is changed here, drop the override that shadows it:
+ * the most recent edit wins, whichever editor it came from.
+ */
+async function clearShadowingOverrides(
+  sectionKey: string,
+  locale: Locale,
+  content: Record<string, unknown>,
+  prevStored: Record<string, unknown> | null,
+) {
+  try {
+    const schema = getSectionSchema(sectionKey);
+    const prev = schema ? withDefaults(schema, prevStored) : (prevStored ?? {});
+    const ids = Object.keys(content)
+      .filter((k) => JSON.stringify(content[k]) !== JSON.stringify(prev[k]))
+      .map((k) => `${sectionKey}.${k}`);
+    if (ids.length === 0) return;
+    const { error } = await supabaseAdmin
+      .from("content_overrides" as never)
+      .delete()
+      .in("element_id", ids)
+      .eq("property", "text")
+      .in("locale", locale === "es" ? ["es", "en", "ca"] : [locale]);
+    if (error) console.error("[content] clear shadowing overrides failed", error);
+  } catch (e) {
+    console.error("[content] clear shadowing overrides failed", e);
   }
 }
 
