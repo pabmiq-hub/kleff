@@ -2,8 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { assertSuperAdmin } from "@/lib/assert-role.server";
 import type { Json } from "@/integrations/supabase/types";
-import { getPageSchema, withDefaults, type PageSchema, type SectionSchema } from "@/cms/schemas";
+import { getPageSchema, getSectionSchema, withDefaults, type PageSchema, type SectionSchema } from "@/cms/schemas";
 
 const LOCALES = ["es", "ca", "en"] as const;
 type Locale = (typeof LOCALES)[number];
@@ -102,10 +103,19 @@ function mergeLocale(base: unknown, loc: unknown): unknown {
   return loc;
 }
 
+// A failed/empty AI translation leaves no row, so every public visit would retry
+// it (slow SSR). Remember the last attempt per page+locale and back off.
+const TRANSLATE_RETRY_MS = 10 * 60 * 1000;
+const lastTranslateAttempt = new Map<string, number>();
+
 async function ensurePageContent(pageSchema: PageSchema, locale: Locale) {
   await ensureSpanishSections(pageSchema);
 
   if (locale !== "es") {
+    const key = `${pageSchema.key}|${locale}`;
+    const last = lastTranslateAttempt.get(key) ?? 0;
+    if (Date.now() - last < TRANSLATE_RETRY_MS) return;
+    lastTranslateAttempt.set(key, Date.now());
     await ensureLocaleSections(pageSchema, locale);
   }
 }
@@ -249,6 +259,17 @@ export const adminSaveSection = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
+    // Previous stored content of THIS locale: lets us (a) translate only what changed
+    // in the Spanish source and (b) know which fields this save really modified.
+    const { data: prevRow } = await supabaseAdmin
+      .from("content_sections")
+      .select("content")
+      .eq("section_key", data.sectionKey)
+      .eq("locale", data.locale)
+      .maybeSingle();
+    const prevStored = (prevRow?.content ?? null) as Record<string, unknown> | null;
+    const prevEs = data.locale === "es" && !data.skipTranslate ? prevStored : null;
+
     const { data: row, error } = await supabase
       .from("content_sections")
       .upsert(
@@ -266,6 +287,8 @@ export const adminSaveSection = createServerFn({ method: "POST" })
 
     if (error) throw new Error(error.message);
 
+    await clearShadowingOverrides(data.sectionKey, data.locale, data.content, prevStored);
+
     // When Spanish source changes, translate to ca/en.
     // We MUST await this: in the Cloudflare Workers runtime, fire-and-forget
     // promises get cancelled as soon as the handler returns, and `waitUntil`
@@ -273,7 +296,7 @@ export const adminSaveSection = createServerFn({ method: "POST" })
     // previous background pattern silently dropped every translation.
     if (data.locale === "es" && !data.skipTranslate) {
       try {
-        await translateAndSave(data.sectionKey, data.content, data.schemaVersion, userId);
+        await translateAndSave(data.sectionKey, data.content, data.schemaVersion, userId, prevEs);
       } catch (e) {
         // Don't fail the Spanish save if translation fails — log and continue.
         console.error("[content] translateAndSave failed", e);
@@ -312,6 +335,7 @@ export const adminRetranslateSection = createServerFn({ method: "POST" })
   .inputValidator(z.object({ sectionKey: z.string().min(1).max(128) }))
   .handler(async ({ data, context }) => {
     const { userId } = context;
+    await assertSuperAdmin(userId);
     const { data: row, error } = await supabaseAdmin
       .from("content_sections")
       .select("content, schema_version")
@@ -343,18 +367,43 @@ async function translateAndSave(
   esContent: Record<string, unknown>,
   schemaVersion: number,
   userId: string | null,
+  prevEs: Record<string, unknown> | null = null,
 ) {
+  // Nothing changed in the Spanish source → nothing to re-translate.
+  if (prevEs && JSON.stringify(prevEs) === JSON.stringify(esContent)) return;
+
   for (const target of TARGETS) {
     try {
       const translated = await translateContent(esContent, target.name);
       if (!translated) continue;
+
+      // Keep what an editor wrote by hand in this locale: only fields whose
+      // Spanish source changed (or that are still empty) take the new translation.
+      let finalContent: Record<string, unknown> = translated;
+      if (prevEs) {
+        const { data: existing } = await supabaseAdmin
+          .from("content_sections")
+          .select("content")
+          .eq("section_key", sectionKey)
+          .eq("locale", target.locale)
+          .maybeSingle();
+        if (existing?.content && typeof existing.content === "object") {
+          finalContent = mergeTranslation(
+            prevEs,
+            esContent,
+            existing.content as Record<string, unknown>,
+            translated,
+          ) as Record<string, unknown>;
+        }
+      }
+
       const { error } = await supabaseAdmin
         .from("content_sections")
         .upsert(
           {
             section_key: sectionKey,
             locale: target.locale,
-            content: translated as never,
+            content: finalContent as never,
             schema_version: schemaVersion,
             updated_by: userId,
           },
@@ -365,6 +414,73 @@ async function translateAndSave(
       console.error(`[content] translate ${target.locale} failed`, e);
     }
   }
+}
+
+/**
+ * The visual editor can store a text override for an element whose id mirrors a
+ * section field ("home.hero.eyebrow" ↔ section "home.hero", field "eyebrow").
+ * Overrides win over section content, so a later edit in /admin/content would be
+ * invisible. When a field is changed here, drop the override that shadows it:
+ * the most recent edit wins, whichever editor it came from.
+ */
+async function clearShadowingOverrides(
+  sectionKey: string,
+  locale: Locale,
+  content: Record<string, unknown>,
+  prevStored: Record<string, unknown> | null,
+) {
+  try {
+    const schema = getSectionSchema(sectionKey);
+    const prev = schema ? withDefaults(schema, prevStored) : (prevStored ?? {});
+    const ids = Object.keys(content)
+      .filter((k) => JSON.stringify(content[k]) !== JSON.stringify(prev[k]))
+      .map((k) => `${sectionKey}.${k}`);
+    if (ids.length === 0) return;
+    const { error } = await supabaseAdmin
+      .from("content_overrides" as never)
+      .delete()
+      .in("element_id", ids)
+      .eq("property", "text")
+      .in("locale", locale === "es" ? ["es", "en", "ca"] : [locale]);
+    if (error) console.error("[content] clear shadowing overrides failed", error);
+  } catch (e) {
+    console.error("[content] clear shadowing overrides failed", e);
+  }
+}
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Per field: if the Spanish source changed, use the fresh translation;
+ * otherwise keep the value already stored for this locale (possibly hand-edited),
+ * falling back to the translation when that value is empty.
+ * Lists are compared as a whole.
+ */
+function mergeTranslation(
+  prevEs: unknown,
+  newEs: unknown,
+  existing: unknown,
+  translated: unknown,
+): unknown {
+  if (isPlainObject(newEs) && isPlainObject(translated)) {
+    const prevObj = isPlainObject(prevEs) ? prevEs : {};
+    const exObj = isPlainObject(existing) ? existing : {};
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(translated)) {
+      out[key] = mergeTranslation(prevObj[key], (newEs as Record<string, unknown>)[key], exObj[key], translated[key]);
+    }
+    for (const key of Object.keys(exObj)) if (!(key in out)) out[key] = exObj[key];
+    return out;
+  }
+  const changed = JSON.stringify(prevEs) !== JSON.stringify(newEs);
+  if (changed) return translated;
+  const emptyExisting =
+    existing === undefined ||
+    existing === null ||
+    (typeof existing === "string" && existing.trim() === "") ||
+    (Array.isArray(existing) && existing.length === 0);
+  return emptyExisting ? translated : existing;
 }
 
 async function translateContent(

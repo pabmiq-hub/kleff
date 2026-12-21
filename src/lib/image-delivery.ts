@@ -64,3 +64,16 @@ export function optimizeHtmlImageSources(html: string, width = 1280): string {
     return `${before}${optimized}${after.replace(/>$/, `${loading}${decoding}>`)}`;
   });
 }
+
+const MEETUP_PHOTO = /^(https:\/\/secure\.meetupstatic\.com\/photos\/[^?#]*\/)(?:highres|\d+x?\d*|\w+)_(\d+)\.(?:jpe?g|png|webp)$/i;
+
+/**
+ * Meetup serves every event photo as `highres_<id>.jpeg` (the full upload).
+ * Their CDN also exposes smaller variants (`600_<id>.webp`); use them for cards.
+ * Returns null when the URL is not a Meetup photo, so callers keep the original.
+ */
+export function getMeetupImageUrl(source: string | null | undefined, size: 256 | 600 = 600): string | null {
+  if (!source) return null;
+  const m = MEETUP_PHOTO.exec(source);
+  return m ? `${m[1]}${size}_${m[2]}.webp` : null;
+}

@@ -1,5 +1,6 @@
 // Páginas públicas de Solidario, compartidas por las rutas en castellano, catalán e inglés:
 // una sola edición y un solo bote; solo cambia el idioma de lo que se lee.
+import { OptimizedImg } from "@/components/ui/optimized-img";
 import { Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -103,7 +104,7 @@ function Sponsors({ lang, sponsors }: { lang: SolLang; sponsors: Data["sponsors"
       <ul className="mt-4 flex flex-wrap items-stretch justify-center gap-3">
         {sponsors.map((s) => {
           const inner = s.logo_url
-            ? <img src={s.logo_url} alt={s.name} title={s.name} width={160} height={80} loading="lazy" className="h-14 w-auto max-w-[9rem] object-contain md:h-16" />
+            ? <OptimizedImg src={s.logo_url} alt={s.name} title={s.name} width={160} height={80} widths={[160, 320]} sizes="160px" resize="contain" className="h-14 w-auto max-w-[9rem] object-contain md:h-16" />
             : <span className="px-2 text-center text-sm font-medium">{s.name}</span>;
           const box = "flex h-20 min-w-[7rem] items-center justify-center rounded-xl border bg-background px-4 md:h-24";
           return <li key={s.id}>{s.website ? <a href={s.website} target="_blank" rel="noopener noreferrer" className={`${box} transition-colors hover:border-primary`}>{inner}</a> : <div className={box}>{inner}</div>}</li>;
@@ -151,7 +152,7 @@ export function SolidarioPage({ lang, slug, data }: { lang: SolLang; slug: strin
   return (
     <SiteLayout>
       <article className="mx-auto max-w-2xl space-y-6 px-4 py-8 md:py-12">
-        {e.cover_url && <img src={e.cover_url} alt="" width={1280} height={720} fetchPriority="high" className="aspect-video w-full rounded-2xl border object-cover" />}
+        {e.cover_url && <OptimizedImg src={e.cover_url} alt="" width={1280} height={720} widths={[640, 960, 1280]} sizes="(min-width: 1024px) 768px, 100vw" loading="eager" fetchPriority="high" className="aspect-video w-full rounded-2xl border object-cover" />}
         <header className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-primary"><HeartHandshake className="h-3.5 w-3.5" />{t.badge}</p>

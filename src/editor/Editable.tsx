@@ -1,3 +1,4 @@
+import { stripDictMarkers } from "@/i18n/dictOverrides";
 import {
   type CSSProperties,
   type ReactNode,
@@ -27,9 +28,17 @@ function styleToCss(s: StyleProps | undefined): CSSProperties {
   return css;
 }
 
-/** Detect HTML markers (very small heuristic — supports tags emitted by our toolbar). */
-function isHtmlString(s: string): boolean {
-  return /<\/?(b|strong|i|em|u|a|br|span)\b[^>]*>/i.test(s);
+/**
+ * contentEditable inserts <div>/<p> on Enter and &nbsp; for double spaces.
+ * Normalise to the small HTML subset we store: <br> for line breaks, plain spaces.
+ */
+function normalizeEditedHtml(html: string): string {
+  return stripDictMarkers(html)
+    .replace(/<\/div>\s*<div[^>]*>/gi, "<br>")
+    .replace(/<\/p>\s*<p[^>]*>/gi, "<br><br>")
+    .replace(/<\/?(div|p)[^>]*>/gi, "")
+    .replace(/&nbsp;/gi, " ")
+    .trim();
 }
 
 /** Escape plain text for safe HTML insertion. */
@@ -64,13 +73,13 @@ export function EditableText({
   const [editing, setEditing] = useState(false);
 
   const ov = overrides[id];
-  if (ov?.hidden && !editMode) return null;
-  if (ov?.hidden && editMode) {
-    // show ghost so admin can re-enable from sidebar
-  }
+  // Hidden elements stay rendered (ghost) in edit mode so the admin can re-enable
+  // them from the sidebar. The early return for visitors is below, AFTER all hooks.
 
   const text = ov?.text;
-  const isHtml = typeof text === "string" && isHtmlString(text);
+  // Override text is stored as (sanitised) HTML: contentEditable serialises "&" as
+  // "&amp;" and line breaks as tags, so it must always be rendered as HTML.
+  const isHtml = typeof text === "string";
   const mergedStyle = { ...style, ...styleToCss(ov?.style) };
   const isSelected = editMode && selected?.id === id;
 
@@ -114,7 +123,7 @@ export function EditableText({
     if (!editing) return;
     const el = ref.current;
     if (!el) return;
-    const html = el.innerHTML.trim();
+    const html = normalizeEditedHtml(el.innerHTML);
     setEditing(false);
     // Only persist if changed
     const current = text ?? (typeof children === "string" ? children : el.textContent ?? "");
@@ -135,6 +144,9 @@ export function EditableText({
     },
     [editing]
   );
+
+  // Hooks above must run on every render; only now can we bail out for visitors.
+  if (ov?.hidden && !editMode) return null;
 
   const editorClasses = editMode
     ? `relative cursor-text outline-offset-2 transition-all ${

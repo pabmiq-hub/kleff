@@ -1,3 +1,4 @@
+import { OptimizedImg } from "@/components/ui/optimized-img";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -138,7 +139,7 @@ export function MemberHeroCard() {
         <div className="flex items-center gap-4 min-w-0">
           <div className="h-16 w-16 shrink-0 rounded-2xl border-2 border-cream/30 bg-cream/10 overflow-hidden flex items-center justify-center font-display text-xl font-bold">
             {profile?.avatar_url ? (
-              <img loading="lazy" decoding="async" src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
+              <OptimizedImg src={profile.avatar_url} alt="" width={160} height={160} widths={[160, 320]} sizes="80px" className="h-full w-full object-cover" />
             ) : (
               initials
             )}

@@ -6,6 +6,7 @@ import { I18nProvider } from "@/i18n/I18nProvider";
 import { AppLocaleProvider } from "@/i18n/app-i18n";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { EditorProvider } from "@/editor/EditorProvider";
+import { getGlobalOverrides } from "@/lib/overrides.functions";
 import { EditorOverlay } from "@/editor/EditorOverlay";
 import { Toaster } from "@/components/ui/sonner";
 import { CookieConsent } from "@/components/site/CookieConsent";
@@ -34,6 +35,17 @@ function NotFoundComponent() {
 }
 
 export const Route = createRootRoute({
+  // Published dictionary overrides, so edited texts are present in the first paint.
+  loader: async () => {
+    try {
+      const { overrides } = await getGlobalOverrides();
+      return { globalOverrides: overrides };
+    } catch (e) {
+      console.error("getGlobalOverrides failed", e);
+      return { globalOverrides: [] };
+    }
+  },
+  staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -135,18 +147,19 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   return (
     <AuthProvider>
-      <I18nProvider>
-        <AppLocaleProvider>
-          <EditorProvider>
+      {/* EditorProvider wraps I18nProvider: the dictionaries read its text overrides. */}
+      <EditorProvider>
+        <I18nProvider>
+          <AppLocaleProvider>
             <EditorLayoutShift>
               <Outlet />
             </EditorLayoutShift>
             <EditorOverlay />
             <CookieConsent />
             <Toaster />
-          </EditorProvider>
-        </AppLocaleProvider>
-      </I18nProvider>
+          </AppLocaleProvider>
+        </I18nProvider>
+      </EditorProvider>
     </AuthProvider>
   );
 }
