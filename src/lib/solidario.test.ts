@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventMethods, formatTickets, boxClash, boxLabel, boxOf, deliveryRows, freeBoxStart, nextUnit, numberInOrder, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
+import { deliveryGroups, deliveryMatches, eventMethods, formatTickets, boxClash, boxLabel, boxOf, deliveryRows, freeBoxStart, nextUnit, numberInOrder, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
 
 const base = { euros_per_ticket: 3, bonus_enabled: false, bonus_every: 10, bonus_tickets: 1 };
 
@@ -143,5 +143,30 @@ describe("cajas de premios", () => {
     expect(rows.map((r) => r.box)).toEqual([1, 4, 5, null]);
     expect(rows[2]?.win).toEqual({ unit: 2 });
     expect(rows[1]?.win).toBeNull();
+  });
+});
+
+describe("entrega por persona", () => {
+  const rows = deliveryRows([
+    { id: "a", title: "Catan", units: 2, box_start: 1, wins: [{ unit: 1, ticket_id: "t1", delivered_at: "2026-12-20" }, { unit: 2, ticket_id: "t2", delivered_at: null }] },
+    { id: "b", title: "Dixit", units: 1, box_start: 8, wins: [{ unit: 1, ticket_id: "t3", delivered_at: null }] },
+    { id: "c", title: "Azul", units: 1, box_start: null, wins: [] },
+  ]);
+  const tickets = [{ id: "t1", email_key: " Ana@example.com " }, { id: "t2", email_key: "ana@example.com" }, { id: "t3", email_key: "otra@example.com" }];
+  it("une varios números del mismo correo y mantiene distintas a personas con el mismo nombre", () => {
+    const groups = deliveryGroups(rows, tickets);
+    expect(groups.map((g) => [g.key, g.rows.map((r) => r.box), g.delivered])).toEqual([
+      ["ana@example.com", [1, 2], 1], ["otra@example.com", [8], 0],
+    ]);
+  });
+  it("una entrega parcial deja pendientes solo los premios no entregados y excluye los no sorteados", () => {
+    expect(rows.filter((r) => deliveryMatches(r, "Ana", "ana@example.com", "", true)).map((r) => r.box)).toEqual([2, 8]);
+  });
+  it("encuentra por pseudónimo, correo y caja, sin distinguir acentos ni mayúsculas", () => {
+    const row = rows[0]!;
+    expect(deliveryMatches(row, "Ána", "ana@example.com", "ANA", false)).toBe(true);
+    expect(deliveryMatches(row, "Ána", "ana@example.com", "EXAMPLE.COM", false)).toBe(true);
+    expect(deliveryMatches(row, "Ána", "ana@example.com", "Caja 1", false)).toBe(true);
+    expect(deliveryMatches(row, "Ána", "ana@example.com", "Caja 8", false)).toBe(false);
   });
 });

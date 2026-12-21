@@ -380,6 +380,30 @@ export const solidarioAdminSetDelivered = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Entrega de una persona: una sola escritura, solo pendientes de la edición indicada. */
+export const solidarioAdminDeliverPerson = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string; email: string }) => z.object({ eventId: uuid, email: emailS.transform(emailKey) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    await eventById(db, data.eventId);
+    const ids = async (table: string, withEmail: boolean) => {
+      const out: string[] = [];
+      for (;;) {
+        let q = db.from(table).select("id").eq("event_id", data.eventId).order("id").range(out.length, out.length + 499);
+        if (withEmail) q = q.eq("email_key", data.email);
+        const page = check(await q) as Array<{ id: string }>;
+        if (!page.length) return out;
+        out.push(...page.map((r) => r.id));
+      }
+    };
+    const [tickets, prizes] = await Promise.all([ids("solidario_tickets", true), ids("solidario_prizes", false)]);
+    if (!tickets.length || !prizes.length) return { ok: true };
+    check(await db.from("solidario_prize_wins").update({ delivered_at: new Date().toISOString() })
+      .in("ticket_id", tickets).in("prize_id", prizes).is("delivered_at", null));
+    return { ok: true };
+  });
+
 /** Aviso «muchos más por llegar» en la página de premios y en el botón del formulario. */
 export const solidarioAdminSetMoreComing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -115,3 +115,27 @@ export function deliveryRows<T extends { id: string; title: string; units: numbe
     rows.push({ key: `${p.id}:${u}`, prize: p, unit: u, box: boxOf(p.box_start, u), win: p.wins.find((w) => w.unit === u) ?? null });
   return rows.map((r, i) => ({ r, i })).sort((a, b) => (a.r.box ?? Infinity) - (b.r.box ?? Infinity) || a.i - b.i).map((x) => x.r);
 }
+
+/** Agrupa por correo, nunca por pseudónimo; conserva el orden de cajas dentro de cada persona. */
+export function deliveryGroups<T extends { win: { ticket_id: string; delivered_at: string | null } | null }>(
+  rows: readonly T[], tickets: readonly { id: string; email_key: string }[],
+) {
+  const keys = new Map(tickets.map((t) => [t.id, emailKey(t.email_key)]));
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    if (!row.win) continue;
+    const key = keys.get(row.win.ticket_id);
+    if (!key) continue;
+    const group = groups.get(key) ?? [];
+    group.push(row);
+    groups.set(key, group);
+  }
+  return [...groups].map(([key, items]) => ({ key, rows: items, delivered: items.filter((r) => r.win?.delivered_at).length }));
+}
+
+/** Búsqueda tolerante a acentos; el filtro de pendientes nunca incluye unidades sin sortear. */
+export function deliveryMatches(row: { box: number | null; prize: { title: string }; win: { delivered_at: string | null } | null }, nickname: string, email: string, query: string, onlyPending: boolean) {
+  if (onlyPending && (!row.win || row.win.delivered_at)) return false;
+  const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return fold(`${nickname} ${email} ${row.box == null ? "" : `Caja ${row.box}`} ${row.prize.title}`).includes(fold(query));
+}
