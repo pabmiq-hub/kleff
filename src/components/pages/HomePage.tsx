@@ -12,6 +12,7 @@ import {
   Star,
   Quote,
 } from "lucide-react";
+import { getMeetupImageUrl } from "@/lib/image-delivery";
 import heroImg from "@/assets/hero-gamenight.webp";
 import tableImg from "@/assets/hero-table.webp";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -113,9 +114,17 @@ function EventCard({
       {event.imageUrl && (
         <div className="relative aspect-[16/10] border-b-2 border-ink overflow-hidden">
           <img
-            src={event.imageUrl}
+            src={getMeetupImageUrl(event.imageUrl) ?? event.imageUrl}
             alt={event.title}
+            width={600}
+            height={375}
             loading="lazy"
+            decoding="async"
+            onError={(e) => {
+              // Si Meetup no tiene la variante pequeña, volvemos a la original.
+              const img = e.currentTarget;
+              if (event.imageUrl && img.src !== event.imageUrl) img.src = event.imageUrl;
+            }}
             className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
         </div>
