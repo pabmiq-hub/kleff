@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-q
 import {
   solidarioAdminList, solidarioAdminCreate, solidarioAdminDelete, solidarioAdminGet, solidarioAdminUpdate, solidarioAdminPublish,
   solidarioAdminConfirm, solidarioAdminSetStatus, solidarioAdminSaveDonation, solidarioAdminDeleteDonation, solidarioAdminResend,
-  solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminClearWinner, solidarioAdminNotifyWinners, solidarioAdminTranslate, solidarioAdminSearchGames,
+  solidarioAdminRemind, solidarioAdminSavePrize, solidarioAdminDeletePrize, solidarioAdminDraw, solidarioAdminDrawAll, solidarioAdminClearWinner, solidarioAdminNotifyWinners, solidarioAdminTranslate, solidarioAdminSearchGames,
   solidarioAdminSortPrizes, solidarioAdminNumberBoxes, solidarioAdminSetBox, solidarioAdminSetDelivered, solidarioAdminDeliverPerson, solidarioAdminSetMoreComing, solidarioAdminSetMethods, solidarioAdminSaveSponsor, solidarioAdminDeleteSponsor,
 } from "@/lib/solidario.functions";
 import { boxLabel, boxOf, deliveryGroups, deliveryMatches, deliveryRows, freeBoxStart, describeRules, euros, formatTickets, parseAmount, PAYMENT_METHODS, ticketLabel, ticketsFor, type PaymentMethod } from "@/lib/solidario";
@@ -349,6 +349,12 @@ function Prizes({ d, reload, onDelivery }: P & { onDelivery: () => void }) {
   const save = useServerFn(solidarioAdminSavePrize);
   const del = useServerFn(solidarioAdminDeletePrize);
   const draw = useServerFn(solidarioAdminDraw);
+  const drawAll = useServerFn(solidarioAdminDrawAll);
+  const completeDraw = useMutation({
+    mutationFn: drawAll,
+    onSuccess: async (r) => { toast.success(r.drawn ? `Sorteo completo: ${r.drawn} premios asignados` : "Todos los premios ya estaban sorteados"); await reload(); },
+    onError: err,
+  });
   const clear = useServerFn(solidarioAdminClearWinner);
   const notify = useServerFn(solidarioAdminNotifyWinners);
   const publish = useServerFn(solidarioAdminPublish);
@@ -402,10 +408,15 @@ function Prizes({ d, reload, onDelivery }: P & { onDelivery: () => void }) {
           <div className="font-medium">Sorteo</div>
           <p className="text-sm text-muted-foreground">{inDrum.length} {inDrum.length === 1 ? "número" : "números"} en el bombo · {unitsDrawn} de {unitsTotal} premios sorteados. Cada número opta a un solo premio; quien tiene más números tiene más opciones.</p>
           <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" disabled={unitsDrawn >= unitsTotal || !inDrum.length || busy || !!stage || completeDraw.isPending} onClick={() => {
+              if (!confirm(`¿Sortear los ${unitsTotal - unitsDrawn} premios pendientes de golpe? Se conservan los resultados existentes. No se publicarán resultados ni se enviarán correos.`)) return;
+              completeDraw.mutate({ data: { eventId: d.event.id } });
+            }}><Shuffle className="mr-1 h-4 w-4" />{completeDraw.isPending ? "Sorteando todos los premios…" : "Lanzar sorteo completo"}</Button>
             <Button size="sm" disabled={!toNotify || busy} onClick={async () => { if (!confirm(`¿Enviar el correo a las personas premiadas? Quedan ${toNotify} premios por avisar.`)) return; setBusy(true); try { const r = await notify({ data: { eventId: d.event.id } }); toast.success(`Correos enviados: ${r.sent} de ${r.people} personas`); await reload(); } catch (e) { err(e); } finally { setBusy(false); } }}><Send className="mr-1 h-4 w-4" />Avisar a premiados ({toNotify})</Button>
             <label className="flex items-center gap-2 text-sm"><Switch checked={d.event.results_published} onCheckedChange={async (v) => { try { await publish({ data: { id: d.event.id, published: v } }); toast.success(v ? "Resultados publicados" : "Resultados ocultos"); await reload(); } catch (e) { err(e); } }} />Publicar resultados</label>
           </div>
           <p className="text-xs text-muted-foreground">Al publicar, la página de premios muestra el número y el pseudónimo ganador de cada premio. Nunca correos.</p>
+          <p className="text-xs text-muted-foreground" aria-live="polite">El sorteo completo conserva los premios ya sorteados. Si no hay un número disponible por cada premio pendiente, no asigna ninguno.</p>
         </div>
       </div>
 
@@ -454,7 +465,7 @@ function Prizes({ d, reload, onDelivery }: P & { onDelivery: () => void }) {
                 {clickMode && (p.box_start == null
                   ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => setBox({ data: { prizeId: p.id, start: freeBoxStart(d.prizes, p.units) } }))}><Hash className="mr-1 h-4 w-4" />Poner {boxLabel(freeBoxStart(d.prizes, p.units), p.units)?.toLowerCase()}</Button>
                   : <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => setBox({ data: { prizeId: p.id, start: null } }))}>Quitar número</Button>)}
-                {!clickMode && left > 0 && <Button size="sm" disabled={!!stage} onClick={() => startDraw(p)}><Shuffle className="mr-1 h-4 w-4" />{p.units > 1 ? `Sortear unidad ${p.wins.length + 1}/${p.units}` : "Sortear"}</Button>}
+                {!clickMode && left > 0 && <Button size="sm" disabled={!!stage || completeDraw.isPending} onClick={() => startDraw(p)}><Shuffle className="mr-1 h-4 w-4" />{p.units > 1 ? `Sortear unidad ${p.wins.length + 1}/${p.units}` : "Sortear"}</Button>}
                 <Button size="icon" variant="ghost" title="Editar" onClick={() => setEdit({ id: p.id, title: p.title, donor: p.donor, description: p.description, image_url: p.image_url ?? "", sort_order: p.sort_order, units: p.units, box: p.box_start != null ? String(p.box_start) : "", i18n: trOf(p.i18n) })}><Pencil className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" title="Eliminar" onClick={async () => { if (!confirm(p.wins.length ? `«${p.title}» ya tiene ${p.wins.length} ${p.wins.length === 1 ? "resultado sorteado" : "resultados sorteados"}, que se perderán. ¿Eliminar el premio?` : `¿Eliminar el premio «${p.title}»?`)) return; try { await del({ data: { id: p.id } }); await reload(); } catch (e) { err(e); } }}><Trash2 className="h-4 w-4" /></Button>
               </div>

@@ -17,7 +17,7 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ get supabaseAdmin() { return state.db; } }));
 
-import { solidarioAdminDeliverPerson } from "./solidario.functions";
+import { solidarioAdminDeliverPerson, solidarioAdminDrawAll } from "./solidario.functions";
 
 type Row = Record<string, unknown>;
 const call = solidarioAdminDeliverPerson as unknown as (input: { data: { eventId: string; email: string }; context: { userId: string; supabase: unknown } }) => Promise<unknown>;
@@ -87,5 +87,11 @@ describe("entrega conjunta administrativa", () => {
     context.supabase = database({ user_roles: [] });
     await expect(call({ data: { eventId: "event", email: "ana@example.com" }, context })).rejects.toThrow("solo para administradores");
     expect(wins[0]?.["delivered_at"]).toBeNull();
+  });
+  it("también bloquea el sorteo completo a quien no es administrador", async () => {
+    context.supabase = database({ user_roles: [] });
+    const draw = solidarioAdminDrawAll as unknown as (input: { data: { eventId: string }; context: typeof context }) => Promise<unknown>;
+    await expect(draw({ data: { eventId: "event" }, context })).rejects.toThrow("solo para administradores");
+    expect(wins).toHaveLength(5);
   });
 });

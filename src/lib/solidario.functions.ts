@@ -484,6 +484,17 @@ export const solidarioAdminDraw = createServerFn({ method: "POST" })
     throw new Error("No se ha podido completar el sorteo. Inténtalo de nuevo.");
   });
 
+/** Completa todas las unidades pendientes sin publicar resultados ni enviar correos. */
+export const solidarioAdminDrawAll = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    await eventById(db, data.eventId);
+    const { drawAll } = await import("./solidario-draw.server");
+    return drawAll(db, data.eventId);
+  });
+
 /** Anula el resultado de una unidad: su número vuelve al bombo. */
 export const solidarioAdminClearWinner = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
