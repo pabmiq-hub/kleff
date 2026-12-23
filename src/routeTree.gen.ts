@@ -177,6 +177,7 @@ import { Route as InscripcionBajaTokenRouteImport } from './routes/inscripcion.b
 import { Route as RetosSlugMontajeRouteImport } from './routes/retos.$slug_.montaje'
 import { Route as SSeriesSlugIndexRouteImport } from './routes/s.$seriesSlug.index'
 import { Route as SSeriesSlugJoinRouteImport } from './routes/s.$seriesSlug.join'
+import { Route as SolidarioSlugConsultaRouteImport } from './routes/solidario.$slug_.consulta'
 import { Route as SolidarioSlugPremiosRouteImport } from './routes/solidario.$slug_.premios'
 import { Route as ActividadesJuegosGameIdIndexRouteImport } from './routes/actividades_.juegos.$gameId.index'
 import { Route as ActividadesJuegosInvitacionTokenRouteImport } from './routes/actividades_.juegos.invitacion.$token'
@@ -192,7 +193,9 @@ import { Route as ApiPublicHooksKonRemindersRouteImport } from './routes/api.pub
 import { Route as ApiPublicKonAvatarIdRouteImport } from './routes/api.public.kon-avatar.$id'
 import { Route as ApiPublicKonFnRouteImport } from './routes/api.public.kon.$fn'
 import { Route as ApiPublicRegistroIcsTokenRouteImport } from './routes/api.public.registro-ics.$token'
+import { Route as CaSolidarioSlugConsultaRouteImport } from './routes/ca.solidario.$slug_.consulta'
 import { Route as CaSolidarioSlugPremiosRouteImport } from './routes/ca.solidario.$slug_.premios'
+import { Route as EnSolidarioSlugConsultaRouteImport } from './routes/en.solidario.$slug_.consulta'
 import { Route as EnSolidarioSlugPremiosRouteImport } from './routes/en.solidario.$slug_.premios'
 import { Route as EventIdCancelParticipantIdRouteImport } from './routes/event.$id.cancel.$participantId'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
@@ -1044,6 +1047,11 @@ const SSeriesSlugJoinRoute = SSeriesSlugJoinRouteImport.update({
   path: '/s/$seriesSlug/join',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SolidarioSlugConsultaRoute = SolidarioSlugConsultaRouteImport.update({
+  id: '/solidario/$slug_/consulta',
+  path: '/solidario/$slug/consulta',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SolidarioSlugPremiosRoute = SolidarioSlugPremiosRouteImport.update({
   id: '/solidario/$slug_/premios',
   path: '/solidario/$slug/premios',
@@ -1130,9 +1138,19 @@ const ApiPublicRegistroIcsTokenRoute =
     path: '/api/public/registro-ics/$token',
     getParentRoute: () => rootRouteImport,
   } as any)
+const CaSolidarioSlugConsultaRoute = CaSolidarioSlugConsultaRouteImport.update({
+  id: '/ca/solidario/$slug_/consulta',
+  path: '/ca/solidario/$slug/consulta',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CaSolidarioSlugPremiosRoute = CaSolidarioSlugPremiosRouteImport.update({
   id: '/ca/solidario/$slug_/premios',
   path: '/ca/solidario/$slug/premios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnSolidarioSlugConsultaRoute = EnSolidarioSlugConsultaRouteImport.update({
+  id: '/en/solidario/$slug_/consulta',
+  path: '/en/solidario/$slug/consulta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EnSolidarioSlugPremiosRoute = EnSolidarioSlugPremiosRouteImport.update({
@@ -1318,6 +1336,7 @@ export interface FileRoutesByFullPath {
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
   '/retos/$slug/montaje': typeof RetosSlugMontajeRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
+  '/solidario/$slug/consulta': typeof SolidarioSlugConsultaRoute
   '/solidario/$slug/premios': typeof SolidarioSlugPremiosRoute
   '/actividades/juegos/': typeof ActividadesJuegosIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
@@ -1340,7 +1359,9 @@ export interface FileRoutesByFullPath {
   '/api/public/kon-avatar/$id': typeof ApiPublicKonAvatarIdRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
+  '/ca/solidario/$slug/consulta': typeof CaSolidarioSlugConsultaRoute
   '/ca/solidario/$slug/premios': typeof CaSolidarioSlugPremiosRoute
+  '/en/solidario/$slug/consulta': typeof EnSolidarioSlugConsultaRoute
   '/en/solidario/$slug/premios': typeof EnSolidarioSlugPremiosRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -1499,6 +1520,7 @@ export interface FileRoutesByTo {
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
   '/retos/$slug/montaje': typeof RetosSlugMontajeRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
+  '/solidario/$slug/consulta': typeof SolidarioSlugConsultaRoute
   '/solidario/$slug/premios': typeof SolidarioSlugPremiosRoute
   '/actividades/juegos': typeof ActividadesJuegosIndexRoute
   '/admin/blog': typeof AdminBlogIndexRoute
@@ -1521,7 +1543,9 @@ export interface FileRoutesByTo {
   '/api/public/kon-avatar/$id': typeof ApiPublicKonAvatarIdRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
+  '/ca/solidario/$slug/consulta': typeof CaSolidarioSlugConsultaRoute
   '/ca/solidario/$slug/premios': typeof CaSolidarioSlugPremiosRoute
+  '/en/solidario/$slug/consulta': typeof EnSolidarioSlugConsultaRoute
   '/en/solidario/$slug/premios': typeof EnSolidarioSlugPremiosRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -1690,6 +1714,7 @@ export interface FileRoutesById {
   '/inscripcion/baja/$token': typeof InscripcionBajaTokenRoute
   '/retos/$slug_/montaje': typeof RetosSlugMontajeRoute
   '/s/$seriesSlug/join': typeof SSeriesSlugJoinRoute
+  '/solidario/$slug_/consulta': typeof SolidarioSlugConsultaRoute
   '/solidario/$slug_/premios': typeof SolidarioSlugPremiosRoute
   '/actividades_/juegos/': typeof ActividadesJuegosIndexRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
@@ -1712,7 +1737,9 @@ export interface FileRoutesById {
   '/api/public/kon-avatar/$id': typeof ApiPublicKonAvatarIdRoute
   '/api/public/kon/$fn': typeof ApiPublicKonFnRoute
   '/api/public/registro-ics/$token': typeof ApiPublicRegistroIcsTokenRoute
+  '/ca/solidario/$slug_/consulta': typeof CaSolidarioSlugConsultaRoute
   '/ca/solidario/$slug_/premios': typeof CaSolidarioSlugPremiosRoute
+  '/en/solidario/$slug_/consulta': typeof EnSolidarioSlugConsultaRoute
   '/en/solidario/$slug_/premios': typeof EnSolidarioSlugPremiosRoute
   '/event/$id/cancel/$participantId': typeof EventIdCancelParticipantIdRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -1882,6 +1909,7 @@ export interface FileRouteTypes {
     | '/inscripcion/baja/$token'
     | '/retos/$slug/montaje'
     | '/s/$seriesSlug/join'
+    | '/solidario/$slug/consulta'
     | '/solidario/$slug/premios'
     | '/actividades/juegos/'
     | '/admin/blog/'
@@ -1904,7 +1932,9 @@ export interface FileRouteTypes {
     | '/api/public/kon-avatar/$id'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
+    | '/ca/solidario/$slug/consulta'
     | '/ca/solidario/$slug/premios'
+    | '/en/solidario/$slug/consulta'
     | '/en/solidario/$slug/premios'
     | '/event/$id/cancel/$participantId'
     | '/lovable/email/queue/process'
@@ -2063,6 +2093,7 @@ export interface FileRouteTypes {
     | '/inscripcion/baja/$token'
     | '/retos/$slug/montaje'
     | '/s/$seriesSlug/join'
+    | '/solidario/$slug/consulta'
     | '/solidario/$slug/premios'
     | '/actividades/juegos'
     | '/admin/blog'
@@ -2085,7 +2116,9 @@ export interface FileRouteTypes {
     | '/api/public/kon-avatar/$id'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
+    | '/ca/solidario/$slug/consulta'
     | '/ca/solidario/$slug/premios'
+    | '/en/solidario/$slug/consulta'
     | '/en/solidario/$slug/premios'
     | '/event/$id/cancel/$participantId'
     | '/lovable/email/queue/process'
@@ -2253,6 +2286,7 @@ export interface FileRouteTypes {
     | '/inscripcion/baja/$token'
     | '/retos/$slug_/montaje'
     | '/s/$seriesSlug/join'
+    | '/solidario/$slug_/consulta'
     | '/solidario/$slug_/premios'
     | '/actividades_/juegos/'
     | '/admin/blog/'
@@ -2275,7 +2309,9 @@ export interface FileRouteTypes {
     | '/api/public/kon-avatar/$id'
     | '/api/public/kon/$fn'
     | '/api/public/registro-ics/$token'
+    | '/ca/solidario/$slug_/consulta'
     | '/ca/solidario/$slug_/premios'
+    | '/en/solidario/$slug_/consulta'
     | '/en/solidario/$slug_/premios'
     | '/event/$id/cancel/$participantId'
     | '/lovable/email/queue/process'
@@ -2390,6 +2426,7 @@ export interface RootRouteChildren {
   InscripcionBajaTokenRoute: typeof InscripcionBajaTokenRoute
   RetosSlugMontajeRoute: typeof RetosSlugMontajeRoute
   SSeriesSlugJoinRoute: typeof SSeriesSlugJoinRoute
+  SolidarioSlugConsultaRoute: typeof SolidarioSlugConsultaRoute
   SolidarioSlugPremiosRoute: typeof SolidarioSlugPremiosRoute
   ActividadesJuegosIndexRoute: typeof ActividadesJuegosIndexRoute
   SSeriesSlugIndexRoute: typeof SSeriesSlugIndexRoute
@@ -2402,7 +2439,9 @@ export interface RootRouteChildren {
   ApiPublicKonAvatarIdRoute: typeof ApiPublicKonAvatarIdRoute
   ApiPublicKonFnRoute: typeof ApiPublicKonFnRoute
   ApiPublicRegistroIcsTokenRoute: typeof ApiPublicRegistroIcsTokenRoute
+  CaSolidarioSlugConsultaRoute: typeof CaSolidarioSlugConsultaRoute
   CaSolidarioSlugPremiosRoute: typeof CaSolidarioSlugPremiosRoute
+  EnSolidarioSlugConsultaRoute: typeof EnSolidarioSlugConsultaRoute
   EnSolidarioSlugPremiosRoute: typeof EnSolidarioSlugPremiosRoute
   EventIdCancelParticipantIdRoute: typeof EventIdCancelParticipantIdRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
@@ -3589,6 +3628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSeriesSlugJoinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/solidario/$slug_/consulta': {
+      id: '/solidario/$slug_/consulta'
+      path: '/solidario/$slug/consulta'
+      fullPath: '/solidario/$slug/consulta'
+      preLoaderRoute: typeof SolidarioSlugConsultaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/solidario/$slug_/premios': {
       id: '/solidario/$slug_/premios'
       path: '/solidario/$slug/premios'
@@ -3694,11 +3740,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRegistroIcsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ca/solidario/$slug_/consulta': {
+      id: '/ca/solidario/$slug_/consulta'
+      path: '/ca/solidario/$slug/consulta'
+      fullPath: '/ca/solidario/$slug/consulta'
+      preLoaderRoute: typeof CaSolidarioSlugConsultaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ca/solidario/$slug_/premios': {
       id: '/ca/solidario/$slug_/premios'
       path: '/ca/solidario/$slug/premios'
       fullPath: '/ca/solidario/$slug/premios'
       preLoaderRoute: typeof CaSolidarioSlugPremiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/solidario/$slug_/consulta': {
+      id: '/en/solidario/$slug_/consulta'
+      path: '/en/solidario/$slug/consulta'
+      fullPath: '/en/solidario/$slug/consulta'
+      preLoaderRoute: typeof EnSolidarioSlugConsultaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/en/solidario/$slug_/premios': {
@@ -4052,6 +4112,7 @@ const rootRouteChildren: RootRouteChildren = {
   InscripcionBajaTokenRoute: InscripcionBajaTokenRoute,
   RetosSlugMontajeRoute: RetosSlugMontajeRoute,
   SSeriesSlugJoinRoute: SSeriesSlugJoinRoute,
+  SolidarioSlugConsultaRoute: SolidarioSlugConsultaRoute,
   SolidarioSlugPremiosRoute: SolidarioSlugPremiosRoute,
   ActividadesJuegosIndexRoute: ActividadesJuegosIndexRoute,
   SSeriesSlugIndexRoute: SSeriesSlugIndexRoute,
@@ -4064,7 +4125,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicKonAvatarIdRoute: ApiPublicKonAvatarIdRoute,
   ApiPublicKonFnRoute: ApiPublicKonFnRoute,
   ApiPublicRegistroIcsTokenRoute: ApiPublicRegistroIcsTokenRoute,
+  CaSolidarioSlugConsultaRoute: CaSolidarioSlugConsultaRoute,
   CaSolidarioSlugPremiosRoute: CaSolidarioSlugPremiosRoute,
+  EnSolidarioSlugConsultaRoute: EnSolidarioSlugConsultaRoute,
   EnSolidarioSlugPremiosRoute: EnSolidarioSlugPremiosRoute,
   EventIdCancelParticipantIdRoute: EventIdCancelParticipantIdRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,

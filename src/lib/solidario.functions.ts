@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { normalizeRetoSlug, retoSlugSchema } from "./retos";
-import { boxClash, boxLabel, boxOf, BOX_MAX, emailKey, eventMethods, nextUnit, numberInOrder, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, type PaymentMethod } from "./solidario";
+import { boxClash, boxLabel, boxOf, BOX_MAX, emailKey, eventMethods, lookupNumbers, lookupPerson, nextUnit, numberInOrder, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, type PaymentMethod } from "./solidario";
 import { cleanTranslations, DEFAULT_EVENT_TEXTS, EVENT_TEXT_FIELDS, localize, PRIZE_TEXT_FIELDS, solCopy, solLang, SOL_LANGS, type SolLang, type Translations } from "./solidario-i18n";
 
 async function admin(context: { supabase: any; userId: string }) {
@@ -566,6 +566,52 @@ export const solidarioPublic = createServerFn({ method: "GET" })
         winners: winsOf(p).map((w) => ({ number: w.solidario_tickets.number as number, nickname: nick.get(w.solidario_tickets.email_key) ?? "—" })),
       })),
       sponsors: sponsors.map((x) => ({ id: x.id as string, name: x.name as string, logo_url: x.logo_url as string | null, website: x.website as string | null })),
+    };
+  });
+
+/**
+ * Consulta privada: con su correo o pseudónimo, una persona ve solo sus números y el premio de cada uno.
+ * No depende de «Publicar resultados» y nunca devuelve correos, importes ni datos de otras personas.
+ */
+export const solidarioLookup = createServerFn({ method: "POST" })
+  .inputValidator((d: { slug: string; query: string; lang?: SolLang }) => z.object({ slug: z.string().max(60), query: z.string().trim().min(2).max(200), lang: langS }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await pub();
+    const ev = check(await db.from("solidario_events").select("id,status").eq("slug", data.slug.toLowerCase()).maybeSingle()) as any;
+    if (!ev || ev.status === "draft") return { status: "none" as const };
+    const byEmail = data.query.includes("@");
+    const dons: Array<{ email_key: string; nickname: string; status: string; confirmed_at: string | null; created_at: string }> = [];
+    for (;;) {
+      let q = db.from("solidario_donations").select("email_key,nickname,status,confirmed_at,created_at").eq("event_id", ev.id).in("status", ["pending", "confirmed"]).order("id").range(dons.length, dons.length + 999);
+      if (byEmail) q = q.eq("email_key", emailKey(data.query));
+      const page = check(await q) as typeof dons;
+      dons.push(...page);
+      if (page.length < 1000) break;
+    }
+    const who = lookupPerson(data.query, dons);
+    if (who.kind !== "found") return { status: who.kind };
+    const mine = dons.filter((d) => emailKey(d.email_key) === who.key);
+    const stamp = (d: (typeof dons)[number]) => `${d.status === "confirmed" ? "1" : "0"}${d.confirmed_at ?? d.created_at}`;
+    const latest = [...mine].sort((a, b) => stamp(b).localeCompare(stamp(a)))[0]!;
+    const numbers: number[] = [];
+    for (;;) {
+      const page = check(await db.from("solidario_tickets").select("number").eq("event_id", ev.id).eq("email_key", who.key).order("number").range(numbers.length, numbers.length + 999)) as Array<{ number: number }>;
+      numbers.push(...page.map((t) => t.number));
+      if (page.length < 1000) break;
+    }
+    const wins = numbers.length
+      ? check(await db.from("solidario_prize_wins").select("unit,solidario_tickets!inner(number,email_key,event_id),solidario_prizes!inner(event_id,title,i18n,box_start)")
+        .eq("solidario_prizes.event_id", ev.id).eq("solidario_tickets.event_id", ev.id).eq("solidario_tickets.email_key", who.key).limit(1000)) as any[]
+      : [];
+    return {
+      status: "found" as const,
+      nickname: latest.nickname,
+      pending: mine.some((d) => d.status === "pending"),
+      numbers: lookupNumbers(numbers, wins.map((w) => ({
+        number: w.solidario_tickets.number as number,
+        title: localize({ title: w.solidario_prizes.title as string }, w.solidario_prizes.i18n, data.lang, ["title"]).title,
+        box: boxOf(w.solidario_prizes.box_start ?? null, w.unit),
+      }))),
     };
   });
 

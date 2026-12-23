@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryGroups, deliveryMatches, eventMethods, formatTickets, boxClash, boxLabel, boxOf, deliveryRows, freeBoxStart, nextUnit, numberInOrder, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
+import { deliveryGroups, deliveryMatches, eventMethods, formatTickets, boxClash, boxLabel, boxOf, deliveryRows, freeBoxStart, lookupNumbers, lookupPerson, nextUnit, numberInOrder, parseAmount, paymentMethod, PAYMENT_METHODS, pickIndex, sortAZ, ticketsFor, totalUnits } from "./solidario";
 
 const base = { euros_per_ticket: 3, bonus_enabled: false, bonus_every: 10, bonus_tickets: 1 };
 
@@ -168,5 +168,33 @@ describe("entrega por persona", () => {
     expect(deliveryMatches(row, "Ána", "ana@example.com", "EXAMPLE.COM", false)).toBe(true);
     expect(deliveryMatches(row, "Ána", "ana@example.com", "Caja 1", false)).toBe(true);
     expect(deliveryMatches(row, "Ána", "ana@example.com", "Caja 8", false)).toBe(false);
+  });
+});
+
+describe("consulta privada de números", () => {
+  const dons = [
+    { email_key: "ana@x.es", nickname: "Ánima" },
+    { email_key: "ana@x.es", nickname: "Meeple Rojo" },
+    { email_key: "luis@x.es", nickname: "Dado" },
+    { email_key: "eva@x.es", nickname: "dado" },
+  ];
+  it("encuentra por correo sin distinguir mayúsculas ni espacios", () => {
+    expect(lookupPerson("  ANA@x.es ", dons)).toEqual({ kind: "found", key: "ana@x.es" });
+    expect(lookupPerson("nadie@x.es", dons)).toEqual({ kind: "none" });
+  });
+  it("encuentra por cualquiera de sus pseudónimos, sin acentos ni mayúsculas", () => {
+    expect(lookupPerson("anima", dons)).toEqual({ kind: "found", key: "ana@x.es" });
+    expect(lookupPerson("meeple  rojo", dons)).toEqual({ kind: "found", key: "ana@x.es" });
+    expect(lookupPerson("anim", dons)).toEqual({ kind: "none" });
+  });
+  it("un pseudónimo compartido por dos correos no enseña los números de nadie", () => {
+    expect(lookupPerson("Dado", dons)).toEqual({ kind: "ambiguous" });
+  });
+  it("une cada número con su premio y su número de premio", () => {
+    expect(lookupNumbers([7, 3, 5], [{ number: 5, title: "Catan", box: 12 }, { number: 3, title: "Azul", box: null }])).toEqual([
+      { number: 3, prize: { title: "Azul", box: null } },
+      { number: 5, prize: { title: "Catan", box: 12 } },
+      { number: 7, prize: null },
+    ]);
   });
 });

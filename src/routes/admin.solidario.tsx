@@ -19,7 +19,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -156,10 +155,12 @@ function usePeople(d: Detail) {
 function EditionDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const get = useServerFn(solidarioAdminGet);
   const [d, setD] = useState<Detail | null>(null);
+  const [tab, setTab] = useState("aportaciones");
   const load = useCallback(() => get({ data: { id } }).then(setD).catch(err), [get, id]);
   useEffect(() => { void load(); }, [load]);
   if (!d) return <p className="text-sm text-muted-foreground">Cargando…</p>;
   const pending = d.donations.filter((x) => x.status === "pending").length;
+  const toDeliver = d.prizes.reduce((n, p) => n + p.wins.filter((w) => !w.delivered_at).length, 0);
   return (
     <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-1 h-4 w-4" />Solidario</Button>
@@ -168,17 +169,19 @@ function EditionDetail({ id, onBack }: { id: string; onBack: () => void }) {
         <Badge variant="secondary">{STATUS[d.event.status]}</Badge>
         <a href={`/solidario/${d.event.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ExternalLink className="h-3.5 w-3.5" />Ver página</a>
       </div>
-      <Tabs defaultValue="aportaciones">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="aportaciones">Aportaciones{pending ? ` (${pending} por validar)` : ""}</TabsTrigger>
           <TabsTrigger value="numeros">Números ({d.tickets.length})</TabsTrigger>
           <TabsTrigger value="premios">Premios y sorteo ({d.prizes.length})</TabsTrigger>
+          <TabsTrigger value="entrega">Entrega{toDeliver ? ` (${toDeliver} por entregar)` : ""}</TabsTrigger>
           <TabsTrigger value="entidades">Entidades ({d.sponsors.length})</TabsTrigger>
           <TabsTrigger value="ajustes">Ajustes</TabsTrigger>
         </TabsList>
         <TabsContent value="aportaciones"><Donations d={d} reload={load} /></TabsContent>
         <TabsContent value="numeros"><Numbers d={d} /></TabsContent>
-        <TabsContent value="premios"><Prizes d={d} reload={load} /></TabsContent>
+        <TabsContent value="premios"><Prizes d={d} reload={load} onDelivery={() => setTab("entrega")} /></TabsContent>
+        <TabsContent value="entrega"><Delivery d={d} reload={load} /></TabsContent>
         <TabsContent value="entidades"><Sponsors d={d} reload={load} /></TabsContent>
         <TabsContent value="ajustes"><Settings d={d} reload={load} /></TabsContent>
       </Tabs>
@@ -342,7 +345,7 @@ function Numbers({ d }: { d: Detail }) {
   );
 }
 
-function Prizes({ d, reload }: P) {
+function Prizes({ d, reload, onDelivery }: P & { onDelivery: () => void }) {
   const save = useServerFn(solidarioAdminSavePrize);
   const del = useServerFn(solidarioAdminDeletePrize);
   const draw = useServerFn(solidarioAdminDraw);
@@ -355,15 +358,7 @@ function Prizes({ d, reload }: P) {
   const setMore = useServerFn(solidarioAdminSetMoreComing);
   const numberBoxes = useServerFn(solidarioAdminNumberBoxes);
   const setBox = useServerFn(solidarioAdminSetBox);
-  const setDelivered = useServerFn(solidarioAdminSetDelivered);
-  const deliverPerson = useServerFn(solidarioAdminDeliverPerson);
-  const deliveryMutation = useMutation({ mutationFn: setDelivered, onSuccess: async () => { await reload(); }, onError: err });
-  const personMutation = useMutation({ mutationFn: deliverPerson, onSuccess: async () => { toast.success("Premios pendientes marcados como entregados"); await reload(); }, onError: err });
   const [clickMode, setClickMode] = useState(false);
-  const [delivery, setDelivery] = useState(false);
-  const [onlyPending, setOnlyPending] = useState(false);
-  const [deliveryView, setDeliveryView] = useState<"people" | "boxes">("people");
-  const [deliveryQuery, setDeliveryQuery] = useState("");
   const [edit, setEdit] = useState<{ id?: string; title: string; donor: string; description: string; image_url: string; sort_order: number; units: number; box: string; i18n: Tr } | null>(null);
   const [translating, setTranslating] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -380,38 +375,7 @@ function Prizes({ d, reload }: P) {
   const unitsDrawn = d.prizes.reduce((n, p) => n + p.wins.length, 0);
   const url = `https://kleff.es/solidario/${d.event.slug}/premios`;
   const boxed = d.prizes.reduce((n, p) => n + (p.box_start != null ? p.units : 0), 0);
-  const rows = useMemo(() => deliveryRows(d.prizes), [d]);
-  const delivered = rows.filter((r) => r.win?.delivered_at).length;
-  const winnerOf = (ticketId: string) => { const t = ticketById.get(ticketId); return { t, who: t ? people.get(t.email_key) : null }; };
-  const groups = deliveryGroups(rows, d.tickets).sort((a, b) => (people.get(a.key)?.nickname ?? a.key).localeCompare(people.get(b.key)?.nickname ?? b.key, "es", { sensitivity: "base" }));
-  const collected = groups.filter((g) => g.delivered === g.rows.length).length;
-  const deliveryBusy = busy || deliveryMutation.isPending || personMutation.isPending;
-  const matches = (r: typeof rows[number]) => {
-    const w = r.win ? winnerOf(r.win.ticket_id) : null;
-    return deliveryMatches(r, w?.who?.nickname ?? "", w?.who?.email ?? w?.t?.email_key ?? "", deliveryQuery, onlyPending);
-  };
-  const visibleRows = rows.filter(matches);
-  const visibleGroups = groups.filter((g) => g.rows.some(matches));
-  const deliveryRow = (r: typeof rows[number]) => {
-    const w = r.win ? winnerOf(r.win.ticket_id) : null;
-    return <div key={r.key} className={`grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 p-3 text-sm sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] ${r.win?.delivered_at ? "bg-muted/50" : ""}`}>
-      <span className="font-display text-lg tabular-nums" title="Número de caja">{r.box ?? "—"}</span>
-      <span className="min-w-0">
-        <span className="block font-medium">{r.prize.title}{r.prize.units > 1 && <span className="font-normal text-muted-foreground"> · unidad {r.unit}/{r.prize.units}</span>}</span>
-        <span className="block text-xs text-muted-foreground">{r.win ? `${w?.t ? ticketLabel(w.t.number) : "—"} · ${w?.who?.nickname ?? "—"}` : "Sin sortear"}</span>
-        {r.win?.delivered_at && <span className="block text-xs text-muted-foreground">{fmtDate(r.win.delivered_at)}</span>}
-      </span>
-      {r.win && <label className="col-start-2 flex items-center gap-2 text-xs sm:col-start-auto"><Checkbox aria-label={`Entregado: ${r.prize.title}, caja ${r.box ?? "sin número"}`} checked={!!r.win.delivered_at} disabled={deliveryBusy} onCheckedChange={(v) => deliveryMutation.mutate({ data: { winId: r.win!.id, delivered: v === true } })} />Entregado</label>}
-    </div>;
-  };
   const run = async (fn: () => Promise<unknown>, ok?: string) => { setBusy(true); try { await fn(); if (ok) toast.success(ok); await reload(); } catch (e) { err(e); } finally { setBusy(false); } };
-  const deliveryCsv = () => {
-    const csv = ["caja;premio;unidad;numero;pseudonimo;correo;entregado", ...rows.map((r) => { const w = r.win ? winnerOf(r.win.ticket_id) : null; return [r.box ?? "", r.prize.title, `${r.unit}/${r.prize.units}`, w?.t?.number ?? "", w?.who?.nickname ?? "", w?.who?.email ?? "", r.win?.delivered_at ? "sí" : "no"].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"); })].join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
-    a.download = `entrega-${d.event.slug}.csv`;
-    a.click();
-  };
 
   const startDraw = async (prize: Prize) => {
     if (!inDrum.length) { toast.error("No quedan números sin premio en el bombo."); return; }
@@ -451,7 +415,7 @@ function Prizes({ d, reload }: P) {
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={!d.prizes.length || busy} title="Numera todas las cajas siguiendo el orden actual de la lista" onClick={() => { if (boxed && !confirm("Ya hay cajas numeradas: se van a renumerar todas de corrido en el orden actual de la lista. ¿Continuar?")) return; void run(async () => { const r = await numberBoxes({ data: { eventId: d.event.id, mode: "auto" } }); toast.success(`Cajas numeradas de la 1 a la ${r.boxes}`); }); }}><Hash className="mr-1 h-4 w-4" />Numerar de corrido (1 a {unitsTotal})</Button>
           <Button size="sm" variant={clickMode ? "default" : "outline"} disabled={!d.prizes.length} onClick={() => setClickMode((v) => !v)}><MousePointerClick className="mr-1 h-4 w-4" />{clickMode ? "Terminar de numerar" : "Numerar tocando"}</Button>
-          <Button size="sm" variant="outline" disabled={!d.prizes.length} onClick={() => setDelivery(true)}><PackageCheck className="mr-1 h-4 w-4" />Lista de entrega</Button>
+          <Button size="sm" variant="outline" disabled={!d.prizes.length} onClick={onDelivery}><PackageCheck className="mr-1 h-4 w-4" />Lista de entrega</Button>
           {boxed > 0 && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (!confirm("¿Quitar el número de todas las cajas?")) return; void run(() => numberBoxes({ data: { eventId: d.event.id, mode: "clear" } }), "Números de caja quitados"); }}><Eraser className="mr-1 h-4 w-4" />Quitar números</Button>}
         </div>
         {clickMode && <p className="rounded-md bg-muted px-3 py-2 text-sm" aria-live="polite">Toca «Poner caja» en cada premio, en el orden en que los vayas colocando. Siguiente caja libre: <strong>{freeBoxStart(d.prizes, 1)}</strong>.</p>}
@@ -543,34 +507,6 @@ function Prizes({ d, reload }: P) {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={delivery} onOpenChange={setDelivery}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader><DialogTitle>Lista de entrega</DialogTitle></DialogHeader>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="text-muted-foreground" aria-live="polite">{delivered} de {unitsDrawn} premios sorteados entregados · {collected} de {groups.length} personas han recogido todo</span>
-            <label className="flex items-center gap-2"><Switch checked={onlyPending} onCheckedChange={setOnlyPending} />Solo por entregar</label>
-            <Button size="sm" variant="outline" className="ml-auto" onClick={deliveryCsv}><Download className="mr-1 h-4 w-4" />CSV</Button>
-          </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Vista de entrega">
-            <Button size="sm" variant={deliveryView === "people" ? "default" : "outline"} aria-pressed={deliveryView === "people"} onClick={() => setDeliveryView("people")}>Por persona</Button>
-            <Button size="sm" variant={deliveryView === "boxes" ? "default" : "outline"} aria-pressed={deliveryView === "boxes"} onClick={() => setDeliveryView("boxes")}>Por cajas</Button>
-          </div>
-          <Input aria-label="Buscar premios para entregar" placeholder="Buscar por pseudónimo, correo o caja…" value={deliveryQuery} onChange={(e) => setDeliveryQuery(e.target.value)} />
-          {boxed < unitsTotal && <p className="text-xs text-muted-foreground">Hay {unitsTotal - boxed} {unitsTotal - boxed === 1 ? "caja" : "cajas"} sin número: aparecen al final.</p>}
-          {deliveryView === "boxes" ? <div className="divide-y rounded-lg border">{visibleRows.map(deliveryRow)}</div> : <div className="space-y-3">
-            {visibleGroups.map((g) => <section key={g.key} className="overflow-hidden rounded-lg border" aria-label={`Premios de ${people.get(g.key)?.nickname ?? g.key}`}>
-              <div className="space-y-2 bg-muted/40 p-3">
-                <div className="font-medium">{people.get(g.key)?.nickname ?? "—"} · {g.rows.length} {g.rows.length === 1 ? "premio" : "premios"}</div>
-                <div className="break-all text-xs text-muted-foreground">{people.get(g.key)?.email ?? g.key} · {g.delivered}/{g.rows.length} entregados</div>
-                <Button size="sm" variant="outline" disabled={deliveryBusy || g.delivered === g.rows.length} onClick={() => personMutation.mutate({ data: { eventId: d.event.id, email: g.key } })}>{g.delivered === g.rows.length ? "Todos entregados" : "Marcar todos como entregados"}</Button>
-                {deliveryQuery.trim() && <p className="text-xs text-muted-foreground">Se muestran todos sus premios; el botón entrega todos los pendientes de esta persona.</p>}
-              </div>
-              <div className="divide-y">{g.rows.filter((r) => !onlyPending || !r.win?.delivered_at).map(deliveryRow)}</div>
-            </section>)}
-          </div>}
-          {(deliveryView === "boxes" ? !visibleRows.length : !visibleGroups.length) && <p className="py-4 text-sm text-muted-foreground">{unitsDrawn === 0 && deliveryView === "people" ? "Todavía no hay personas premiadas. Puedes ver las unidades en Por cajas." : "No hay premios que coincidan con la búsqueda y los filtros."}</p>}
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={!!stage} onOpenChange={(o) => { if (!o && stage?.result) setStage(null); }}>
         <DialogContent className="text-center">
@@ -589,6 +525,114 @@ function Prizes({ d, reload }: P) {
 }
 
 /** Entidades que han donado: su logo se ve en el formulario y en la página de premios. */
+function Delivery({ d, reload }: P) {
+  const people = usePeople(d);
+  const lookupUrl = `https://kleff.es/solidario/${d.event.slug}/consulta`;
+  const qrRef = useRef<HTMLDivElement>(null);
+  const downloadQr = () => {
+    const c = qrRef.current?.querySelector("canvas");
+    if (!c) return;
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = `qr-consulta-${d.event.slug}.png`;
+    a.click();
+  };
+  const setDelivered = useServerFn(solidarioAdminSetDelivered);
+  const deliverPerson = useServerFn(solidarioAdminDeliverPerson);
+  const deliveryMutation = useMutation({ mutationFn: setDelivered, onSuccess: async () => { await reload(); }, onError: err });
+  const personMutation = useMutation({ mutationFn: deliverPerson, onSuccess: async () => { toast.success("Premios pendientes marcados como entregados"); await reload(); }, onError: err });
+  const [onlyPending, setOnlyPending] = useState(false);
+  const [deliveryView, setDeliveryView] = useState<"people" | "boxes">("people");
+  const [deliveryQuery, setDeliveryQuery] = useState("");
+  const ticketById = useMemo(() => new Map(d.tickets.map((t) => [t.id, t])), [d]);
+  const unitsTotal = d.prizes.reduce((n, p) => n + p.units, 0);
+  const unitsDrawn = d.prizes.reduce((n, p) => n + p.wins.length, 0);
+  const boxed = d.prizes.reduce((n, p) => n + (p.box_start != null ? p.units : 0), 0);
+  const rows = useMemo(() => deliveryRows(d.prizes), [d]);
+  const delivered = rows.filter((r) => r.win?.delivered_at).length;
+  const winnerOf = (ticketId: string) => { const t = ticketById.get(ticketId); return { t, who: t ? people.get(t.email_key) : null }; };
+  const groups = deliveryGroups(rows, d.tickets).sort((a, b) => (people.get(a.key)?.nickname ?? a.key).localeCompare(people.get(b.key)?.nickname ?? b.key, "es", { sensitivity: "base" }));
+  const collected = groups.filter((g) => g.delivered === g.rows.length).length;
+  const deliveryBusy = deliveryMutation.isPending || personMutation.isPending;
+  const matches = (r: typeof rows[number]) => {
+    const w = r.win ? winnerOf(r.win.ticket_id) : null;
+    return deliveryMatches(r, w?.who?.nickname ?? "", w?.who?.email ?? w?.t?.email_key ?? "", deliveryQuery, onlyPending);
+  };
+  const visibleRows = rows.filter(matches);
+  const visibleGroups = groups.filter((g) => g.rows.some(matches));
+  const deliveryRow = (r: typeof rows[number]) => {
+    const w = r.win ? winnerOf(r.win.ticket_id) : null;
+    const win = r.win;
+    const done = !!win?.delivered_at;
+    const inner = <>
+      <span className="font-display text-2xl tabular-nums" title="Número de caja">{r.box ?? "—"}</span>
+      <span className="min-w-0">
+        <span className="block font-medium">{r.prize.title}{r.prize.units > 1 && <span className="font-normal text-muted-foreground"> · unidad {r.unit}/{r.prize.units}</span>}</span>
+        <span className="block text-xs text-muted-foreground">{win ? `${w?.t ? ticketLabel(w.t.number) : "—"} · ${w?.who?.nickname ?? "—"}` : "Sin sortear"}</span>
+        {win?.delivered_at && <span className="block text-xs text-muted-foreground">Entregado · {fmtDate(win.delivered_at)}</span>}
+      </span>
+      {win && <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 ${done ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40"}`}>{done && <Check className="h-5 w-5" />}</span>}
+    </>;
+    const cls = "grid w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 p-3 text-left text-sm";
+    return win
+      ? <button key={r.key} type="button" aria-pressed={done} aria-label={`Entregado: ${r.prize.title}, caja ${r.box ?? "sin número"}`} disabled={deliveryBusy} onClick={() => deliveryMutation.mutate({ data: { winId: win.id, delivered: !done } })} className={`${cls} min-h-16 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 ${done ? "bg-muted/50" : ""}`}>{inner}</button>
+      : <div key={r.key} className={`${cls} text-muted-foreground`}>{inner}</div>;
+  };
+  const deliveryCsv = () => {
+    const csv = ["caja;premio;unidad;numero;pseudonimo;correo;entregado", ...rows.map((r) => { const w = r.win ? winnerOf(r.win.ticket_id) : null; return [r.box ?? "", r.prize.title, `${r.unit}/${r.prize.units}`, w?.t?.number ?? "", w?.who?.nickname ?? "", w?.who?.email ?? "", r.win?.delivered_at ? "sí" : "no"].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"); })].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+    a.download = `entrega-${d.event.slug}.csv`;
+    a.click();
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="space-y-2">
+          <div className="font-medium">Consulta de números y premios</div>
+          <p className="text-sm text-muted-foreground">Comparte este enlace o su QR: cada persona escribe su correo o pseudónimo y ve solo sus números y, si le ha tocado, el número y el título del premio. Funciona aunque no publiques los resultados y no enseña nada de nadie más.</p>
+          <code className="block break-all rounded bg-muted px-2 py-1 text-xs">{lookupUrl}</code>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => copy(lookupUrl)}><Copy className="mr-1 h-4 w-4" />Copiar enlace</Button>
+            <Button size="sm" variant="outline" onClick={downloadQr}><Download className="mr-1 h-4 w-4" />Descargar QR</Button>
+            <Button size="sm" variant="outline" asChild><a href={`/solidario/${d.event.slug}/consulta`} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-4 w-4" />Abrir</a></Button>
+          </div>
+        </div>
+        <div ref={qrRef} className="mx-auto w-fit rounded bg-background p-2"><QRCodeCanvas value={lookupUrl} size={1024} marginSize={2} style={{ width: 160, height: 160 }} /></div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="font-medium">Entrega de premios</div>
+        <p className="text-sm text-muted-foreground">Toca un premio para marcarlo como entregado; tócalo otra vez si te equivocas.</p>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="text-muted-foreground" aria-live="polite">{delivered} de {unitsDrawn} premios sorteados entregados · {collected} de {groups.length} personas han recogido todo</span>
+        <label className="flex items-center gap-2"><Switch checked={onlyPending} onCheckedChange={setOnlyPending} />Solo por entregar</label>
+        <Button size="sm" variant="outline" className="ml-auto" onClick={deliveryCsv}><Download className="mr-1 h-4 w-4" />CSV</Button>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Vista de entrega">
+        <Button size="sm" variant={deliveryView === "people" ? "default" : "outline"} aria-pressed={deliveryView === "people"} onClick={() => setDeliveryView("people")}>Por persona</Button>
+        <Button size="sm" variant={deliveryView === "boxes" ? "default" : "outline"} aria-pressed={deliveryView === "boxes"} onClick={() => setDeliveryView("boxes")}>Por cajas</Button>
+      </div>
+      <Input aria-label="Buscar premios para entregar" placeholder="Buscar por pseudónimo, correo o caja…" value={deliveryQuery} onChange={(e) => setDeliveryQuery(e.target.value)} />
+      {boxed < unitsTotal && <p className="text-xs text-muted-foreground">Hay {unitsTotal - boxed} {unitsTotal - boxed === 1 ? "caja" : "cajas"} sin número: aparecen al final.</p>}
+      {deliveryView === "boxes" ? <div className="divide-y rounded-lg border">{visibleRows.map(deliveryRow)}</div> : <div className="space-y-3">
+        {visibleGroups.map((g) => <section key={g.key} className="overflow-hidden rounded-lg border" aria-label={`Premios de ${people.get(g.key)?.nickname ?? g.key}`}>
+          <div className="space-y-2 bg-muted/40 p-3">
+            <div className="font-medium">{people.get(g.key)?.nickname ?? "—"} · {g.rows.length} {g.rows.length === 1 ? "premio" : "premios"}</div>
+            <div className="break-all text-xs text-muted-foreground">{people.get(g.key)?.email ?? g.key} · {g.delivered}/{g.rows.length} entregados</div>
+            <Button size="sm" variant="outline" disabled={deliveryBusy || g.delivered === g.rows.length} onClick={() => personMutation.mutate({ data: { eventId: d.event.id, email: g.key } })}>{g.delivered === g.rows.length ? "Todos entregados" : "Marcar todos como entregados"}</Button>
+            {deliveryQuery.trim() && <p className="text-xs text-muted-foreground">Se muestran todos sus premios; el botón entrega todos los pendientes de esta persona.</p>}
+          </div>
+          <div className="divide-y">{g.rows.filter((r) => !onlyPending || !r.win?.delivered_at).map(deliveryRow)}</div>
+        </section>)}
+      </div>}
+      {(deliveryView === "boxes" ? !visibleRows.length : !visibleGroups.length) && <p className="py-4 text-sm text-muted-foreground">{unitsDrawn === 0 && deliveryView === "people" ? "Todavía no hay personas premiadas. Puedes ver las unidades en Por cajas." : "No hay premios que coincidan con la búsqueda y los filtros."}</p>}
+      </div>
+    </div>
+  );
+}
+
 function Sponsors({ d, reload }: P) {
   const save = useServerFn(solidarioAdminSaveSponsor);
   const del = useServerFn(solidarioAdminDeleteSponsor);

@@ -19,6 +19,7 @@ import { CalendarDays, Gift, HeartHandshake, MapPin, PackagePlus, Ticket, Trophy
 type Data = NonNullable<Awaited<ReturnType<typeof solidarioPublic>>>;
 const SITE = "https://kleff.es";
 const FORM = { es: "/solidario/$slug", ca: "/ca/solidario/$slug", en: "/en/solidario/$slug" } as const;
+const LOOKUP = { es: "/solidario/$slug/consulta", ca: "/ca/solidario/$slug/consulta", en: "/en/solidario/$slug/consulta" } as const;
 const PRIZES = { es: "/solidario/$slug/premios", ca: "/ca/solidario/$slug/premios", en: "/en/solidario/$slug/premios" } as const;
 
 export const solidarioLoader = (lang: SolLang) => async ({ params }: { params: { slug: string } }) => {
@@ -82,11 +83,11 @@ export function SolidarioNotFound({ lang, page }: { lang: SolLang; page?: boolea
 }
 
 /** Selector de idioma de la propia página: cambia de idioma sin salir de la edición. */
-function LangPicker({ lang, slug, prizes }: { lang: SolLang; slug: string; prizes?: boolean }) {
+export function LangPicker({ lang, slug, prizes, lookup }: { lang: SolLang; slug: string; prizes?: boolean; lookup?: boolean }) {
   return (
     <nav aria-label={solCopy[lang].language} className="inline-flex gap-1 rounded-full border bg-card p-1 text-xs font-medium">
       {SOL_LANGS.map((l) => (
-        <Link key={l} to={prizes ? PRIZES[l] : FORM[l]} params={{ slug }} hrefLang={l} aria-current={l === lang ? "page" : undefined}
+        <Link key={l} to={lookup ? LOOKUP[l] : prizes ? PRIZES[l] : FORM[l]} params={{ slug }} hrefLang={l} aria-current={l === lang ? "page" : undefined}
           className={`rounded-full px-3 py-1.5 uppercase ${l === lang ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>{l}</Link>
       ))}
     </nav>

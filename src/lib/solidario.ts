@@ -139,3 +139,29 @@ export function deliveryMatches(row: { box: number | null; prize: { title: strin
   const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   return fold(`${nickname} ${email} ${row.box == null ? "" : `Caja ${row.box}`} ${row.prize.title}`).includes(fold(query));
 }
+
+// ---- Consulta privada: cada persona ve solo sus números y sus premios ----
+export const foldName = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * A quién corresponde una consulta por correo o pseudónimo. Un pseudónimo que usan dos correos distintos
+ * no devuelve a nadie: hay que escribir el correo, para no enseñar los números de otra persona.
+ */
+export function lookupPerson(query: string, donations: readonly { email_key: string; nickname: string }[]):
+  { kind: "found"; key: string } | { kind: "ambiguous" } | { kind: "none" } {
+  const q = query.trim();
+  if (!q) return { kind: "none" };
+  if (q.includes("@")) {
+    const key = emailKey(q);
+    return donations.some((d) => emailKey(d.email_key) === key) ? { kind: "found", key } : { kind: "none" };
+  }
+  const name = foldName(q);
+  const keys = [...new Set(donations.filter((d) => foldName(d.nickname) === name).map((d) => emailKey(d.email_key)))];
+  return keys.length === 1 ? { kind: "found", key: keys[0]! } : keys.length ? { kind: "ambiguous" } : { kind: "none" };
+}
+
+/** Los números de una persona con el premio de cada uno (número de premio = su caja), o null si no tiene premio. */
+export function lookupNumbers(numbers: readonly number[], wins: readonly { number: number; title: string; box: number | null }[]) {
+  const byNumber = new Map(wins.map((w) => [w.number, { title: w.title, box: w.box }]));
+  return [...new Set(numbers)].sort((a, b) => a - b).map((number) => ({ number, prize: byNumber.get(number) ?? null }));
+}

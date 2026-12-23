@@ -44,6 +44,7 @@ export function cleanTranslations(input: unknown, fields: readonly string[], max
 
 export const solPath = (lang: SolLang, slug: string, prizes = false) =>
   `${lang === "es" ? "" : `/${lang}`}/solidario/${slug}${prizes ? "/premios" : ""}`;
+export const solLookupPath = (lang: SolLang, slug: string) => `${solPath(lang, slug)}/consulta`;
 
 const DATE_LOCALE: Record<SolLang, string> = { es: "es-ES", ca: "ca-ES", en: "en-GB" };
 export const solDate = (d: string, lang: SolLang) =>
@@ -156,6 +157,25 @@ const es = {
   mailWinCollect: (n: number) => `Responde a este correo y te contamos cómo recoger ${n === 1 ? "tu premio" : "tus premios"}. ¡Gracias por tu aportación!`,
   mailWinSubject: (t: string) => `¡Te ha tocado un premio en ${t}!`,
   mailWinPreview: "Uno de tus números ha sido premiado",
+  lookupBadge: "Consulta privada",
+  lookupTitle: "Tus números y premios",
+  lookupIntro: "Escribe el correo o el pseudónimo con el que hiciste tu aportación. Solo verás tus números.",
+  lookupLabel: "Correo o pseudónimo",
+  lookupBtn: "Consultar",
+  lookupBusy: "Consultando…",
+  lookupNone: "No encontramos ninguna aportación con ese correo o pseudónimo. Revisa cómo lo escribiste o pregunta en la mesa de la organización.",
+  lookupAmbiguous: "Hay más de una persona con ese pseudónimo. Escribe tu correo para ver tus números.",
+  lookupError: "No se pudo consultar. Inténtalo de nuevo.",
+  lookupPending: "Tienes una aportación pendiente de validar. Pasa por la mesa de la organización para recibir tus números.",
+  lookupNoNumbers: "Todavía no tienes números.",
+  lookupOf: (n: string) => `Números de ${n}`,
+  lookupSummary: (n: number, w: number) => `${n} ${nums(n, "es")} · ${w} ${w === 1 ? "premiado" : "premiados"}`,
+  lookupWon: "Premiado",
+  lookupPrizeNo: (n: number) => `Premio n.º ${n}`,
+  lookupNoPrize: "Sin premio por ahora",
+  lookupCollect: "Enseña esta pantalla en la mesa de la organización para recoger tu premio.",
+  lookupAgain: "Hacer otra consulta",
+  lookupMeta: (t: string) => `Consulta tus números · ${t}`,
   boxLabel: (n: number) => `Caja ${n}`,
 };
 export type SolCopy = typeof es;
@@ -249,6 +269,25 @@ const ca: SolCopy = {
   mailWinCollect: (n) => `Respon a aquest correu i t'expliquem com recollir ${n === 1 ? "el teu premi" : "els teus premis"}. Gràcies per la teva aportació!`,
   mailWinSubject: (t) => `T'ha tocat un premi a ${t}!`,
   mailWinPreview: "Un dels teus números ha estat premiat",
+  lookupBadge: "Consulta privada",
+  lookupTitle: "Els teus números i premis",
+  lookupIntro: "Escriu el correu o el pseudònim amb què vas fer la teva aportació. Només veuràs els teus números.",
+  lookupLabel: "Correu o pseudònim",
+  lookupBtn: "Consultar",
+  lookupBusy: "Consultant…",
+  lookupNone: "No trobem cap aportació amb aquest correu o pseudònim. Revisa com l'has escrit o pregunta a la taula de l'organització.",
+  lookupAmbiguous: "Hi ha més d'una persona amb aquest pseudònim. Escriu el teu correu per veure els teus números.",
+  lookupError: "No s'ha pogut consultar. Torna-ho a provar.",
+  lookupPending: "Tens una aportació pendent de validar. Passa per la taula de l'organització per rebre els teus números.",
+  lookupNoNumbers: "Encara no tens números.",
+  lookupOf: (n) => `Números de ${n}`,
+  lookupSummary: (n, w) => `${n} ${nums(n, "ca")} · ${w} ${w === 1 ? "premiat" : "premiats"}`,
+  lookupWon: "Premiat",
+  lookupPrizeNo: (n) => `Premi núm. ${n}`,
+  lookupNoPrize: "Sense premi de moment",
+  lookupCollect: "Ensenya aquesta pantalla a la taula de l'organització per recollir el teu premi.",
+  lookupAgain: "Fer una altra consulta",
+  lookupMeta: (t) => `Consulta els teus números · ${t}`,
   boxLabel: (n) => `Caixa ${n}`,
 };
 
@@ -341,6 +380,25 @@ const en: SolCopy = {
   mailWinCollect: (n) => `Reply to this email and we'll tell you how to collect your ${n === 1 ? "prize" : "prizes"}. Thank you for your contribution!`,
   mailWinSubject: (t) => `You've won a prize at ${t}!`,
   mailWinPreview: "One of your numbers has won a prize",
+  lookupBadge: "Private check",
+  lookupTitle: "Your numbers and prizes",
+  lookupIntro: "Enter the email or nickname you used for your contribution. You will only see your own numbers.",
+  lookupLabel: "Email or nickname",
+  lookupBtn: "Check",
+  lookupBusy: "Checking…",
+  lookupNone: "We couldn't find a contribution with that email or nickname. Check the spelling or ask at the organisers' table.",
+  lookupAmbiguous: "More than one person uses that nickname. Enter your email to see your numbers.",
+  lookupError: "The check failed. Please try again.",
+  lookupPending: "You have a contribution waiting to be validated. Go to the organisers' table to get your numbers.",
+  lookupNoNumbers: "You don't have any numbers yet.",
+  lookupOf: (n) => `${n}'s numbers`,
+  lookupSummary: (n, w) => `${n} ${nums(n, "en")} · ${w} ${w === 1 ? "winner" : "winners"}`,
+  lookupWon: "Winner",
+  lookupPrizeNo: (n) => `Prize no. ${n}`,
+  lookupNoPrize: "No prize so far",
+  lookupCollect: "Show this screen at the organisers' table to collect your prize.",
+  lookupAgain: "Check again",
+  lookupMeta: (t) => `Check your numbers · ${t}`,
   boxLabel: (n) => `Box ${n}`,
 };
 
