@@ -5,7 +5,7 @@ type Win = { prize_id: string; ticket_id: string; unit: number };
 type Ticket = { id: string };
 
 /** Read every page, including when the service caps responses below our page size. */
-async function all<T>(query: () => any): Promise<T[]> {
+export async function all<T>(query: () => any): Promise<T[]> {
   const rows: T[] = [];
   for (;;) {
     const r = await query().range(rows.length, rows.length + 499);
@@ -13,7 +13,7 @@ async function all<T>(query: () => any): Promise<T[]> {
     const page = (r.data ?? []) as T[];
     if (!page.length) return rows;
     rows.push(...page);
-    if (rows.length > 20000) throw new Error("Esta edición es demasiado grande para un sorteo completo. Usa el sorteo individual.");
+    if (rows.length > 20000) throw new Error("Esta edición tiene demasiados datos para leerlos de una vez.");
   }
 }
 

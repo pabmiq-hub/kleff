@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawAll } from "./solidario-draw.server";
+import { all, drawAll } from "./solidario-draw.server";
 
 function fixture(ticketCount = 4, concurrent = false) {
   const wins = [{ id: "w1", prize_id: "p1", ticket_id: "t0", unit: 1, delivered_at: "original" }];
@@ -54,5 +54,15 @@ describe("sorteo completo", () => {
     expect(f.wins[1]?.delivered_at).toBe("existing");
     expect(new Set(f.wins.map((w) => `${w.prize_id}:${w.unit}`)).size).toBe(4);
     expect(new Set(f.wins.map((w) => w.ticket_id)).size).toBe(4);
+  });
+});
+describe("all", () => {
+  it("lee todos los números aunque el servicio corte cada respuesta", async () => {
+    const tickets = Array.from({ length: 1075 }, (_, i) => ({ number: i + 1 }));
+    // El servicio nunca devuelve más de 200 filas por petición, pidamos las que pidamos.
+    const query = () => ({ range: async (from: number, to: number) => ({ data: tickets.slice(from, Math.min(to + 1, from + 200)), error: null }) });
+    const rows = await all<{ number: number }>(query);
+    expect(rows).toHaveLength(1075);
+    expect(rows.at(-1)).toEqual({ number: 1075 });
   });
 });

@@ -147,16 +147,18 @@ export const solidarioAdminGet = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const db = await admin(context);
     const event = await eventById(db, data.id);
+    // Por páginas: una sola lectura se corta a 1000 filas y los números altos se quedaban sin ganador en el panel.
+    const { all } = await import("./solidario-draw.server");
     const [dons, tix, prizes, sponsors] = await Promise.all([
-      db.from("solidario_donations").select("id,nickname,email,email_key,amount,status,is_repeat,reminders,reminder_sent_at,tickets_email_sent_at,confirmed_at,created_at,language,payment_method").eq("event_id", data.id).order("created_at", { ascending: false }).limit(5000),
-      db.from("solidario_tickets").select("id,email_key,number").eq("event_id", data.id).order("number").limit(20000),
+      all<any>(() => db.from("solidario_donations").select("id,nickname,email,email_key,amount,status,is_repeat,reminders,reminder_sent_at,tickets_email_sent_at,confirmed_at,created_at,language,payment_method").eq("event_id", data.id).order("created_at", { ascending: false }).order("id")),
+      all<{ id: string; email_key: string; number: number }>(() => db.from("solidario_tickets").select("id,email_key,number").eq("event_id", data.id).order("number").order("id")),
       db.from("solidario_prizes").select("id,title,donor,description,image_url,sort_order,units,box_start,i18n,solidario_prize_wins(id,unit,ticket_id,notified_at,delivered_at)").eq("event_id", data.id).order("sort_order").order("created_at"),
       db.from("solidario_sponsors").select("id,name,logo_url,website,sort_order").eq("event_id", data.id).order("sort_order").order("created_at"),
     ]);
     return {
       event,
-      donations: (check(dons) as any[]).map(({ payment_method, ...d }) => ({ ...d, amount: Number(d.amount), method: paymentMethod(payment_method) })) as Array<{ id: string; nickname: string; email: string; email_key: string; amount: number; status: "pending" | "confirmed" | "cancelled"; is_repeat: boolean; reminders: number; reminder_sent_at: string | null; tickets_email_sent_at: string | null; confirmed_at: string | null; created_at: string; language: string; method: PaymentMethod | null }>,
-      tickets: check(tix) as Array<{ id: string; email_key: string; number: number }>,
+      donations: dons.map(({ payment_method, ...d }) => ({ ...d, amount: Number(d.amount), method: paymentMethod(payment_method) })) as Array<{ id: string; nickname: string; email: string; email_key: string; amount: number; status: "pending" | "confirmed" | "cancelled"; is_repeat: boolean; reminders: number; reminder_sent_at: string | null; tickets_email_sent_at: string | null; confirmed_at: string | null; created_at: string; language: string; method: PaymentMethod | null }>,
+      tickets: tix,
       prizes: (check(prizes) as any[]).map(({ solidario_prize_wins: wins, ...p }) => ({ ...p, i18n: cleanTranslations(p.i18n, PRIZE_TEXT_FIELDS), wins: [...(wins ?? [])].sort((a: any, b: any) => a.unit - b.unit) })) as Array<{ id: string; title: string; donor: string; description: string; image_url: string | null; sort_order: number; units: number; box_start: number | null; i18n: Translations; wins: Array<{ id: string; unit: number; ticket_id: string; notified_at: string | null; delivered_at: string | null }> }>,
       sponsors: check(sponsors) as Array<{ id: string; name: string; logo_url: string | null; website: string | null; sort_order: number }>,
     };
@@ -462,16 +464,17 @@ export const solidarioAdminDraw = createServerFn({ method: "POST" })
     const db = await admin(context);
     const prize = check(await db.from("solidario_prizes").select("id,event_id,units").eq("id", data.prizeId).maybeSingle()) as any;
     if (!prize) throw new Error("Este premio ya no existe.");
+    const { all } = await import("./solidario-draw.server");
     for (let attempt = 0; attempt < 5; attempt++) {
-      const [tix, won] = await Promise.all([
-        db.from("solidario_tickets").select("id,number,email_key").eq("event_id", prize.event_id).order("number").limit(20000),
-        db.from("solidario_prize_wins").select("prize_id,ticket_id,unit,solidario_prizes!inner(event_id)").eq("solidario_prizes.event_id", prize.event_id).limit(20000),
+      // Todas las páginas: con una sola lectura los números a partir del 1001 nunca entraban en el bombo.
+      const [tix, wins] = await Promise.all([
+        all<any>(() => db.from("solidario_tickets").select("id,number,email_key").eq("event_id", prize.event_id).order("number").order("id")),
+        all<any>(() => db.from("solidario_prize_wins").select("prize_id,ticket_id,unit,solidario_prizes!inner(event_id)").eq("solidario_prizes.event_id", prize.event_id).order("id")),
       ]);
-      const wins = check(won) as any[];
       const unit = nextUnit(prize.units, wins.filter((w) => w.prize_id === prize.id).map((w) => w.unit as number));
       if (!unit) throw new Error(prize.units > 1 ? "Ya se han sorteado todas las unidades de este premio." : "Este premio ya está sorteado.");
       const taken = new Set(wins.map((w) => w.ticket_id));
-      const pool = (check(tix) as any[]).filter((t) => !taken.has(t.id));
+      const pool = tix.filter((t) => !taken.has(t.id));
       if (!pool.length) throw new Error("No quedan números sin premio en el bombo.");
       const t = pool[pickIndex(pool.length)];
       // ticket_id y (prize_id, unit) son únicos: si otro sorteo simultáneo se lleva el número o la unidad, se repite.
@@ -512,7 +515,8 @@ export const solidarioAdminNotifyWinners = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await admin(context);
     const ev = await eventById(db, data.eventId);
-    const wins = check(await db.from("solidario_prize_wins").select("id,unit,solidario_tickets(number,email_key),solidario_prizes!inner(event_id,title,donor,i18n,box_start)").eq("solidario_prizes.event_id", ev.id).is("notified_at", null).limit(5000)) as any[];
+    const { all } = await import("./solidario-draw.server");
+    const wins = await all<any>(() => db.from("solidario_prize_wins").select("id,unit,solidario_tickets(number,email_key),solidario_prizes!inner(event_id,title,donor,i18n,box_start)").eq("solidario_prizes.event_id", ev.id).is("notified_at", null).order("id"));
     const byKey = new Map<string, { ids: string[]; wins: { number: number; prize: any; donor: string; box: number | null }[] }>();
     for (const w of wins) {
       const t = w.solidario_tickets, p = w.solidario_prizes;
