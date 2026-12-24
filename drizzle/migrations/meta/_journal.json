@@ -120,6 +120,13 @@
       "when": 1797511993722,
       "tag": "0016_tighten_cms_games_storage_rls_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798114426368,
+      "tag": "0017_solidario_closing_mail",
+      "breakpoints": true
     }
   ]
 }

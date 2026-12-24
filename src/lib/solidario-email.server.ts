@@ -3,6 +3,7 @@ import { escape, layout } from "@/lib/email/templates.server";
 import { sendEmailSafe } from "@/lib/email/send.server";
 import { euros, formatTickets, ticketLabel, type PaymentMethod, type TicketRules } from "@/lib/solidario";
 import { richHtml } from "@/lib/solidario-rich";
+import { GOOGLE_REVIEW_URL } from "@/lib/registrations-thanks";
 import { describeRulesIn, solCopy, solPath, type SolLang } from "@/lib/solidario-i18n";
 
 const SITE = "https://kleff.es";
@@ -62,4 +63,23 @@ export function sendWinnerEmail(ev: Ev, p: { nickname: string; email: string; la
     ${box(rows)}
     <p>${t.mailWinCollect(p.wins.length)}</p>`;
   return send(p.email, t.mailWinSubject(ev.title), wrap(p.lang, { title: ev.title, preview: t.mailWinPreview, bodyHtml: body }), "solidario_winner");
+}
+
+/** Correo de cierre: gracias, el saludo de la edición y la petición de reseña en Google. `ev` llega ya en el idioma de la persona. */
+export function closingEmail(ev: { title: string; closing_message: string }, p: { nickname: string; lang: SolLang }) {
+  const t = solCopy[p.lang];
+  const body = `
+    <h1 style="font-size:22px;margin:0 0 12px;">${t.mailClosingTitle}</h1>
+    <p>${t.mailHello(escape(p.nickname))}</p>
+    <p>${t.mailClosingThanks(escape(ev.title))}</p>
+    <div style="margin:0 0 16px;">${ev.closing_message.trim() ? richHtml(ev.closing_message) : t.mailClosingDefault}</div>
+    <p>${t.mailClosingReview}</p>`;
+  return {
+    subject: t.mailClosingSubject(ev.title),
+    html: wrap(p.lang, { title: ev.title, preview: t.mailClosingPreview, bodyHtml: body, ctaLabel: t.mailClosingCta, ctaUrl: GOOGLE_REVIEW_URL }),
+  };
+}
+export function sendClosingEmail(ev: { title: string; closing_message: string }, p: { nickname: string; email: string; lang: SolLang }) {
+  const m = closingEmail(ev, p);
+  return send(p.email, m.subject, m.html, "solidario_closing");
 }

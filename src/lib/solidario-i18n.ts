@@ -8,7 +8,7 @@ export const SOL_LANG_NAMES: Record<SolLang, string> = { es: "Castellano", ca: "
 export const solLang = (v: unknown): SolLang => (v === "ca" || v === "en" ? v : "es");
 
 /** Textos del organizador que se pueden traducir. */
-export const EVENT_TEXT_FIELDS = ["title", "location", "description", "payment_info", "legal_info", "prizes_intro"] as const;
+export const EVENT_TEXT_FIELDS = ["title", "location", "description", "payment_info", "legal_info", "prizes_intro", "closing_message"] as const;
 export const PRIZE_TEXT_FIELDS = ["title", "description"] as const;
 export type Translations = Partial<Record<"ca" | "en", Record<string, string>>>;
 
@@ -177,6 +177,14 @@ const es = {
   lookupAgain: "Hacer otra consulta",
   lookupMeta: (t: string) => `Consulta tus números · ${t}`,
   boxLabel: (n: number) => `Caja ${n}`,
+  // Correo de cierre
+  mailClosingSubject: (t: string) => `Gracias por tu aportación a ${t} ⭐`,
+  mailClosingTitle: "¡Gracias por tu aportación!",
+  mailClosingThanks: (t: string) => `Gracias por tu aportación a la rifa solidaria <strong>${t}</strong>.`,
+  mailClosingDefault: "Nos vemos muy pronto.",
+  mailClosingReview: "Nos ayudaría muchísimo a mantener las actividades de la Associació Lúdica que nos valoraras con <strong>5 ⭐ en Google</strong>. Solo te llevará un minuto.",
+  mailClosingCta: "⭐ Dejar una reseña en Google",
+  mailClosingPreview: "Gracias por participar. ¿Nos dejas una reseña en Google?",
 };
 export type SolCopy = typeof es;
 
@@ -289,6 +297,13 @@ const ca: SolCopy = {
   lookupAgain: "Fer una altra consulta",
   lookupMeta: (t) => `Consulta els teus números · ${t}`,
   boxLabel: (n) => `Caixa ${n}`,
+  mailClosingSubject: (t) => `Gràcies per la teva aportació a ${t} ⭐`,
+  mailClosingTitle: "Gràcies per la teva aportació!",
+  mailClosingThanks: (t) => `Gràcies per la teva aportació a la rifa solidària <strong>${t}</strong>.`,
+  mailClosingDefault: "Ens veiem molt aviat.",
+  mailClosingReview: "Ens ajudaria moltíssim a mantenir les activitats de l'Associació Lúdica que ens valoressis amb <strong>5 ⭐ a Google</strong>. Només et portarà un minut.",
+  mailClosingCta: "⭐ Deixar una ressenya a Google",
+  mailClosingPreview: "Gràcies per participar. Ens deixes una ressenya a Google?",
 };
 
 const en: SolCopy = {
@@ -400,6 +415,13 @@ const en: SolCopy = {
   lookupAgain: "Check again",
   lookupMeta: (t) => `Check your numbers · ${t}`,
   boxLabel: (n) => `Box ${n}`,
+  mailClosingSubject: (t) => `Thank you for your contribution to ${t} ⭐`,
+  mailClosingTitle: "Thank you for your contribution!",
+  mailClosingThanks: (t) => `Thank you for your contribution to the <strong>${t}</strong> charity raffle.`,
+  mailClosingDefault: "See you very soon.",
+  mailClosingReview: "It would help us a lot to keep the Associació Lúdica's activities going if you rated us <strong>5 ⭐ on Google</strong>. It only takes a minute.",
+  mailClosingCta: "⭐ Leave a Google review",
+  mailClosingPreview: "Thank you for taking part. Would you leave us a Google review?",
 };
 
 export const solCopy: Record<SolLang, SolCopy> = { es, ca, en };

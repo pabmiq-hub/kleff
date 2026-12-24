@@ -23,12 +23,12 @@ const uuid = z.string().uuid();
 const amountS = z.number().positive().max(100000).transform((n) => Math.round(n * 100) / 100);
 const nickS = z.string().trim().min(2, "Escribe un pseudónimo.").max(40);
 const emailS = z.string().trim().email("Revisa el correo electrónico.").max(200);
-const EV_COLS = "id,title,slug,event_date,location,cover_url,description,payment_info,legal_info,prizes_intro,status,euros_per_ticket,bonus_enabled,bonus_every,bonus_tickets,results_published,more_prizes_coming,payment_methods,i18n";
+const EV_COLS = "id,title,slug,event_date,location,cover_url,description,payment_info,legal_info,prizes_intro,status,euros_per_ticket,bonus_enabled,bonus_every,bonus_tickets,results_published,more_prizes_coming,payment_methods,i18n,closing_message,closing_started_at";
 
 type EventRow = {
   id: string; title: string; slug: string; event_date: string | null; location: string | null; cover_url: string | null;
   description: string; payment_info: string; legal_info: string; prizes_intro: string; status: "draft" | "open" | "closed";
-  euros_per_ticket: number; bonus_enabled: boolean; bonus_every: number; bonus_tickets: number; results_published: boolean; more_prizes_coming: boolean; payment_methods: PaymentMethod[]; i18n: Translations;
+  euros_per_ticket: number; bonus_enabled: boolean; bonus_every: number; bonus_tickets: number; results_published: boolean; more_prizes_coming: boolean; payment_methods: PaymentMethod[]; i18n: Translations; closing_message: string; closing_started_at: string | null;
 };
 const toEvent = (r: any): EventRow => ({ ...r, euros_per_ticket: Number(r.euros_per_ticket), bonus_every: Number(r.bonus_every), payment_methods: eventMethods(r.payment_methods), i18n: cleanTranslations(r.i18n, EVENT_TEXT_FIELDS) });
 /** La edición con sus textos en el idioma de quien la lee (lo que falte, en castellano). */
@@ -557,7 +557,7 @@ export const solidarioPublic = createServerFn({ method: "GET" })
     const db = await pub();
     const raw = check(await db.from("solidario_events").select(EV_COLS).eq("slug", data.slug.toLowerCase()).maybeSingle());
     if (!raw || raw.status === "draft") return null;
-    const { id, results_published, i18n: _i18n, ...event } = inLang(toEvent(raw), data.lang);
+    const { id, results_published, i18n: _i18n, closing_message: _cm, closing_started_at: _cs, ...event } = inLang(toEvent(raw), data.lang);
     const [pr, sp] = await Promise.all([
       db.from("solidario_prizes").select("id,title,donor,description,image_url,units,i18n,solidario_prize_wins(unit,solidario_tickets(number,email_key))").eq("event_id", id).order("sort_order").order("created_at").limit(2000),
       db.from("solidario_sponsors").select("id,name,logo_url,website").eq("event_id", id).order("sort_order").order("created_at").limit(200),
@@ -660,6 +660,80 @@ export const solidarioDonate = createServerFn({ method: "POST" })
     const { sendPaymentEmail } = await import("./solidario-email.server");
     await sendPaymentEmail(inLang(ev, data.lang), { nickname: data.nickname, email: data.email, amount: data.amount, lang: data.lang, method: data.method }, false);
     return { ok: true };
+  });
+
+// ================= Admin: correo de cierre =================
+async function closingState(db: any, ev: EventRow) {
+  const { all } = await import("./solidario-draw.server");
+  const { closingNextAt, madridDay, CLOSING_BATCH } = await import("./solidario-closing");
+  const [dons, rows] = await Promise.all([
+    all<{ email_key: string }>(() => db.from("solidario_donations").select("email_key").eq("event_id", ev.id).eq("status", "confirmed").order("id")),
+    all<{ email_key: string; status: string; batch_day: string | null; claimed_at: string | null }>(() => db.from("solidario_closing_sends").select("email_key,status,batch_day,claimed_at").eq("event_id", ev.id).order("id")),
+  ]);
+  const now = new Date(), today = madridDay(now);
+  const count = (s: string) => rows.filter((r) => r.status === s).length;
+  const enrolled = new Set(rows.map((r) => r.email_key));
+  // Quien aún no está apuntado (aportación validada después) entra en el siguiente paquete.
+  const pending = count("pending") + new Set(dons.map((d) => d.email_key).filter((k) => !enrolled.has(k))).size;
+  const usedToday = rows.filter((r) => r.batch_day === today).length;
+  const startedAt = ev.closing_started_at ? new Date(ev.closing_started_at) : null;
+  return {
+    message: ev.closing_message, ca: ev.i18n.ca?.["closing_message"] ?? "", en: ev.i18n.en?.["closing_message"] ?? "",
+    startedAt: ev.closing_started_at, batch: CLOSING_BATCH,
+    people: new Set(dons.map((d) => d.email_key)).size,
+    sent: count("sent"), pending, failed: count("failed"),
+    stuck: rows.filter((r) => r.status === "sending" && (!r.claimed_at || now.getTime() - new Date(r.claimed_at).getTime() > 3600_000)).length,
+    sentToday: rows.filter((r) => r.batch_day === today && r.status === "sent").length,
+    nextAt: closingNextAt({ now, startedAt, usedToday, pending })?.toISOString() ?? null,
+  };
+}
+
+export const solidarioAdminClosingGet = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    return closingState(db, await eventById(db, data.eventId));
+  });
+
+const closingText = z.string().trim().max(1500);
+export const solidarioAdminClosingSave = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string; message: string; ca: string; en: string }) => z.object({ eventId: uuid, message: closingText, ca: closingText, en: closingText }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const ev = await eventById(db, data.eventId);
+    // Sin texto en castellano no hay traducciones: los tres idiomas usan el saludo por defecto.
+    const i18n = cleanTranslations({ ca: { ...ev.i18n.ca, closing_message: data.message ? data.ca : "" }, en: { ...ev.i18n.en, closing_message: data.message ? data.en : "" } }, EVENT_TEXT_FIELDS);
+    check(await db.from("solidario_events").update({ closing_message: data.message, i18n }).eq("id", ev.id));
+    return { ok: true };
+  });
+
+/** Activa el envío (sale ya el primer paquete y el resto en días consecutivos) o lo pausa. */
+export const solidarioAdminClosingSet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string; active: boolean }) => z.object({ eventId: uuid, active: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    if (!data.active) {
+      check(await db.from("solidario_events").update({ closing_started_at: null }).eq("id", data.eventId));
+      return { sent: 0, failed: 0 };
+    }
+    check(await db.from("solidario_events").update({ closing_started_at: new Date().toISOString() }).eq("id", data.eventId).is("closing_started_at", null));
+    const { dispatchClosing } = await import("./solidario-closing.server");
+    const r = await dispatchClosing(db, data.eventId);
+    return { sent: r.sent, failed: r.failed };
+  });
+
+/** Devuelve a la cola los envíos fallidos y los que se quedaron a medias hace más de una hora. */
+export const solidarioAdminClosingRetry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const a = check(await db.from("solidario_closing_sends").update({ status: "pending", attempts: 0 }).eq("event_id", data.eventId).eq("status", "failed").select("id")) as any[];
+    const b = check(await db.from("solidario_closing_sends").update({ status: "pending" }).eq("event_id", data.eventId).eq("status", "sending").lt("claimed_at", new Date(Date.now() - 3600_000).toISOString()).select("id")) as any[];
+    return { requeued: a.length + b.length };
   });
 
 /** Borrador de traducción al catalán y al inglés de los textos en castellano (el administrador lo revisa antes de guardar). */

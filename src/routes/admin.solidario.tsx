@@ -15,6 +15,7 @@ import { RichTextarea } from "@/components/solidario/RichText";
 import { PrizeExport } from "@/components/solidario/PrizeExport";
 import { CATALOG_ORDERS, catalogOrder, donorOptions, filterPrizes } from "@/lib/solidario-prize-catalog";
 import { DonationBreakdown } from "@/components/solidario/DonationBreakdown";
+import { ClosingMail } from "@/components/solidario/ClosingMail";
 import { donationMethodFilter, matchesDonationFilters } from "@/lib/solidario-donation-filters";
 import { ImagePicker } from "@/components/cms/ImagePicker";
 import { Button } from "@/components/ui/button";
@@ -186,6 +187,7 @@ function EditionDetail({ id, onBack }: { id: string; onBack: () => void }) {
           <TabsTrigger value="premios">Premios y sorteo ({d.prizes.length})</TabsTrigger>
           <TabsTrigger value="entrega">Entrega{toDeliver ? ` (${toDeliver} por entregar)` : ""}</TabsTrigger>
           <TabsTrigger value="entidades">Entidades ({d.sponsors.length})</TabsTrigger>
+          <TabsTrigger value="cierre">Cierre</TabsTrigger>
           <TabsTrigger value="ajustes">Ajustes</TabsTrigger>
         </TabsList>
         <TabsContent value="aportaciones"><Donations d={d} reload={load} /></TabsContent>
@@ -193,6 +195,7 @@ function EditionDetail({ id, onBack }: { id: string; onBack: () => void }) {
         <TabsContent value="premios"><Prizes d={d} reload={load} onDelivery={() => setTab("entrega")} /></TabsContent>
         <TabsContent value="entrega"><Delivery d={d} reload={load} /></TabsContent>
         <TabsContent value="entidades"><Sponsors d={d} reload={load} /></TabsContent>
+        <TabsContent value="cierre"><ClosingMail eventId={d.event.id} title={d.event.title} /></TabsContent>
         <TabsContent value="ajustes"><Settings d={d} reload={load} /></TabsContent>
       </Tabs>
     </div>
