@@ -12,6 +12,8 @@ import { boxLabel, boxOf, deliveryGroups, deliveryMatches, deliveryRows, freeBox
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { SOL_LANG_NAMES, type SolLang } from "@/lib/solidario-i18n";
 import { RichTextarea } from "@/components/solidario/RichText";
+import { PrizeExport } from "@/components/solidario/PrizeExport";
+import { CATALOG_ORDERS, catalogOrder, donorOptions, filterPrizes } from "@/lib/solidario-prize-catalog";
 import { DonationBreakdown } from "@/components/solidario/DonationBreakdown";
 import { donationMethodFilter, matchesDonationFilters } from "@/lib/solidario-donation-filters";
 import { ImagePicker } from "@/components/cms/ImagePicker";
@@ -29,7 +31,12 @@ import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/solidario")({
-  validateSearch: (search): { method?: string } => ({ ...(typeof search["method"] === "string" ? { method: search["method"] } : {}) }),
+  validateSearch: (search): { method?: string; prizeQuery?: string; donor?: string; prizeOrder?: string } => ({
+    ...(typeof search["method"] === "string" ? { method: search["method"] } : {}),
+    ...(typeof search["prizeQuery"] === "string" ? { prizeQuery: search["prizeQuery"] } : {}),
+    ...(typeof search["donor"] === "string" ? { donor: search["donor"] } : {}),
+    ...(typeof search["prizeOrder"] === "string" ? { prizeOrder: search["prizeOrder"] } : {}),
+  }),
   head: () => ({ meta: [{ title: "Solidario · KLEFF" }, { name: "robots", content: "noindex" }] }),
   component: AdminSolidarioPage,
 });
@@ -361,6 +368,12 @@ function Numbers({ d }: { d: Detail }) {
 }
 
 function Prizes({ d, reload, onDelivery }: P & { onDelivery: () => void }) {
+  const route = getRouteApi("/admin/solidario");
+  const search = route.useSearch();
+  const navigate = route.useNavigate();
+  const order = catalogOrder(search.prizeOrder);
+  const donors = useMemo(() => donorOptions(d.prizes), [d.prizes]);
+  const filteredPrizes = useMemo(() => filterPrizes(d.prizes, search.prizeQuery ?? "", search.donor, order), [d.prizes, search.prizeQuery, search.donor, order]);
   const save = useServerFn(solidarioAdminSavePrize);
   const del = useServerFn(solidarioAdminDeletePrize);
   const draw = useServerFn(solidarioAdminDraw);
@@ -450,12 +463,27 @@ function Prizes({ d, reload, onDelivery }: P & { onDelivery: () => void }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium">Premios{unitsTotal !== d.prizes.length ? ` · ${unitsTotal} unidades en total` : ""}</h3>
         <div className="flex flex-wrap gap-2">
+          <PrizeExport prizes={d.prizes} filtered={filteredPrizes} eventTitle={d.event.title} slug={d.event.slug} winnerOf={(id) => { const t = ticketById.get(id); return t ? { number: t.number, nickname: people.get(t.email_key)?.nickname ?? "No disponible" } : undefined; }} />
           <Button size="sm" variant="outline" disabled={d.prizes.length < 2 || busy} title="Reordena todos los premios por nombre. Después puedes cambiar el orden de cualquiera desde su ficha." onClick={async () => { setBusy(true); try { await sortAz({ data: { eventId: d.event.id } }); toast.success("Premios ordenados de la A a la Z"); await reload(); } catch (e) { err(e); } finally { setBusy(false); } }}><ArrowDownAZ className="mr-1 h-4 w-4" />Ordenar alfabéticamente (A-Z)</Button>
           <Button size="sm" onClick={() => setEdit({ title: "", donor: "", description: "", image_url: "", sort_order: d.prizes.length ? Math.max(...d.prizes.map((p) => p.sort_order)) + 1 : 1, units: 1, box: "", i18n: trOf(null) })}><Plus className="mr-1 h-4 w-4" />Añadir premio</Button>
         </div>
       </div>
+      <div className="space-y-2 rounded-lg border bg-card p-3">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Input aria-label="Buscar premios o donantes" placeholder="Buscar juego o donante…" value={search.prizeQuery ?? ""} onChange={(e) => { void navigate({ search: (prev) => ({ ...prev, prizeQuery: e.target.value || undefined }), replace: true }); }} />
+          <select aria-label="Filtrar por donante" className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={search.donor === undefined ? "all" : `donor:${search.donor}`} onChange={(e) => { void navigate({ search: (prev) => ({ ...prev, donor: e.target.value === "all" ? undefined : e.target.value.slice(6) }), replace: true }); }}>
+            <option value="all">Todos los donantes</option>{donors.map((g) => <option key={g.key} value={`donor:${g.key}`}>{g.label} ({g.units} unidades)</option>)}
+          </select>
+          <select aria-label="Orden de la vista de premios" className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={order} onChange={(e) => { void navigate({ search: (prev) => ({ ...prev, prizeOrder: e.target.value }), replace: true }); }}>{Object.entries(CATALOG_ORDERS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm" aria-live="polite">{filteredPrizes.length} de {d.prizes.length} premios · {filteredPrizes.reduce((n, p) => n + p.units, 0)} unidades</p>
+          <Button size="sm" variant="ghost" onClick={() => { void navigate({ search: (prev) => ({ ...prev, prizeQuery: undefined, donor: undefined, prizeOrder: undefined }), replace: true }); }}>Limpiar filtros de premios</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Este orden solo cambia la vista. «Ordenar alfabéticamente (A-Z)» y la numeración de corrido siguen usando el catálogo completo.</p>
+      </div>
       <div className="divide-y rounded-lg border bg-card">
-        {d.prizes.map((p) => {
+        {filteredPrizes.map((p) => {
           const left = p.units - p.wins.length;
           return (
             <div key={p.id} className="flex flex-wrap items-center gap-3 p-3">
@@ -488,6 +516,7 @@ function Prizes({ d, reload, onDelivery }: P & { onDelivery: () => void }) {
           );
         })}
         {!d.prizes.length && <p className="p-4 text-sm text-muted-foreground">Añade los juegos y regalos que se van a sortear.</p>}
+        {!!d.prizes.length && !filteredPrizes.length && <p className="p-4 text-sm text-muted-foreground">No hay premios que coincidan con estos filtros.</p>}
       </div>
 
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
