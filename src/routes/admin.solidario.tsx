@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { SOL_LANG_NAMES, type SolLang } from "@/lib/solidario-i18n";
 import { RichTextarea } from "@/components/solidario/RichText";
 import { DonationBreakdown } from "@/components/solidario/DonationBreakdown";
+import { donationMethodFilter, matchesDonationFilters } from "@/lib/solidario-donation-filters";
 import { ImagePicker } from "@/components/cms/ImagePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/solidario")({
+  validateSearch: (search): { method?: string } => ({ ...(typeof search["method"] === "string" ? { method: search["method"] } : {}) }),
   head: () => ({ meta: [{ title: "Solidario · KLEFF" }, { name: "robots", content: "noindex" }] }),
   component: AdminSolidarioPage,
 });
@@ -202,6 +204,10 @@ function Donations({ d, reload }: P) {
   const resend = useServerFn(solidarioAdminResend);
   const remind = useServerFn(solidarioAdminRemind);
   const people = usePeople(d);
+  const route = getRouteApi("/admin/solidario");
+  const search = route.useSearch();
+  const navigate = route.useNavigate();
+  const method = donationMethodFilter(search.method);
   const [filter, setFilter] = useState<"all" | Donation["status"]>("all");
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -210,7 +216,7 @@ function Donations({ d, reload }: P) {
   const counts = useMemo(() => { const c = new Map<string, number>(); for (const x of d.donations) if (x.status !== "cancelled") c.set(x.email_key, (c.get(x.email_key) ?? 0) + 1); return c; }, [d]);
   const sum = (s: Donation["status"]) => d.donations.filter((x) => x.status === s).reduce((a, x) => a + x.amount, 0);
   const pending = d.donations.filter((x) => x.status === "pending");
-  const rows = d.donations.filter((x) => (filter === "all" || x.status === filter) && (!q || `${x.nickname} ${x.email}`.toLowerCase().includes(q.toLowerCase())));
+  const rows = d.donations.filter((x) => matchesDonationFilters(x, { method, status: filter, query: q }));
   const changes = (r: { added: number[]; removed: number[] }) => [r.added.length ? `Nuevos: ${formatTickets(r.added)}` : "", r.removed.length ? `Retirados: ${formatTickets(r.removed)}` : ""].filter(Boolean).join(" · ");
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); await reload(); } catch (e) { err(e); } finally { setBusy(null); } };
 
@@ -246,12 +252,19 @@ function Donations({ d, reload }: P) {
           ))}
         </div>
         <Input className="h-9 w-48" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select aria-label="Filtrar por forma de abono" className="h-9 max-w-full rounded-md border bg-background px-2 text-sm" value={method}
+          onChange={(e) => { const value = donationMethodFilter(e.target.value); void navigate({ search: (prev) => ({ ...prev, method: value === "all" ? undefined : value }), replace: true }); }}>
+          <option value="all">Todos los abonos</option>
+          {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{METHOD[m]}</option>)}
+          <option value="unspecified">Sin especificar</option>
+        </select>
         <div className="ml-auto flex flex-wrap gap-2">
           <DonationBreakdown donations={d.donations} />
           <Button size="sm" variant="outline" disabled={!pending.length || busy === "all"} onClick={() => { if (!confirm(`¿Enviar un recordatorio de abono a las ${pending.length} aportaciones pendientes?`)) return; void run("all", async () => { const r = await remind({ data: { eventId: d.event.id } }); toast.success(`Recordatorios enviados: ${r.sent} de ${r.total}`); }); }}><BellRing className="mr-1 h-4 w-4" />Recordar a pendientes ({pending.length})</Button>
           <Button size="sm" onClick={() => setEdit({ nickname: "", email: "", amount: "", method: "", confirmed: false })}><Plus className="mr-1 h-4 w-4" />Añadir</Button>
         </div>
       </div>
+      {method !== "all" && <p className="text-xs text-muted-foreground" aria-live="polite">{rows.length} {rows.length === 1 ? "aportación" : "aportaciones"} · {euros(rows.reduce((sum, row) => sum + row.amount, 0))} en esta vista. Los totales superiores y el desglose corresponden a toda la edición.</p>}
       <div className="divide-y rounded-lg border bg-card">
         {rows.map((x) => {
           const p = people.get(x.email_key);
