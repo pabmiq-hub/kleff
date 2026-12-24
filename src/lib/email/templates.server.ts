@@ -195,6 +195,7 @@ export function registrationEventEmail(opts: {
   userName?: string;
   eventDateLabel?: string | null;
   eventLocation?: string | null;
+  sessions?: Array<{ dateLabel: string; location: string | null; googleUrl?: string | null }>;
   guests?: number;
   googleUrl?: string | null;
   icsUrl?: string | null;
@@ -203,14 +204,25 @@ export function registrationEventEmail(opts: {
 }): { subject: string; html: string } {
   const name = opts.userName ? escape(opts.userName) : "";
   const details: string[] = [];
-  if (opts.eventDateLabel) details.push(`<strong>📅 Cuándo:</strong> ${escape(opts.eventDateLabel)}`);
-  if (opts.eventLocation) details.push(`<strong>📍 Dónde:</strong> ${escape(opts.eventLocation)}`);
+  const sessions = opts.sessions ?? [];
+  if (sessions.length > 1) {
+    // Several dates: one line per date with its own place and calendar link.
+    details.push(`<strong>📅 Fechas del evento:</strong>`);
+    sessions.forEach((s, i) => {
+      const where = s.location ? `<br><span style="color:#4a4a4a;">📍 ${escape(s.location)}</span>` : "";
+      const cal = s.googleUrl ? ` · <a href="${escape(s.googleUrl)}" style="color:${BRAND_CORAL};font-weight:600;font-size:13px;">Google Calendar</a>` : "";
+      details.push(`<span style="display:block;margin-top:6px;line-height:1.5;"><strong>${i + 1}.</strong> ${escape(s.dateLabel)}${cal}${where}</span>`);
+    });
+  } else {
+    if (opts.eventDateLabel) details.push(`<strong>📅 Cuándo:</strong> ${escape(opts.eventDateLabel)}`);
+    if (opts.eventLocation) details.push(`<strong>📍 Dónde:</strong> ${escape(opts.eventLocation)}`);
+  }
   if (opts.guests && opts.guests > 0) {
     details.push(`<strong>👥 Invitados:</strong> ${opts.guests} (${opts.guests + 1} plazas en total)`);
   }
   const detailsHtml = details.length
     ? `<div style="margin:18px 0;padding:14px 16px;background:#ffffff;border:2px solid ${INK};border-radius:12px;font-size:15px;line-height:1.8;">
-         ${details.join("<br>")}
+         ${details.join(sessions.length > 1 ? "" : "<br>")}
        </div>`
     : "";
 
@@ -219,7 +231,7 @@ export function registrationEventEmail(opts: {
       ? `<p style="margin:18px 0 6px;font-weight:700;">Añádelo a tu calendario</p>
          <p style="margin:0 0 8px;">
            ${opts.googleUrl ? `<a href="${escape(opts.googleUrl)}" style="display:inline-block;margin:4px 8px 4px 0;padding:10px 18px;border:2px solid ${INK};border-radius:999px;background:#ffffff;color:${INK};text-decoration:none;font-weight:600;font-size:14px;">Google Calendar</a>` : ""}
-           ${opts.icsUrl ? `<a href="${escape(opts.icsUrl)}" style="display:inline-block;margin:4px 0;padding:10px 18px;border:2px solid ${INK};border-radius:999px;background:#ffffff;color:${INK};text-decoration:none;font-weight:600;font-size:14px;">iCalendar (Apple / Outlook)</a>` : ""}
+           ${opts.icsUrl ? `<a href="${escape(opts.icsUrl)}" style="display:inline-block;margin:4px 0;padding:10px 18px;border:2px solid ${INK};border-radius:999px;background:#ffffff;color:${INK};text-decoration:none;font-weight:600;font-size:14px;">${sessions.length > 1 ? "Todas las fechas · " : ""}iCalendar (Apple / Outlook)</a>` : ""}
          </p>`
       : "";
 

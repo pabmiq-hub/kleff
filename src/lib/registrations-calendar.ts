@@ -128,24 +128,31 @@ function icsEscape(s: string): string {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
-export function buildIcs(ev: CalendarEvent): string {
+/** One calendar file with one entry per event (an event with several dates passes them all). */
+export function buildIcs(input: CalendarEvent | CalendarEvent[]): string {
+  const events = Array.isArray(input) ? input : [input];
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//KLEFF//Inscripciones//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "BEGIN:VEVENT",
-    `UID:${ev.uid ?? `${icsStamp(ev.start)}-kleff`}`,
-    `DTSTAMP:${icsStamp(new Date())}`,
-    `DTSTART:${icsStamp(ev.start)}`,
-    `DTEND:${icsStamp(endOf(ev))}`,
-    `SUMMARY:${icsEscape(ev.title)}`,
   ];
-  if (ev.description) lines.push(`DESCRIPTION:${icsEscape(ev.description)}`);
-  if (ev.location) lines.push(`LOCATION:${icsEscape(ev.location)}`);
-  if (ev.url) lines.push(`URL:${ev.url}`);
-  lines.push("END:VEVENT", "END:VCALENDAR");
+  for (const ev of events) {
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${ev.uid ?? `${icsStamp(ev.start)}-kleff`}`,
+      `DTSTAMP:${icsStamp(new Date())}`,
+      `DTSTART:${icsStamp(ev.start)}`,
+      `DTEND:${icsStamp(endOf(ev))}`,
+      `SUMMARY:${icsEscape(ev.title)}`,
+    );
+    if (ev.description) lines.push(`DESCRIPTION:${icsEscape(ev.description)}`);
+    if (ev.location) lines.push(`LOCATION:${icsEscape(ev.location)}`);
+    if (ev.url) lines.push(`URL:${ev.url}`);
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
   return lines.join("\r\n");
 }
 

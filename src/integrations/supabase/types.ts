@@ -4279,6 +4279,7 @@ export type Database = {
           external_iframe_height: number
           external_mode: string | null
           external_url: string | null
+          extra_sessions: NonNullable<Json>
           highlights: NonNullable<Json>
           id: string
           is_published: boolean
@@ -4320,6 +4321,7 @@ export type Database = {
           external_iframe_height?: number
           external_mode?: string | null
           external_url?: string | null
+          extra_sessions?: NonNullable<Json>
           highlights?: NonNullable<Json>
           id?: string
           is_published?: boolean
@@ -4360,6 +4362,7 @@ export type Database = {
           external_iframe_height?: number
           external_mode?: string | null
           external_url?: string | null
+          extra_sessions?: NonNullable<Json>
           highlights?: NonNullable<Json>
           id?: string
           is_published?: boolean

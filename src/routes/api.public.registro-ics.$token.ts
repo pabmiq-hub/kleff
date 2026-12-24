@@ -15,7 +15,7 @@ export const Route = createFileRoute("/api/public/registro-ics/$token")({
         if (!row) return new Response("Not found", { status: 404 });
         const { data: form } = await supabaseAdmin
           .from("registration_forms")
-          .select("id, slug, title, description, event_date, event_location")
+          .select("id, slug, title, description, event_date, event_location, extra_sessions")
           .eq("id", (row as { form_id: string }).form_id)
           .maybeSingle();
         if (!form) return new Response("Not found", { status: 404 });

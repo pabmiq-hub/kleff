@@ -31,6 +31,7 @@ import { ImagePicker } from "@/components/cms/ImagePicker";
 import { RichTextEditor } from "@/components/cms/RichTextEditor";
 import { normalizeHighlights, plainTextToHtml, DEFAULT_LEGAL_HTML, HIGHLIGHT_PRESETS, type HighlightRow } from "@/lib/registrations-content";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
+import { MAX_EXTRA_SESSIONS, normalizeExtraSessions, type ExtraSession } from "@/lib/registrations-sessions";
 import { ExclusionDialog } from "@/components/registrations/ExclusionDialog";
 
 export const Route = createFileRoute("/admin/registrations/$id")({
@@ -222,7 +223,7 @@ function FormSettings({ form, questions, onSaved }: { form: RegistrationForm; qu
             title: state.title,
             description: state.description,
             description_html: state.description_html,
-            highlights: syncDateHighlight(normalizeHighlights(state.highlights), state.event_date),
+            highlights: syncDateHighlight(normalizeHighlights(state.highlights), state.event_date, state.extra_sessions),
             legal_info_html: state.legal_info_html,
             legal_info_enabled: state.legal_info_enabled,
             cover_image_url: state.cover_image_url,
@@ -242,6 +243,7 @@ function FormSettings({ form, questions, onSaved }: { form: RegistrationForm; qu
             notify_emails: emails,
             event_date: state.event_date,
             event_location: state.event_location,
+            extra_sessions: (state.extra_sessions ?? []).filter((x) => x.starts_at),
             allow_guests: state.allow_guests,
             max_guests_per_response: state.max_guests_per_response,
           },
@@ -279,7 +281,7 @@ function FormSettings({ form, questions, onSaved }: { form: RegistrationForm; qu
         </Row>
         <Row label="Categorías destacadas">
           <HighlightsEditor
-            value={syncDateHighlight(normalizeHighlights(state.highlights), state.event_date)}
+            value={syncDateHighlight(normalizeHighlights(state.highlights), state.event_date, state.extra_sessions)}
             onChange={(rows) => set("highlights", rows as RegistrationForm["highlights"])}
             form={state}
             setField={set}
@@ -1286,10 +1288,64 @@ function fmtEventDate(iso: string | null) {
 }
 
 /** Mantiene el texto de la categoría «Fecha» siempre en sintonía con event_date. */
-function syncDateHighlight(rows: HighlightRow[], eventDate: string | null): HighlightRow[] {
-  const text = fmtEventDate(eventDate);
+/** Every date of the event as one text: the first date and then the extra ones. */
+function fmtAllDates(eventDate: string | null, extras: unknown) {
+  return [eventDate, ...normalizeExtraSessions(extras).map((x) => x.starts_at)]
+    .map((d) => fmtEventDate(d ?? null)).filter(Boolean).join(" · ");
+}
+
+function syncDateHighlight(rows: HighlightRow[], eventDate: string | null, extras?: unknown): HighlightRow[] {
+  const text = fmtAllDates(eventDate, extras);
   return rows.map((r) =>
     r.label.trim().toLowerCase().startsWith("fecha") ? { ...r, text } : r
+  );
+}
+
+/** Later dates of the same event; each may have its own place. */
+function ExtraDatesEditor({ value, onChange, disabled, mainLocation }: {
+  value: ExtraSession[];
+  onChange: (list: ExtraSession[]) => void;
+  disabled: boolean;
+  mainLocation: string | null;
+}) {
+  const patch = (i: number, p: Partial<ExtraSession>) => onChange(value.map((x, idx) => (idx === i ? { ...x, ...p } : x)));
+  return (
+    <div className="pt-2 border-t border-ink/10 space-y-2">
+      <p className="text-xs uppercase tracking-wider text-ink/60">Más fechas del mismo evento</p>
+      {value.map((x, i) => (
+        <div key={i} className="grid grid-cols-1 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] gap-2 items-center">
+          <Input
+            type="datetime-local"
+            aria-label={`Fecha y hora ${i + 2}`}
+            value={toLocalInput(x.starts_at || null)}
+            onChange={(e) => patch(i, { starts_at: e.target.value ? new Date(e.target.value).toISOString() : "" })}
+            className="bg-white border-ink/15 text-ink"
+          />
+          <Input
+            aria-label={`Ubicación de la fecha ${i + 2}`}
+            value={x.location ?? ""}
+            onChange={(e) => patch(i, { location: e.target.value || null })}
+            placeholder={mainLocation ? `Igual que la primera: ${mainLocation}` : "Ubicación de esta fecha"}
+            className="bg-white border-ink/15 text-ink"
+          />
+          <Button type="button" variant="ghost" size="icon" aria-label={`Quitar fecha ${i + 2}`} onClick={() => onChange(value.filter((_, idx) => idx !== i))}>
+            <Trash2 className="h-4 w-4 text-ink/50" />
+          </Button>
+        </div>
+      ))}
+      {value.length < MAX_EXTRA_SESSIONS && (
+        <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => onChange([...value, { starts_at: "", location: null }])}>
+          <Plus className="h-4 w-4 mr-1" /> Añadir fecha
+        </Button>
+      )}
+      <p className="text-xs text-ink/50">
+        {disabled
+          ? "Elige primero la fecha y hora del evento para poder añadir más fechas."
+          : value.length
+            ? "Una sola inscripción vale para todas las fechas. Los recordatorios salen antes de la primera y el correo de gracias y reseña, al día siguiente de la última."
+            : "Para eventos de varios días: cada fecha puede tener su propia ubicación."}
+      </p>
+    </div>
   );
 }
 
@@ -1320,7 +1376,7 @@ function HighlightsEditor({ value, onChange, form, setField }: {
               <Input value={row.emoji} onChange={(e) => update(i, { emoji: e.target.value })} className="w-16 text-center bg-white border-ink/15 text-ink" placeholder="📍" />
               <Input value={row.label} onChange={(e) => update(i, { label: e.target.value })} className="w-40 bg-white border-ink/15 text-ink" placeholder="Lugar" />
               <Input
-                value={kind === "date" ? fmtEventDate(form.event_date) : row.text}
+                value={kind === "date" ? fmtAllDates(form.event_date, form.extra_sessions) : row.text}
                 readOnly={kind === "date"}
                 onChange={(e) => {
                   if (kind === "date") return;
@@ -1359,6 +1415,15 @@ function HighlightsEditor({ value, onChange, form, setField }: {
                   />
                 </Row>
               </div>
+            )}
+
+            {kind === "date" && (
+              <ExtraDatesEditor
+                value={form.extra_sessions ?? []}
+                disabled={!form.event_date}
+                mainLocation={form.event_location}
+                onChange={(list) => setField("extra_sessions", list)}
+              />
             )}
 
             {kind === "seats" && (

@@ -10,7 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle2, Loader2, CalendarPlus, Search, X } from "lucide-react";
-import { googleCalendarUrl } from "@/lib/registrations-calendar";
+import { formatMadrid, googleCalendarUrl } from "@/lib/registrations-calendar";
+import { eventSessions } from "@/lib/registrations-sessions";
 import { normalizeHighlights, plainTextToHtml, DEFAULT_LEGAL_HTML } from "@/lib/registrations-content";
 import { useEffect, useRef } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
@@ -51,16 +52,20 @@ export function PublicRegistrationPage({ form, questions, responsesCount, attend
   const maxGuests = form.allow_guests
     ? Math.min(form.max_guests_per_response, seatsLeft !== null ? Math.max(0, seatsLeft - 1) : form.max_guests_per_response)
     : 0;
-  const calendarUrl = form.event_date
-    ? googleCalendarUrl({
-        title: form.title,
-        description: form.description ?? undefined,
-        location: form.event_location ?? undefined,
-        start: new Date(form.event_date),
-      })
-    : null;
+  const sessions = eventSessions(form);
+  const multiDate = sessions.length > 1;
+  const calendarFor = (s: { start: Date; location: string | null }) =>
+    googleCalendarUrl({
+      title: form.title,
+      start: s.start,
+      ...(form.description ? { description: form.description } : {}),
+      ...(s.location ? { location: s.location } : {}),
+    });
+  const calendarUrl = sessions[0] && !multiDate ? calendarFor(sessions[0]) : null;
   const closed = form.closes_at && new Date(form.closes_at) < new Date();
-  const highlights = normalizeHighlights(form.highlights);
+  // With several dates the dedicated block below lists them, so the single «Fecha» row is hidden.
+  const highlights = normalizeHighlights(form.highlights)
+    .filter((h) => !multiDate || !h.label.trim().toLowerCase().startsWith("fecha"));
   const descriptionHtml = form.description_html?.trim()
     ? form.description_html
     : form.description
@@ -132,6 +137,23 @@ export function PublicRegistrationPage({ form, questions, responsesCount, attend
         {descriptionHtml && (
           <div className="blog-content mb-6" dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
         )}
+        {multiDate && (
+          <section aria-labelledby="event-dates" className="mb-6 rounded-xl border border-border bg-muted/40 p-4">
+            <h2 id="event-dates" className="text-sm font-medium text-foreground mb-1">Fechas del evento</h2>
+            <p className="text-xs text-muted-foreground mb-3">Tu inscripción vale para todas las fechas.</p>
+            <ol className="space-y-3">
+              {sessions.map((s, i) => (
+                <li key={s.iso} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 text-sm text-foreground">
+                  <span aria-hidden className="shrink-0 h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-medium grid place-items-center">{i + 1}</span>
+                  <span className="min-w-0">
+                    <span className="block font-medium first-letter:uppercase">{formatMadrid(s.start)}</span>
+                    {s.location && <span className="block text-muted-foreground">📍 {s.location}</span>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         {highlights.length > 0 && (
           <ul className="mb-6 rounded-xl border border-border bg-muted/40 p-4 space-y-2">
             {highlights.map((h, i) => (
@@ -158,8 +180,13 @@ export function PublicRegistrationPage({ form, questions, responsesCount, attend
             <CheckCircle2 className="h-12 w-12 text-coral mx-auto mb-3" />
             <h2 className="font-display text-xl text-foreground mb-2">¡Inscripción recibida!</h2>
             <p className="text-muted-foreground whitespace-pre-line">{form.confirmation_message ?? "Hemos recibido tu inscripción. Te contactaremos por email."}</p>
-            {(calendarUrl || cancelToken) && form.event_date && (
+            {(calendarUrl || cancelToken || multiDate) && form.event_date && (
               <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {multiDate && sessions.map((s, i) => (
+                  <a key={s.iso} href={calendarFor(s)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg border border-border hover:bg-muted">
+                    <CalendarPlus className="h-4 w-4" /> Google Calendar · fecha {i + 1}
+                  </a>
+                ))}
                 {calendarUrl && (
                   <a href={calendarUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg border border-border hover:bg-muted">
                     <CalendarPlus className="h-4 w-4" /> Google Calendar
@@ -167,7 +194,7 @@ export function PublicRegistrationPage({ form, questions, responsesCount, attend
                 )}
                 {cancelToken && (
                   <a href={`/api/public/registro-ics/${cancelToken}`} className="inline-flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg border border-border hover:bg-muted">
-                    <CalendarPlus className="h-4 w-4" /> iCalendar
+                    <CalendarPlus className="h-4 w-4" /> {multiDate ? "iCalendar · todas las fechas" : "iCalendar"}
                   </a>
                 )}
               </div>

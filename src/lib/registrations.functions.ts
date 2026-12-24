@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { assertSuperAdmin } from "@/lib/assert-role.server";
-import { isQuestionVisible } from "@/lib/registrations-calendar";
+import { formatMadrid, isQuestionVisible } from "@/lib/registrations-calendar";
+import { extraSessionsError, normalizeExtraSessions, splitSessions, eventSessions, type ExtraSession } from "@/lib/registrations-sessions";
 
 /** Turns a stored answer into readable plain text for emails. */
 function formatAnswer(value: unknown): string {
@@ -53,6 +54,8 @@ export type RegistrationForm = {
   notify_emails: string[];
   event_date: string | null;
   event_location: string | null;
+  /** Later dates of the same event, each with an optional place of its own. */
+  extra_sessions?: ExtraSession[];
   allow_guests: boolean;
   max_guests_per_response: number;
   send_confirmation_email: boolean;
@@ -496,12 +499,12 @@ export const adminListForms = createServerFn({ method: "POST" })
     const allowed = await allowedFormIds(context.userId);
     let query = supabaseAdmin
       .from("registration_forms")
-      .select("id, slug, title, kind, is_published, external_mode, created_at, max_responses, closes_at, event_date, event_location")
+      .select("id, slug, title, kind, is_published, external_mode, created_at, max_responses, closes_at, event_date, event_location, extra_sessions")
       .order("created_at", { ascending: false });
     if (allowed !== "all") query = query.in("id", allowed);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    const rows = (data ?? []) as unknown as Array<{ id: string; slug: string; title: string; kind: "form" | "external"; is_published: boolean; external_mode: string | null; created_at: string; max_responses: number | null; closes_at: string | null; event_date: string | null; event_location: string | null }>;
+    const rows = (data ?? []) as unknown as Array<{ id: string; slug: string; title: string; kind: "form" | "external"; is_published: boolean; external_mode: string | null; created_at: string; max_responses: number | null; closes_at: string | null; event_date: string | null; event_location: string | null; extra_sessions: unknown }>;
     const ids = rows.map((d) => d.id);
     let participantCounts: Record<string, number> = {};
     if (ids.length) {
@@ -515,7 +518,7 @@ export const adminListForms = createServerFn({ method: "POST" })
         return acc;
       }, {});
     }
-    return { forms: rows.map((f) => ({ ...f, participants: participantCounts[f.id] ?? 0 })) };
+    return { forms: rows.map((f) => ({ ...f, extra_sessions: normalizeExtraSessions(f.extra_sessions), participants: participantCounts[f.id] ?? 0 })) };
   });
 
 export const adminCreateForm = createServerFn({ method: "POST" })
@@ -526,6 +529,11 @@ export const adminCreateForm = createServerFn({ method: "POST" })
     kind: z.enum(["form", "external"]).default("form"),
     external_mode: z.enum(["redirect", "iframe"]).nullable().optional(),
     external_url: z.string().url().max(2000).nullable().optional(),
+    /** Optional dates of a native event, in any order; the earliest becomes the main date. */
+    sessions: z.array(z.object({
+      starts_at: z.string().min(10).max(40),
+      location: z.string().max(300).nullable().optional(),
+    })).max(12).optional(),
   }))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.userId);
@@ -559,6 +567,16 @@ export const adminCreateForm = createServerFn({ method: "POST" })
     if (data.kind === "external") {
       insertData.external_mode = data.external_mode ?? "redirect";
       insertData.external_url = data.external_url ?? null;
+    } else if (data.sessions?.length) {
+      const split = splitSessions(data.sessions);
+      if (split.event_date) {
+        Object.assign(insertData, split);
+        const all = eventSessions(split);
+        insertData.highlights = [
+          { emoji: "🗓", label: "Fecha", text: all.map((s) => formatMadrid(s.start)).join(" · ") },
+          ...(split.event_location ? [{ emoji: "📍", label: "Lugar", text: split.event_location }] : []),
+        ];
+      }
     }
     const { data: row, error } = await supabaseAdmin
       .from("registration_forms")
@@ -627,6 +645,9 @@ export const adminDuplicateEdition = createServerFn({ method: "POST" })
       slug,
       series_id: seriesId,
       event_date: data.event_date,
+      // A new edition is a new single date; its own extra dates are added in Ajustes.
+      extra_sessions: [],
+      thanks_sent_at: null,
       is_published: false,
       closes_at: null,
       reminder_sent_at: null,
@@ -681,6 +702,8 @@ export const adminCopyForm = createServerFn({ method: "POST" })
       series_id: null,
       is_published: false,
       reminder_sent_at: null,
+      // The copy keeps its dates and places, and its thank-you email is pending again.
+      thanks_sent_at: null,
     });
     const { data: row, error: insErr } = await supabaseAdmin
       .from("registration_forms").insert(clone as never).select("id").single();
@@ -735,6 +758,10 @@ export const adminUpdateForm = createServerFn({ method: "POST" })
       notify_emails: z.array(z.string().email()).max(10).optional(),
       event_date: z.string().nullable().optional(),
       event_location: z.string().max(300).nullable().optional(),
+      extra_sessions: z.array(z.object({
+        starts_at: z.string().min(10).max(40),
+        location: z.string().max(300).nullable().optional(),
+      })).max(11).optional(),
       allow_guests: z.boolean().optional(),
       max_guests_per_response: z.number().int().min(0).max(20).optional(),
       send_confirmation_email: z.boolean().optional(),
@@ -756,13 +783,21 @@ export const adminUpdateForm = createServerFn({ method: "POST" })
       if (typeof patch["legal_info_html"] === "string") patch["legal_info_html"] = sanitizeHtml(patch["legal_info_html"] as string);
     }
     const REMINDER_FIELDS = [
-      "event_date", "event_location", "title", "slug", "description",
+      "event_date", "event_location", "extra_sessions", "title", "slug", "description",
       "reminder_subject", "reminder_body", "reminder_offsets_hours",
     ];
     const { data: before } = await supabaseAdmin
       .from("registration_forms").select("*").eq("id", data.id).maybeSingle();
     // Editions of a series share the public link: a slug change applies to the whole series.
     const mySeries = (before as unknown as { series_id: string | null } | null)?.series_id ?? null;
+    if ("extra_sessions" in patch || "event_date" in patch) {
+      const prevForm = (before ?? {}) as { event_date?: string | null; extra_sessions?: unknown };
+      const nextDate = "event_date" in patch ? (patch["event_date"] as string | null) : prevForm.event_date ?? null;
+      const nextExtras = normalizeExtraSessions("extra_sessions" in patch ? patch["extra_sessions"] : prevForm.extra_sessions);
+      const problem = extraSessionsError(nextDate, nextExtras);
+      if (problem) throw new Error(problem);
+      if ("extra_sessions" in patch) patch["extra_sessions"] = nextExtras;
+    }
     const newSlug = typeof patch["slug"] === "string" && before && patch["slug"] !== (before as { slug: string }).slug
       ? (patch["slug"] as string) : null;
     if (newSlug) {
@@ -786,7 +821,7 @@ export const adminUpdateForm = createServerFn({ method: "POST" })
       k in patch && JSON.stringify(patch[k] ?? null) !== JSON.stringify(prev[k] ?? null);
     const changed = REMINDER_FIELDS.some(differs);
     const PAYMENT_FIELDS = [
-      "event_date", "event_location", "title", "slug", "description",
+      "event_date", "event_location", "extra_sessions", "title", "slug", "description",
       "payment_required", "payment_reminder_enabled", "payment_reminder_hours",
       "payment_amount_cents", "payment_currency", "payment_instructions",
     ];
@@ -1306,7 +1341,7 @@ async function resolveInvite(data: InviteInput) {
     target = {
       title: f.title,
       url: `${siteUrl()}/${f.slug}`,
-      dateLabel: f.event_date ? formatMadrid(f.event_date) : null,
+      dateLabel: eventSessions(f).map((s) => formatMadrid(s.start)).join(" · ") || null,
       location: override !== undefined && override !== null ? override.trim() || null : f.event_location ?? null,
       formId: f.id,
     };

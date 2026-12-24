@@ -127,6 +127,13 @@
       "when": 1798114426368,
       "tag": "0017_solidario_closing_mail",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798125719039,
+      "tag": "0018_registration_extra_sessions",
+      "breakpoints": true
     }
   ]
 }

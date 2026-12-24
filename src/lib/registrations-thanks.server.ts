@@ -1,13 +1,17 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { thanksSendAt } from "@/lib/registrations-thanks";
+import { lastEventDate } from "@/lib/registrations-sessions";
 
 export async function dispatchEventThanks(): Promise<{ events: number; sent: number }> {
   const now = new Date();
-  const since = new Date(now.getTime() - 7 * 86400_000).toISOString();
+  const since = now.getTime() - 7 * 86400_000;
+  // The thank-you goes out after the LAST date; an event with several dates
+  // may have started long before, so look back further for its first date.
+  const firstSince = new Date(now.getTime() - 120 * 86400_000).toISOString();
   const { data: forms, error } = await supabaseAdmin
     .from("registration_forms")
-    .select("id, title, event_date, thanks_sent_at" as never)
-    .gte("event_date", since)
+    .select("id, title, event_date, extra_sessions, thanks_sent_at" as never)
+    .gte("event_date", firstSince)
     .lte("event_date", now.toISOString())
     .is("thanks_sent_at" as never, null);
   if (error) throw new Error(error.message);
@@ -18,8 +22,11 @@ export async function dispatchEventThanks(): Promise<{ events: number; sent: num
 
   let events = 0;
   let sent = 0;
-  for (const f of (forms ?? []) as unknown as Array<{ id: string; title: string; event_date: string }>) {
-    if (thanksSendAt(new Date(f.event_date)).getTime() > now.getTime()) continue;
+  for (const f of (forms ?? []) as unknown as Array<{ id: string; title: string; event_date: string; extra_sessions: unknown }>) {
+    const last = lastEventDate(f);
+    // Same window as before, measured from the last date: never revive old events.
+    if (!last || last.getTime() < since || last.getTime() > now.getTime()) continue;
+    if (thanksSendAt(last).getTime() > now.getTime()) continue;
     // Claim atomically so overlapping runs never double-send.
     const { data: claimed } = await supabaseAdmin
       .from("registration_forms")

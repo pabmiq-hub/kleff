@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { ClipboardList, Plus, ExternalLink, Trash2, Users, Loader2, Pencil, Settings, FileText, Link2, Copy } from "lucide-react";
 import { adminListForms, adminCreateForm, adminDeleteForm, adminCopyForm } from "@/lib/registrations.functions";
 import { toast } from "sonner";
+import { lastEventDate } from "@/lib/registrations-sessions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { useAdminAccess } from "@/hooks/useAdminAccess";
 import { InviteDialog } from "@/components/registrations/InviteDialog";
@@ -21,8 +22,10 @@ export const Route = createFileRoute("/admin/registrations/")({
 type FormRow = {
   id: string; slug: string; title: string; kind: "form" | "external";
   is_published: boolean; external_mode: string | null;
-  created_at: string; max_responses: number | null; closes_at: string | null; event_date: string | null; event_location: string | null; participants: number;
+  created_at: string; max_responses: number | null; closes_at: string | null; event_date: string | null; event_location: string | null; extra_sessions?: unknown; participants: number;
 };
+
+type DateRow = { when: string; location: string };
 
 function AdminRegistrations() {
   const router = useRouter();
@@ -47,6 +50,7 @@ function AdminRegistrations() {
   const [title, setTitle] = useState("");
   const [externalUrl, setExternalUrl] = useState("");
   const [externalMode, setExternalMode] = useState<"redirect" | "iframe">("redirect");
+  const [dates, setDates] = useState<DateRow[]>([]);
   const [creating, setCreating] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [exclusionsOpen, setExclusionsOpen] = useState(false);
@@ -69,13 +73,13 @@ function AdminRegistrations() {
   }, []);
 
   const resetDialog = () => {
-    setStep(1); setKind("form"); setSlug(""); setTitle(""); setExternalUrl(""); setExternalMode("redirect");
+    setStep(1); setKind("form"); setSlug(""); setTitle(""); setExternalUrl(""); setExternalMode("redirect"); setDates([]);
   };
 
   const handleCreate = async () => {
     setCreating(true);
     try {
-      const payload: { slug: string; title: string; kind: "form" | "external"; external_mode?: "redirect" | "iframe"; external_url?: string } = {
+      const payload: { slug: string; title: string; kind: "form" | "external"; external_mode?: "redirect" | "iframe"; external_url?: string; sessions?: Array<{ starts_at: string; location: string | null }> } = {
         slug: slug.trim(),
         title: title.trim(),
         kind,
@@ -83,6 +87,11 @@ function AdminRegistrations() {
       if (kind === "external") {
         payload.external_mode = externalMode;
         payload.external_url = externalUrl.trim();
+      } else {
+        const sessions = dates
+          .filter((d) => d.when)
+          .map((d) => ({ starts_at: new Date(d.when).toISOString(), location: d.location.trim() || null }));
+        if (sessions.length) payload.sessions = sessions;
       }
       const { id } = await createFn({ data: payload });
       toast.success("Inscripción creada");
@@ -122,8 +131,9 @@ function AdminRegistrations() {
 
   const now = Date.now();
   const isPast = (f: FormRow) => {
-    const d = f.event_date ?? f.closes_at;
-    return d ? new Date(d).getTime() < now - 12 * 3600_000 : false;
+    // An event with several dates is only past once its last date is over.
+    const d = lastEventDate(f) ?? (f.closes_at ? new Date(f.closes_at) : null);
+    return d ? d.getTime() < now - 12 * 3600_000 : false;
   };
   const nativeCount = forms.filter((f) => f.kind === "form").length;
   const externalCount = forms.length - nativeCount;
@@ -207,6 +217,46 @@ function AdminRegistrations() {
                   <Label className="text-xs uppercase tracking-wider text-ink/60">Título</Label>
                   <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Inscripción Torneo Catan" className="bg-white border-ink/15 text-ink mt-1" />
                 </div>
+                {kind === "form" && (
+                  <div>
+                    <Label className="text-xs uppercase tracking-wider text-ink/60">Fechas del evento (opcional)</Label>
+                    <div className="space-y-2 mt-1">
+                      {dates.map((d, i) => (
+                        <div key={i} className="rounded-lg border border-ink/10 bg-ink/[0.02] p-2 space-y-2">
+                          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-center">
+                            <Input
+                              type="datetime-local"
+                              aria-label={`Fecha y hora ${i + 1}`}
+                              value={d.when}
+                              onChange={(e) => setDates((list) => list.map((x, idx) => (idx === i ? { ...x, when: e.target.value } : x)))}
+                              className="bg-white border-ink/15 text-ink min-w-0"
+                            />
+                            <Button type="button" variant="ghost" size="icon" aria-label={`Quitar fecha ${i + 1}`} onClick={() => setDates((list) => list.filter((_, idx) => idx !== i))}>
+                              <Trash2 className="h-4 w-4 text-ink/50" />
+                            </Button>
+                          </div>
+                          <Input
+                            aria-label={`Ubicación de la fecha ${i + 1}`}
+                            value={d.location}
+                            onChange={(e) => setDates((list) => list.map((x, idx) => (idx === i ? { ...x, location: e.target.value } : x)))}
+                            placeholder={i === 0 ? "Ubicación (p. ej. Hugo's Diner, Barcelona)" : "Ubicación (vacío = la de la primera fecha)"}
+                            className="bg-white border-ink/15 text-ink"
+                          />
+                        </div>
+                      ))}
+                      {dates.length < 12 && (
+                        <Button type="button" variant="outline" size="sm" onClick={() => setDates((list) => [...list, { when: "", location: "" }])}>
+                          <Plus className="h-4 w-4 mr-1" /> {dates.length ? "Añadir otra fecha" : "Añadir fecha"}
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-xs text-ink/50 mt-1">
+                      {dates.length > 1
+                        ? "Una sola inscripción vale para todas las fechas. El correo de gracias y reseña sale después de la última."
+                        : "Puedes añadir varias fechas, cada una con su ubicación, y cambiarlas luego en Ajustes."}
+                    </p>
+                  </div>
+                )}
                 {kind === "external" && (
                   <>
                     <div>

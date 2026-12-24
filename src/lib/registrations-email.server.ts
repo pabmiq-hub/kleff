@@ -5,6 +5,7 @@ import {
   googleCalendarUrl,
   renderTemplateText,
 } from "@/lib/registrations-calendar";
+import { eventSessions } from "@/lib/registrations-sessions";
 
 export interface EmailFormLike {
   id: string;
@@ -13,6 +14,7 @@ export interface EmailFormLike {
   description?: string | null;
   event_date?: string | null;
   event_location?: string | null;
+  extra_sessions?: unknown;
   confirmation_message?: string | null;
   confirmation_email_subject?: string | null;
   confirmation_email_body?: string | null;
@@ -52,7 +54,7 @@ export function templateVars(form: EmailFormLike, name?: string, guests = 0) {
   return {
     nombre: name ?? "",
     titulo: form.title,
-    fecha: form.event_date ? formatMadrid(form.event_date) : "",
+    fecha: eventSessions(form).map((s) => formatMadrid(s.start)).join(" · "),
     ubicacion: form.event_location ?? "",
     invitados: String(guests),
   };
@@ -77,43 +79,48 @@ export function buildRegistrationEmail(
       ? form.confirmation_email_subject || `Inscripción confirmada — {{titulo}}`
       : form.reminder_subject || `Recordatorio — {{titulo}}`;
 
-  const start = form.event_date ? new Date(form.event_date) : null;
-  const hasDate = !!start && !Number.isNaN(start.getTime());
+  const all = eventSessions(form);
+  const first = all[0] ?? null;
+  const many = all.length > 1;
+  const calendarFor = (s: { start: Date; location: string | null }) =>
+    googleCalendarUrl({
+      title: form.title,
+      start: s.start,
+      ...(s.location ? { location: s.location } : {}),
+      ...(form.description ? { description: form.description } : {}),
+      url: `${site}/${form.slug}`,
+    });
 
   return {
     subject: renderTemplateText(rawSubject, vars),
     intro: renderTemplateText(rawBody, vars),
     userName: name,
-    eventDateLabel: hasDate ? formatMadrid(start as Date) : null,
+    eventDateLabel: first ? all.map((s) => formatMadrid(s.start)).join(" · ") : null,
     eventLocation: form.event_location ?? null,
+    /** Only for events with several dates: each one with its place and calendar link. */
+    sessions: many
+      ? all.map((s) => ({ dateLabel: formatMadrid(s.start), location: s.location, googleUrl: calendarFor(s) }))
+      : [],
     guests,
-    googleUrl: hasDate
-      ? googleCalendarUrl({
-          title: form.title,
-          start: start as Date,
-          location: form.event_location ?? undefined,
-          description: form.description ?? undefined,
-          url: `${site}/${form.slug}`,
-        })
-      : null,
-    icsUrl: hasDate ? `${site}/api/public/registro-ics/${response.cancel_token}` : null,
+    googleUrl: first && !many ? calendarFor(first) : null,
+    icsUrl: first ? `${site}/api/public/registro-ics/${response.cancel_token}` : null,
     cancelUrl: `${site}/inscripcion/baja/${response.cancel_token}`,
     eventUrl: `${site}/${form.slug}`,
   };
 }
 
 export function icsForResponse(form: EmailFormLike, token: string): string | null {
-  if (!form.event_date) return null;
-  const start = new Date(form.event_date);
-  if (Number.isNaN(start.getTime())) return null;
-  return buildIcs({
+  const all = eventSessions(form);
+  if (!all.length) return null;
+  return buildIcs(all.map((s, i) => ({
     title: form.title,
-    start,
-    location: form.event_location ?? undefined,
-    description: form.description ?? undefined,
+    start: s.start,
+    ...(s.location ? { location: s.location } : {}),
+    ...(form.description ? { description: form.description } : {}),
     url: `${siteUrl()}/${form.slug}`,
-    uid: `${token}@kleff.es`,
-  });
+    // The first date keeps the original UID so calendars update it instead of duplicating.
+    uid: i === 0 ? `${token}@kleff.es` : `${token}-${i + 1}@kleff.es`,
+  })));
 }
 
 export async function sendRegistrationEmail(
