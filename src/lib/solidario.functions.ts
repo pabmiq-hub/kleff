@@ -86,7 +86,7 @@ export const solidarioAdminCreate = createServerFn({ method: "POST" })
     let base: Record<string, unknown> = { ...DEFAULT_EVENT_TEXTS.es, i18n: { ca: DEFAULT_EVENT_TEXTS.ca, en: DEFAULT_EVENT_TEXTS.en } };
     if (data.copyFrom) {
       const src = await eventById(db, data.copyFrom);
-      const { id: _id, title: _t, slug: _s, status: _st, results_published: _r, event_date: _d, more_prizes_coming: _m, ...rest } = src;
+      const { id: _id, title: _t, slug: _s, status: _st, results_published: _r, event_date: _d, more_prizes_coming: _m, closing_started_at: _c, ...rest } = src;
       // El título es propio de cada edición: su traducción no se hereda.
       const i18n: Translations = {};
       for (const l of ["ca", "en"] as const) { const { title: _x, ...texts } = rest.i18n[l] ?? {}; if (Object.keys(texts).length) i18n[l] = texts; }
@@ -127,8 +127,11 @@ export const solidarioAdminUpdate = createServerFn({ method: "POST" })
   .inputValidator((d: z.input<typeof eventInput>) => eventInput.parse({ ...d, slug: normalizeRetoSlug(d.slug) }))
   .handler(async ({ data, context }) => {
     const db = await admin(context);
-    const { id, ...rest } = data;
-    check(await db.from("solidario_events").update({ ...rest, cover_url: rest.cover_url || null, location: rest.location || null, event_date: rest.event_date || null }).eq("id", id));
+    const { id, i18n: sent, ...rest } = data;
+    // El saludo del correo de cierre se guarda desde su pestaña: Ajustes nunca pisa sus traducciones.
+    const stored = (await eventById(db, id)).i18n;
+    const i18n = cleanTranslations({ ca: { ...sent.ca, closing_message: stored.ca?.["closing_message"] ?? "" }, en: { ...sent.en, closing_message: stored.en?.["closing_message"] ?? "" } }, EVENT_TEXT_FIELDS);
+    check(await db.from("solidario_events").update({ ...rest, i18n, cover_url: rest.cover_url || null, location: rest.location || null, event_date: rest.event_date || null }).eq("id", id));
     return { ok: true };
   });
 
