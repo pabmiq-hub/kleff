@@ -41,6 +41,13 @@ export async function dispatchEventThanks(): Promise<{ events: number; sent: num
       .select("email_contact, data")
       .eq("form_id", f.id)
       .is("cancelled_at", null);
+    const hasRecipient = ((rows ?? []) as Array<{ email_contact: string | null }>).some((r) => r.email_contact?.trim());
+    if (!hasRecipient) {
+      // Nobody to thank yet (e.g. a fresh copy still holding its old dates): leave it pending.
+      await supabaseAdmin.from("registration_forms").update({ thanks_sent_at: null } as never).eq("id", f.id);
+      events--;
+      continue;
+    }
     const seen = new Set<string>();
     for (const r of (rows ?? []) as Array<{ email_contact: string | null; data: Record<string, unknown> }>) {
       const to = r.email_contact?.trim().toLowerCase();
