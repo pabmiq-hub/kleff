@@ -12,6 +12,7 @@ import { boxLabel, boxOf, deliveryGroups, deliveryMatches, deliveryRows, freeBox
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 import { SOL_LANG_NAMES, type SolLang } from "@/lib/solidario-i18n";
 import { RichTextarea } from "@/components/solidario/RichText";
+import { DonationBreakdown } from "@/components/solidario/DonationBreakdown";
 import { ImagePicker } from "@/components/cms/ImagePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -246,6 +247,7 @@ function Donations({ d, reload }: P) {
         </div>
         <Input className="h-9 w-48" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="ml-auto flex flex-wrap gap-2">
+          <DonationBreakdown donations={d.donations} />
           <Button size="sm" variant="outline" disabled={!pending.length || busy === "all"} onClick={() => { if (!confirm(`¿Enviar un recordatorio de abono a las ${pending.length} aportaciones pendientes?`)) return; void run("all", async () => { const r = await remind({ data: { eventId: d.event.id } }); toast.success(`Recordatorios enviados: ${r.sent} de ${r.total}`); }); }}><BellRing className="mr-1 h-4 w-4" />Recordar a pendientes ({pending.length})</Button>
           <Button size="sm" onClick={() => setEdit({ nickname: "", email: "", amount: "", method: "", confirmed: false })}><Plus className="mr-1 h-4 w-4" />Añadir</Button>
         </div>
