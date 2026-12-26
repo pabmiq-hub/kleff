@@ -185,6 +185,17 @@ const es = {
   mailClosingReview: "Nos ayudaría muchísimo a mantener las actividades de la Associació Lúdica que nos valoraras con <strong>5 ⭐ en Google</strong>. Solo te llevará un minuto.",
   mailClosingCta: "⭐ Dejar una reseña en Google",
   mailClosingPreview: "Gracias por participar. ¿Nos dejas una reseña en Google?",
+  // Recordatorio de recogida de premios
+  mailPickupSubject: (n: number, t: string) => `Tienes ${n === 1 ? "un premio pendiente" : `${n} premios pendientes`} por recoger · ${t}`,
+  mailPickupTitle: (n: number): string => (n === 1 ? "Tu premio te está esperando" : "Tus premios te están esperando"),
+  mailPickupText: (t: string, n: number) => `Te recordamos que todavía tienes ${n === 1 ? "este premio pendiente" : "estos premios pendientes"} de recoger de la rifa solidaria <strong>${t}</strong>:`,
+  mailPickupDeadline: (date: string) => `<strong>Plazo de recogida:</strong> hasta el <strong>${date}</strong>.`,
+  mailPickupHow: (n: number) => `<strong>Cómo ${n === 1 ? "recogerlo" : "recogerlos"}:</strong> en cualquier noche de juegos o evento de KLEFF. Enséñanos este correo o tu consulta privada.`,
+  mailPickupOther: "Para otras opciones, consulta con los organizadores respondiendo a este correo.",
+  mailPickupCalendar: "Ver las próximas noches de juegos y eventos de KLEFF",
+  mailPickupThanks: "¡Gracias de nuevo por tu aportación y nos vemos pronto!",
+  mailPickupCta: (n: number): string => (n === 1 ? "Ver mi premio pendiente" : "Ver mis premios pendientes"),
+  mailPickupPreview: (date: string | null): string => (date ? `Puedes recogerlo hasta el ${date}.` : "Pásate a recogerlo en cualquier noche de juegos."),
 };
 export type SolCopy = typeof es;
 
@@ -304,6 +315,16 @@ const ca: SolCopy = {
   mailClosingReview: "Ens ajudaria moltíssim a mantenir les activitats de l'Associació Lúdica que ens valoressis amb <strong>5 ⭐ a Google</strong>. Només et portarà un minut.",
   mailClosingCta: "⭐ Deixar una ressenya a Google",
   mailClosingPreview: "Gràcies per participar. Ens deixes una ressenya a Google?",
+  mailPickupSubject: (n, t) => `Tens ${n === 1 ? "un premi pendent" : `${n} premis pendents`} de recollir · ${t}`,
+  mailPickupTitle: (n) => (n === 1 ? "El teu premi t'està esperant" : "Els teus premis t'estan esperant"),
+  mailPickupText: (t, n) => `Et recordem que encara tens ${n === 1 ? "aquest premi pendent" : "aquests premis pendents"} de recollir de la rifa solidària <strong>${t}</strong>:`,
+  mailPickupDeadline: (date) => `<strong>Termini de recollida:</strong> fins al <strong>${date}</strong>.`,
+  mailPickupHow: (n) => `<strong>Com ${n === 1 ? "recollir-lo" : "recollir-los"}:</strong> a qualsevol nit de jocs o esdeveniment de KLEFF. Ensenya'ns aquest correu o la teva consulta privada.`,
+  mailPickupOther: "Per a altres opcions, consulta amb els organitzadors responent a aquest correu.",
+  mailPickupCalendar: "Veure les properes nits de jocs i esdeveniments de KLEFF",
+  mailPickupThanks: "Gràcies de nou per la teva aportació i ens veiem aviat!",
+  mailPickupCta: (n) => (n === 1 ? "Veure el meu premi pendent" : "Veure els meus premis pendents"),
+  mailPickupPreview: (date) => (date ? `El pots recollir fins al ${date}.` : "Passa a recollir-lo a qualsevol nit de jocs."),
 };
 
 const en: SolCopy = {
@@ -422,6 +443,16 @@ const en: SolCopy = {
   mailClosingReview: "It would help us a lot to keep the Associació Lúdica's activities going if you rated us <strong>5 ⭐ on Google</strong>. It only takes a minute.",
   mailClosingCta: "⭐ Leave a Google review",
   mailClosingPreview: "Thank you for taking part. Would you leave us a Google review?",
+  mailPickupSubject: (n, t) => `You have ${n === 1 ? "a prize" : `${n} prizes`} waiting to be collected · ${t}`,
+  mailPickupTitle: (n) => (n === 1 ? "Your prize is waiting for you" : "Your prizes are waiting for you"),
+  mailPickupText: (t, n) => `A reminder that you still have ${n === 1 ? "this prize" : "these prizes"} to collect from the <strong>${t}</strong> charity raffle:`,
+  mailPickupDeadline: (date) => `<strong>Collection deadline:</strong> until <strong>${date}</strong>.`,
+  mailPickupHow: (n) => `<strong>How to collect ${n === 1 ? "it" : "them"}:</strong> at any KLEFF game night or event. Show us this email or your private lookup page.`,
+  mailPickupOther: "For other options, ask the organisers by replying to this email.",
+  mailPickupCalendar: "See upcoming KLEFF game nights and events",
+  mailPickupThanks: "Thanks again for your contribution, and see you soon!",
+  mailPickupCta: (n) => (n === 1 ? "See my pending prize" : "See my pending prizes"),
+  mailPickupPreview: (date) => (date ? `You can collect it until ${date}.` : "Drop by any game night to collect it."),
 };
 
 export const solCopy: Record<SolLang, SolCopy> = { es, ca, en };

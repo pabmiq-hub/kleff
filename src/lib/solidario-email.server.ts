@@ -4,7 +4,8 @@ import { sendEmailSafe } from "@/lib/email/send.server";
 import { euros, formatTickets, ticketLabel, type PaymentMethod, type TicketRules } from "@/lib/solidario";
 import { richHtml } from "@/lib/solidario-rich";
 import { GOOGLE_REVIEW_URL } from "@/lib/registrations-thanks";
-import { describeRulesIn, solCopy, solPath, type SolLang } from "@/lib/solidario-i18n";
+import { describeRulesIn, solCopy, solLookupPath, solPath, type SolLang } from "@/lib/solidario-i18n";
+import { pickupDeadlineText } from "@/lib/solidario-pickup";
 
 const SITE = "https://kleff.es";
 const box = (html: string) => `<div style="background:#ffffff;border:1px solid #e5e0d5;border-radius:12px;padding:14px 16px;margin:16px 0;">${html}</div>`;
@@ -82,4 +83,31 @@ export function closingEmail(ev: { title: string; closing_message: string }, p: 
 export function sendClosingEmail(ev: { title: string; closing_message: string }, p: { nickname: string; email: string; lang: SolLang }) {
   const m = closingEmail(ev, p);
   return send(p.email, m.subject, m.html, "solidario_closing");
+}
+
+/** Recordatorio de recogida: solo los premios que la persona aún no ha retirado, el plazo y cómo recogerlos. */
+export type PickupMailWin = { number: number; prize: string; box: number | null };
+export function pickupEmail(ev: { title: string; slug: string }, p: { nickname: string; lang: SolLang; wins: PickupMailWin[] }, deadline: string | null) {
+  const t = solCopy[p.lang];
+  const n = p.wins.length;
+  const date = pickupDeadlineText(deadline, p.lang);
+  const rows = p.wins.map((w, i) => `<div style="padding:8px 0;${i ? "border-top:1px solid #e5e0d5;" : ""}"><strong>${ticketLabel(w.number)}</strong> · ${escape(w.prize)}${w.box != null ? ` · <strong>${t.boxLabel(w.box)}</strong>` : ""}</div>`).join("");
+  const body = `
+    <h1 style="font-size:22px;margin:0 0 12px;">${t.mailPickupTitle(n)}</h1>
+    <p>${t.mailHello(escape(p.nickname))}</p>
+    <p>${t.mailPickupText(escape(ev.title), n)}</p>
+    ${box(rows)}
+    ${date ? `<p>${t.mailPickupDeadline(date)}</p>` : ""}
+    <p>${t.mailPickupHow(n)}</p>
+    <p>${t.mailPickupOther}</p>
+    <p><a href="${SITE}/actividades" style="color:#1a1a1a;font-weight:600;">${t.mailPickupCalendar}</a></p>
+    <p>${t.mailPickupThanks}</p>`;
+  return {
+    subject: t.mailPickupSubject(n, ev.title),
+    html: wrap(p.lang, { title: ev.title, preview: t.mailPickupPreview(date), bodyHtml: body, ctaLabel: t.mailPickupCta(n), ctaUrl: `${SITE}${solLookupPath(p.lang, ev.slug)}` }),
+  };
+}
+export function sendPickupEmail(ev: { title: string; slug: string }, p: { nickname: string; email: string; lang: SolLang; wins: PickupMailWin[] }, deadline: string | null) {
+  const m = pickupEmail(ev, p, deadline);
+  return send(p.email, m.subject, m.html, "solidario_pickup");
 }

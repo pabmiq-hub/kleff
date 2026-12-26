@@ -734,9 +734,54 @@ export const solidarioAdminClosingRetry = createServerFn({ method: "POST" })
   .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin(context);
-    const a = check(await db.from("solidario_closing_sends").update({ status: "pending", attempts: 0 }).eq("event_id", data.eventId).eq("status", "failed").select("id")) as any[];
-    const b = check(await db.from("solidario_closing_sends").update({ status: "pending" }).eq("event_id", data.eventId).eq("status", "sending").lt("claimed_at", new Date(Date.now() - 3600_000).toISOString()).select("id")) as any[];
-    return { requeued: a.length + b.length };
+    const { sendsTable } = await import("./solidario-closing.server");
+    return { requeued: await sendsTable(db, "solidario_closing_sends").requeue(data.eventId) };
+  });
+
+// ================= Admin: recordatorio de recogida de premios =================
+export const solidarioAdminPickupGet = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const { pickupState } = await import("./solidario-pickup.server");
+    return pickupState(db, data.eventId);
+  });
+
+const instantS = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v)), "Revisa la fecha y la hora.").transform((v) => new Date(v).toISOString());
+/** Plazo de recogida, momento del envío (vacío = automático) y pausa. */
+export const solidarioAdminPickupSave = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string; deadline: string | null; sendAt: string | null; paused: boolean }) => z.object({
+    eventId: uuid, deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Revisa la fecha límite.").nullable(), sendAt: instantS.nullable(), paused: z.boolean(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    await eventById(db, data.eventId);
+    check(await db.from("solidario_events").update({ pickup_deadline: data.deadline, pickup_send_at: data.sendAt, pickup_paused: data.paused }).eq("id", data.eventId));
+    return { ok: true };
+  });
+
+/** Adelanta el recordatorio: sale ya el primer paquete y, si hay más de 80 personas, el resto en días consecutivos. */
+export const solidarioAdminPickupSendNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    await eventById(db, data.eventId);
+    check(await db.from("solidario_events").update({ pickup_send_at: new Date().toISOString(), pickup_paused: false }).eq("id", data.eventId));
+    const { dispatchPickup } = await import("./solidario-pickup.server");
+    const r = await dispatchPickup(db, data.eventId);
+    return { sent: r.sent, failed: r.failed };
+  });
+
+export const solidarioAdminPickupRetry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { eventId: string }) => z.object({ eventId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await admin(context);
+    const { pickupRequeue } = await import("./solidario-pickup.server");
+    return { requeued: await pickupRequeue(db, data.eventId) };
   });
 
 /** Borrador de traducción al catalán y al inglés de los textos en castellano (el administrador lo revisa antes de guardar). */

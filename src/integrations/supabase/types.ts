@@ -4805,6 +4805,9 @@ export type Database = {
           location: string | null
           more_prizes_coming: boolean
           payment_info: string
+          pickup_deadline: string | null
+          pickup_paused: boolean
+          pickup_send_at: string | null
           prizes_intro: string
           results_published: boolean
           slug: string
@@ -4829,6 +4832,9 @@ export type Database = {
           location?: string | null
           more_prizes_coming?: boolean
           payment_info?: string
+          pickup_deadline?: string | null
+          pickup_paused?: boolean
+          pickup_send_at?: string | null
           prizes_intro?: string
           results_published?: boolean
           slug: string
@@ -4852,6 +4858,9 @@ export type Database = {
           location?: string | null
           more_prizes_coming?: boolean
           payment_info?: string
+          pickup_deadline?: string | null
+          pickup_paused?: boolean
+          pickup_send_at?: string | null
           prizes_intro?: string
           results_published?: boolean
           slug?: string
@@ -4859,6 +4868,51 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      solidario_pickup_sends: {
+        Row: {
+          attempts: number
+          batch_day: string | null
+          claimed_at: string | null
+          created_at: string
+          email_key: string
+          event_id: string
+          id: string
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          batch_day?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          email_key: string
+          event_id: string
+          id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          batch_day?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          email_key?: string
+          event_id?: string
+          id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "solidario_pickup_sends_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "solidario_events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       solidario_prize_wins: {
         Row: {
