@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertSuperAdmin } from "@/lib/assert-role.server";
+import { isExternalImage, mirrorExternalImage } from "@/lib/mirror-image.server";
 
 export type MediaAppearance = {
   id: string;
@@ -161,6 +162,8 @@ export const adminCreateMediaAppearance = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => upsertSchema.parse(data))
   .handler(async ({ data, context }): Promise<MediaAppearance> => {
     await assertSuperAdmin(context.userId);
+    // Copy outlet images into our storage so they are served resized (never throws).
+    data.imageUrl = await mirrorExternalImage(data.imageUrl);
     const { data: row, error } = await supabaseAdmin
       .from("media_appearances")
       .insert(toDbPayload(data))
@@ -176,6 +179,7 @@ export const adminUpdateMediaAppearance = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<MediaAppearance> => {
     await assertSuperAdmin(context.userId);
     const { id, ...rest } = data;
+    rest.imageUrl = await mirrorExternalImage(rest.imageUrl);
     const { data: row, error } = await supabaseAdmin
       .from("media_appearances")
       .update(toDbPayload(rest))
@@ -197,4 +201,34 @@ export const adminDeleteMediaAppearance = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/** Copies every outlet image still hosted elsewhere into our storage (admin button). */
+export const adminMirrorMediaImages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ checked: number; copied: number; failed: number }> => {
+    await assertSuperAdmin(context.userId);
+    const { data: rows, error } = await supabaseAdmin
+      .from("media_appearances")
+      .select("id, image_url");
+    if (error) throw new Error(error.message);
+    let checked = 0;
+    let copied = 0;
+    let failed = 0;
+    for (const r of rows ?? []) {
+      if (!isExternalImage(r.image_url)) continue;
+      checked++;
+      const next = await mirrorExternalImage(r.image_url);
+      if (!next || next === r.image_url) {
+        failed++;
+        continue;
+      }
+      const { error: upErr } = await supabaseAdmin
+        .from("media_appearances")
+        .update({ image_url: next })
+        .eq("id", r.id);
+      if (upErr) failed++;
+      else copied++;
+    }
+    return { checked, copied, failed };
   });

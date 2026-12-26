@@ -411,7 +411,7 @@ function TeamFlipCard({
                 alt={member.name}
                 width={450}
                 height={600}
-                widths={[300, 450, 600, 900]}
+                widths={[300, 600]}
                 sizes="(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw"
                 quality={72}
                 className="absolute inset-0 h-full w-full object-cover object-[center_20%]"

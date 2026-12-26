@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Newspaper, Plus, Pencil, ExternalLink, Loader2, EyeOff } from "lucide-react";
 import {
   adminListMediaAppearances,
+  adminMirrorMediaImages,
   type MediaAppearance,
 } from "@/lib/media-appearances.functions";
 
@@ -35,6 +37,25 @@ const MONTH_LABELS = [
 
 function AdminMediaList() {
   const listFn = useServerFn(adminListMediaAppearances);
+  const mirrorFn = useServerFn(adminMirrorMediaImages);
+  const [optimizing, setOptimizing] = useState(false);
+
+  async function optimizeImages() {
+    setOptimizing(true);
+    try {
+      const r = await mirrorFn();
+      setItems(await listFn());
+      toast.success(
+        r.checked === 0
+          ? "Todas las imágenes ya están optimizadas"
+          : `Imágenes copiadas: ${r.copied} de ${r.checked}${r.failed ? ` (${r.failed} no se pudieron copiar)` : ""}`,
+      );
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setOptimizing(false);
+    }
+  }
   const [items, setItems] = useState<MediaAppearance[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -88,6 +109,9 @@ function AdminMediaList() {
             «/medios» agrupadas por año.
           </p>
         </div>
+        <Button type="button" variant="outline" size="sm" disabled={optimizing} onClick={optimizeImages}>
+          {optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Optimizar imágenes
+        </Button>
         <Link
           to="/admin/media/new"
           className="inline-flex items-center gap-2 bg-coral hover:bg-coral/90 text-ink rounded-md px-3 py-2 text-sm font-medium"

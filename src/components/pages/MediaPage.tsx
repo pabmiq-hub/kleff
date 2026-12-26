@@ -1,4 +1,5 @@
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { useRouterState } from "@tanstack/react-router";
 import {
   Sparkles,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import type { InstagramPost } from "@/lib/media.functions";
+import { getInstagramPosts, type InstagramPost } from "@/lib/media.functions";
 import type { MediaAppearance } from "@/lib/media-appearances.functions";
 import { EditableText } from "@/editor/Editable";
 import { useSectionContent } from "@/cms/useSectionContent";
@@ -191,7 +192,24 @@ function YearAccordion({
 
 export function MediaPage() {
   const { t, locale } = useI18n();
-  const { mediaItems: items, igPosts } = useMediaData();
+  const { mediaItems: items, igPosts: loadedPosts } = useMediaData();
+  // El feed de Instagram está bajo la primera pantalla: se pide después de pintar
+  // para que no retrase el resto de la página.
+  const fetchPosts = useServerFn(getInstagramPosts);
+  const [lazyPosts, setLazyPosts] = useState<InstagramPost[]>([]);
+  useEffect(() => {
+    if (loadedPosts.length > 0) return;
+    let cancelled = false;
+    fetchPosts()
+      .then((p) => {
+        if (!cancelled) setLazyPosts(p);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchPosts, loadedPosts.length]);
+  const igPosts = loadedPosts.length > 0 ? loadedPosts : lazyPosts;
   const hero = useSectionContent("media.hero");
   const ig = useSectionContent("media.instagram");
 
