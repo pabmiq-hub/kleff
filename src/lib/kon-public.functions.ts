@@ -20,7 +20,7 @@ export const resolveKonEvent = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<KonPublicEvent | null> => {
     if (!data.slug) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const client = supabaseAdmin as unknown as { from: (t: string) => any };
+    const client = supabaseAdmin as unknown as { from: (t: string) => any; rpc: (fn: string, args: unknown) => any };
 
     const columns =
       "id, name, slug, secondary_slug, secondary_event_name, secondary_registration_subtitle, secondary_registration_description, secondary_target_gender, primary_target_gender";
@@ -30,10 +30,16 @@ export const resolveKonEvent = createServerFn({ method: "GET" })
     const isOpen = (r: any) => r && ["pending", "active"].includes(r.status);
     // Next open edition of a series (earliest upcoming pending/active event).
     const seriesCurrent = async (seriesId: string) => {
-      const res = await client.from("kon_events").select(fullColumns)
-        .eq("series_id", seriesId).in("status", ["pending", "active"])
-        .order("date", { ascending: true }).limit(1);
-      return (res.data ?? [])[0] ?? null;
+      const series = await client.from("kon_event_series").select("slug").eq("id", seriesId).maybeSingle();
+      if (series.error) throw new Error("No se pudo consultar la serie");
+      if (!series.data) return null;
+      const current = await client.rpc("get_series_current_event", { _slug: series.data.slug });
+      if (current.error) throw new Error("No se pudo consultar la próxima edición");
+      const id = current.data?.[0]?.event_id;
+      if (!id) return null;
+      const res = await client.from("kon_events").select(fullColumns).eq("id", id).maybeSingle();
+      if (res.error) throw new Error("No se pudo consultar el evento");
+      return res.data;
     };
 
     let row: any = null;
@@ -43,7 +49,11 @@ export const resolveKonEvent = createServerFn({ method: "GET" })
     } else {
       // A series slug always points at its currently open edition.
       const series = await client.from("kon_event_series").select("id").eq("slug", data.slug).maybeSingle();
-      if (series.data?.id) row = await seriesCurrent(series.data.id);
+      if (series.error) throw new Error("No se pudo consultar la serie");
+      if (series.data?.id) {
+        row = await seriesCurrent(series.data.id);
+        if (!row) return null; // A series with no open edition never falls back to a closed event slug.
+      }
       if (!row) {
         const res = await client.from("kon_events").select(fullColumns).eq("slug", data.slug).maybeSingle();
         row = res.data;

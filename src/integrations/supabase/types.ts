@@ -5586,6 +5586,14 @@ export type Database = {
         Returns: number
       }
       get_id_document: { Args: { _target_user_id: string }; Returns: string }
+      get_series_current_event: {
+        Args: { _slug: string }
+        Returns: {
+          event_id: string
+          organizer_slug: string
+          series_name: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -5605,6 +5613,28 @@ export type Database = {
         Returns: number
       }
       karma_lifetime: { Args: { _user_id: string }; Returns: number }
+      kon_create_series_from_event: {
+        Args: {
+          _event_id: string
+          _name: string
+          _previous_event_id: string
+          _slug: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          name: string
+          organizer_id: string
+          slug: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "kon_event_series"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       kon_normalize_email: { Args: { _email: string }; Returns: string }
       kon_normalize_phone: { Args: { _phone: string }; Returns: string }
       kon_sync_global_profiles: { Args: { _ids: string[] }; Returns: undefined }

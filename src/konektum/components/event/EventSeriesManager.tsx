@@ -14,6 +14,8 @@ import { useToast } from "@/konektum/hooks/use-toast";
 import {
   buildSeriesUrl,
   createSeries,
+  createSeriesFromEvent,
+  listPreviousSeriesEvents,
   createSeriesEventsFromBase,
   listSeries,
   slugifySeries,
@@ -21,6 +23,7 @@ import {
   type EventSeries,
   type SeriesDateEntry,
 } from "@/konektum/lib/eventSeries";
+import { seriesError, type SeriesBaseEvent } from "@/konektum/lib/seriesRules";
 
 interface EventSeriesManagerProps {
   /** auth user id of the organizer (events.organizer_id) */
@@ -30,7 +33,7 @@ interface EventSeriesManagerProps {
   seriesId?: string | null;
   /** base event used to clone future dates (omit when creating a new event) */
   eventId?: string | null;
-  onSeriesChange: (seriesId: string | null) => void;
+  onSeriesChange: (seriesId: string | null, alreadySaved?: boolean) => void | Promise<void>;
   /** used only when there is no base event yet (creation flow) */
   pendingDates?: SeriesDateEntry[];
   onPendingDatesChange?: (dates: SeriesDateEntry[]) => void;
@@ -66,7 +69,14 @@ const EventSeriesManager = ({
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const [mode, setMode] = useState<"existing" | "new">(seriesId ? "existing" : "new");
+  const [mode, setMode] = useState<"existing" | "new" | "previous">(seriesId ? "existing" : "new");
+  const [enabled, setEnabled] = useState(Boolean(seriesId));
+  const [previousEvents, setPreviousEvents] = useState<SeriesBaseEvent[]>([]);
+  const [previousId, setPreviousId] = useState("");
+  const [previousLoading, setPreviousLoading] = useState(false);
+  const [previousError, setPreviousError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const previous = previousEvents.find((e) => e.id === previousId);
   const [newName, setNewName] = useState("");
   const [newSlug, setNewSlug] = useState("");
   const [slugDraft, setSlugDraft] = useState("");
@@ -84,14 +94,37 @@ const EventSeriesManager = ({
     setLoading(true);
     listSeries(organizerUserId)
       .then(setSeries)
-      .catch(() => undefined)
+      .catch((error) => setActionError(seriesError(error, "No se pudieron cargar las series. Recarga la página.")))
       .finally(() => setLoading(false));
   }, [organizerUserId]);
 
   useEffect(() => {
     setSlugDraft(current?.slug || "");
-    if (seriesId) setMode("existing");
+    if (seriesId) { setMode("existing"); setEnabled(true); }
   }, [current?.slug, seriesId]);
+
+  useEffect(() => {
+    if (!eventId || mode !== "previous") return;
+    let active = true;
+    setPreviousLoading(true);
+    setPreviousError("");
+    listPreviousSeriesEvents(eventId)
+      .then((rows) => { if (active) setPreviousEvents(rows); })
+      .catch((error) => { if (active) setPreviousError(seriesError(error, "No se pudieron cargar los eventos anteriores. Recarga la página.")); })
+      .finally(() => { if (active) setPreviousLoading(false); });
+    return () => { active = false; };
+  }, [eventId, mode]);
+
+  const handleLink = async (value: string | null) => {
+    setSaving(true);
+    setActionError("");
+    try {
+      await onSeriesChange(value);
+      if (!value) { setEnabled(false); updateDates([]); }
+    } catch (error) {
+      setActionError(seriesError(error, "No se pudo guardar la serie. No se ha cambiado la asociación."));
+    } finally { setSaving(false); }
+  };
 
   const updateDates = (next: SeriesDateEntry[]) => {
     setDates(next);
@@ -103,16 +136,22 @@ const EventSeriesManager = ({
       toast({ title: "Falta el nombre", description: "Indica un nombre para la serie", variant: "destructive" });
       return;
     }
+    if (mode === "previous" && !previousId) return;
     setSaving(true);
+    setActionError("");
     try {
-      const created = await createSeries(organizerUserId, newName, newSlug || newName);
+      const created = eventId
+        ? await createSeriesFromEvent(eventId, mode === "previous" ? previousId : null, newName, newSlug || newName)
+        : await createSeries(organizerUserId, newName, newSlug || newName);
       setSeries((prev) => [created, ...prev]);
-      onSeriesChange(created.id);
+      if (eventId) await onSeriesChange(created.id, true);
+      else await onSeriesChange(created.id);
+      setPreviousId("");
       setNewName("");
       setNewSlug("");
-      toast({ title: "Serie creada", description: `Enlace compartido: /s/${created.slug}` });
+      toast({ title: "Serie creada", description: `${mode === "previous" ? "Ambos eventos han quedado vinculados. " : ""}Enlace compartido: /s/${created.slug}` });
     } catch (e: unknown) {
-      toast({ title: "Error", description: "No se pudo crear la serie", variant: "destructive" });
+      setActionError(seriesError(e, "No se pudo crear la serie. Comprueba la conexión y recarga antes de reintentarlo."));
     } finally {
       setSaving(false);
     }
@@ -126,12 +165,13 @@ const EventSeriesManager = ({
       return;
     }
     setSaving(true);
+    setActionError("");
     try {
       await updateSeries(current.id, { slug: clean });
       setSeries((prev) => prev.map((s) => (s.id === current.id ? { ...s, slug: clean } : s)));
       toast({ title: "Enlace actualizado", description: `/s/${clean}` });
-    } catch {
-      toast({ title: "Error", description: "Ese enlace ya está en uso", variant: "destructive" });
+    } catch (error) {
+      setActionError(seriesError(error, "No se pudo guardar el enlace de la serie."));
     } finally {
       setSaving(false);
     }
@@ -177,8 +217,8 @@ const EventSeriesManager = ({
           Evento recurrente (serie)
         </CardTitle>
         <CardDescription>
-          Reutiliza un mismo enlace para todas las ediciones. El siguiente evento solo se abre en ese enlace
-          cuando el vigente ya está cerrado.
+          Reutiliza un mismo enlace para todas las ediciones. El enlace muestra la próxima fecha abierta,
+          sin volver a abrir ediciones pasadas.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -188,30 +228,28 @@ const EventSeriesManager = ({
             <p className="text-xs text-muted-foreground">Asocia este evento a una serie con enlace compartido</p>
           </div>
           <Switch
-            checked={isRecurring}
+            aria-label="Marcar como evento recurrente"
+            checked={enabled || isRecurring}
+            disabled={saving || creatingEvents}
             onCheckedChange={(checked) => {
-              if (!checked) {
-                onSeriesChange(null);
-                updateDates([]);
-              } else if (series.length > 0) {
-                setMode("existing");
-                onSeriesChange(series[0].id);
-              } else {
-                setMode("new");
-              }
+              setActionError("");
+              if (checked) setEnabled(true);
+              else if (seriesId) void handleLink(null);
+              else { setEnabled(false); updateDates([]); }
             }}
           />
         </div>
 
-        {(isRecurring || mode === "new") && (
+        {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+        {(enabled || isRecurring) && (
           <>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 size="sm"
                 variant={mode === "existing" ? "default" : "outline"}
                 onClick={() => setMode("existing")}
-                disabled={series.length === 0}
+                disabled={saving || loading || series.length === 0}
               >
                 Asociar a serie existente
               </Button>
@@ -219,18 +257,25 @@ const EventSeriesManager = ({
                 type="button"
                 size="sm"
                 variant={mode === "new" ? "default" : "outline"}
-                onClick={() => setMode("new")}
+                onClick={() => { setMode("new"); setActionError(""); }}
+                disabled={saving || isRecurring}
               >
                 <Plus className="w-3 h-3 mr-1" />
                 Nueva serie
               </Button>
+              {eventId && !isRecurring && (
+                <Button type="button" size="sm" variant={mode === "previous" ? "default" : "outline"}
+                  disabled={saving} onClick={() => { setMode("previous"); setPreviousId(""); setNewName(""); setNewSlug(""); setActionError(""); }}>
+                  Crear serie desde un evento anterior
+                </Button>
+              )}
             </div>
 
             {mode === "existing" ? (
               <div className="space-y-2">
                 <Label>Serie</Label>
-                <Select value={seriesId || ""} onValueChange={(v) => onSeriesChange(v)}>
-                  <SelectTrigger>
+                <Select value={seriesId || ""} disabled={saving} onValueChange={(v) => void handleLink(v)}>
+                  <SelectTrigger aria-label="Serie">
                     <SelectValue placeholder={loading ? "Cargando..." : "Selecciona una serie"} />
                   </SelectTrigger>
                   <SelectContent>
@@ -244,26 +289,53 @@ const EventSeriesManager = ({
               </div>
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
+                {mode === "previous" && (
+                  <div className="space-y-2 md:col-span-2">
+                    <Label>Evento anterior</Label>
+                    <Select value={previousId} disabled={saving || previousLoading || !!previousError} onValueChange={(id) => {
+                      setPreviousId(id);
+                      const selected = previousEvents.find((e) => e.id === id);
+                      if (selected) { setNewName(selected.name); setNewSlug(selected.slug || slugifySeries(selected.name)); }
+                    }}>
+                      <SelectTrigger aria-label="Evento anterior"><SelectValue placeholder={previousLoading ? "Cargando eventos..." : "Selecciona un evento anterior"} /></SelectTrigger>
+                      <SelectContent>{previousEvents.map((e) => (
+                        <SelectItem key={e.id} value={e.id}><span>{e.name} · {formatDate(e.date)}</span></SelectItem>
+                      ))}</SelectContent>
+                    </Select>
+                    {previousError && <p role="alert" className="text-sm text-destructive">{previousError}</p>}
+                    {!previousLoading && !previousError && previousEvents.length === 0 && <p className="text-sm text-muted-foreground">No hay eventos anteriores sin serie del mismo organizador.</p>}
+                    <p className="text-xs text-muted-foreground">Selecciona una sola edición anterior. Se conservarán sus participantes, pagos, resultados y enlaces.</p>
+                  </div>
+                )}
                 <div className="space-y-2">
-                  <Label>Nombre de la serie</Label>
+                  <Label htmlFor="series-new-name">Nombre de la serie</Label>
                   <Input
+                    id="series-new-name"
+                    maxLength={200}
+                    disabled={saving}
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="Slow Friending Barcelona"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>URL compartida (opcional)</Label>
+                  <Label htmlFor="series-new-slug">URL compartida (opcional)</Label>
                   <Input
+                    id="series-new-slug"
+                    maxLength={100}
+                    disabled={saving}
                     value={newSlug}
                     onChange={(e) => setNewSlug(e.target.value)}
                     placeholder="slow-friending-bcn"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <Button type="button" onClick={handleCreateSeries} disabled={saving}>
+                  {mode === "previous" && previous && (
+                    <p className="mb-3 text-sm">Al confirmar, «{previous.name}» y este evento quedarán en la nueva serie. No se crearán copias ni se mezclarán participantes.</p>
+                  )}
+                  <Button type="button" onClick={handleCreateSeries} disabled={saving || !newName.trim() || (mode === "previous" && !previousId)}>
                     {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Link2 className="w-4 h-4 mr-2" />}
-                    Crear serie
+                    {mode === "previous" ? "Crear serie y vincular ambos eventos" : "Crear serie"}
                   </Button>
                 </div>
               </div>
@@ -276,7 +348,7 @@ const EventSeriesManager = ({
                   <span className="text-xs text-muted-foreground break-all">
                     {buildSeriesUrl(current.slug, organizerSlug)}
                   </span>
-                  <Button type="button" size="sm" variant="outline" onClick={handleCopy}>
+                  <Button type="button" size="sm" variant="outline" onClick={handleCopy} aria-label="Copiar enlace de la serie">
                     {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                   </Button>
                 </div>

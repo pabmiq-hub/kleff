@@ -1440,16 +1440,15 @@ const EventSettingsEditor = ({
             organizerSlug={organizer?.slug}
             seriesId={seriesId}
             eventId={eventId}
-            onSeriesChange={async (value) => {
-              setSeriesId(value);
-              const { error } = await supabase
-                .from("events")
-                .update({ series_id: value } as never)
-                .eq("id", eventId);
-              if (error) {
-                toast({ title: "Error", description: "No se pudo guardar la serie", variant: "destructive" });
-                return;
+            onSeriesChange={async (value, alreadySaved = false) => {
+              if (!alreadySaved) {
+                let request = supabase.from("events").update({ series_id: value } as never).eq("id", eventId);
+                request = seriesId ? request.eq("series_id", seriesId) : request.is("series_id", null);
+                const { data, error } = await request.select("id").single();
+                if (error) throw error;
+                if (!data) throw { code: "P0001", message: "La serie ha cambiado. Recarga la página antes de continuar" };
               }
+              setSeriesId(value);
               onUpdate({ series_id: value });
             }}
           />

@@ -1,4 +1,4 @@
 # Trabajo actual
-- [x] Filtros y orden de consulta de premios por donante.
-- [x] Exportación completa o filtrada en Excel/PDF con opciones y resumen.
-- [x] Pruebas de filtros, archivos y comprobación visual.
+- [x] Crear una serie desde un único evento anterior en Ajustes → Avanzado.
+- [x] Corregir la selección, guardado y enlaces públicos de series.
+- [x] Verificar creación atómica, permisos y conservación de datos con rollback; probar el selector aislado y los enlaces públicos en navegador.

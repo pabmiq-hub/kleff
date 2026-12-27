@@ -1,5 +1,7 @@
 // @ts-nocheck
 import { supabase } from "@/konektum/supabase";
+import { canUsePreviousEvent, slugifySeries, type SeriesBaseEvent } from "./seriesRules";
+export { slugifySeries } from "./seriesRules";
 
 export interface EventSeries {
   id: string;
@@ -17,20 +19,9 @@ export interface SeriesDateEntry {
   time: string;
 }
 
-export const slugifySeries = (input: string): string =>
-  input
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-
 export const buildSeriesUrl = (slug: string, organizerSlug?: string | null): string => {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  return organizerSlug ? `${origin}/o/${organizerSlug}/s/${slug}` : `${origin}/s/${slug}`;
+  return `${origin}/s/${slug}`;
 };
 
 export const listSeries = async (organizerUserId: string): Promise<EventSeries[]> => {
@@ -48,27 +39,44 @@ export const createSeries = async (
   name: string,
   desiredSlug?: string,
 ): Promise<EventSeries> => {
-  const base = slugifySeries(desiredSlug || name) || `serie-${Date.now()}`;
-  let slug = base;
-  let attempt = 0;
-
-  // Retry on slug collision (unique constraint)
-  while (attempt < 5) {
-    const { data, error } = await supabase
-      .from("event_series")
-      .insert([{ organizer_id: organizerUserId, name: name.trim(), slug }])
-      .select()
-      .single();
-
-    if (!error && data) return data as EventSeries;
-    if (error && error.code !== "23505") throw error;
-
-    attempt += 1;
-    slug = `${base}-${attempt + 1}`;
-  }
-
-  throw new Error("No se pudo generar un enlace único para la serie");
+  const slug = slugifySeries(desiredSlug || name);
+  if (!slug) throw { code: "P0001", message: "Indica un enlace válido para la serie" };
+  const { data, error } = await supabase.from("event_series")
+    .insert([{ organizer_id: organizerUserId, name: name.trim(), slug }]).select().single();
+  if (error) throw error;
+  return data as EventSeries;
 };
+
+/** Load only eligible earlier editions, preserving RLS and reading all pages. */
+export async function listPreviousSeriesEvents(eventId: string): Promise<SeriesBaseEvent[]> {
+  const columns = "id, name, date, organizer_id, series_id, slug";
+  const { data: base, error } = await supabase.from("events").select(columns).eq("id", eventId).single();
+  if (error) throw error;
+  const events: SeriesBaseEvent[] = [];
+  let offset = 0;
+  for (;;) {
+    const res = await supabase.from("events").select(columns)
+      .eq("organizer_id", base.organizer_id).is("series_id", null).lt("date", base.date)
+      .order("date", { ascending: false }).order("id").range(offset, offset + 99);
+    if (res.error) throw res.error;
+    const page = res.data ?? [];
+    if (!page.length) break;
+    events.push(...page.filter((e: SeriesBaseEvent) => canUsePreviousEvent(e, base)));
+    offset += page.length;
+  }
+  return events;
+}
+
+/** The database locks and commits both links together, or leaves everything unchanged. */
+export async function createSeriesFromEvent(eventId: string, previousEventId: string | null, name: string, slug: string): Promise<EventSeries> {
+  const { data, error } = await supabase.rpc("kon_create_series_from_event", {
+    _event_id: eventId, _previous_event_id: previousEventId, _name: name.trim(), _slug: slugifySeries(slug || name),
+  });
+  if (error) throw error;
+  const series = Array.isArray(data) ? data[0] : data;
+  if (!series?.id) throw new Error("No se pudo crear la serie");
+  return series as EventSeries;
+}
 
 export const updateSeries = async (
   seriesId: string,
@@ -79,8 +87,9 @@ export const updateSeries = async (
   if (updates.slug !== undefined) payload.slug = slugifySeries(updates.slug);
   if (Object.keys(payload).length === 0) return;
 
-  const { error } = await supabase.from("event_series").update(payload).eq("id", seriesId);
+  const { data, error } = await supabase.from("event_series").update(payload).eq("id", seriesId).select("id").single();
   if (error) throw error;
+  if (!data) throw new Error("No se pudo guardar la serie");
 };
 
 /** Fields that must not be copied when cloning an event for a future date of the series */
