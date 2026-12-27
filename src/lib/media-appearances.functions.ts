@@ -65,9 +65,33 @@ export const listMediaAppearances = createServerFn({ method: "GET" }).handler(
       .order("display_order", { ascending: false })
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return (data ?? []).map(mapRow);
+    const rows = data ?? [];
+    await healExternalImages(rows);
+    return rows.map(mapRow);
   },
 );
+
+/**
+ * Self-healing: rows saved before images were copied to our storage get their
+ * outlet image mirrored the first time the public page reads them (a few per
+ * request, so no single visit waits long). New and edited rows are already
+ * mirrored on save, so after the first visits everything is served optimized.
+ */
+const HEAL_PER_REQUEST = 3;
+async function healExternalImages(rows: Array<{ id: string; image_url: string | null }>) {
+  const pending = rows.filter((r) => isExternalImage(r.image_url)).slice(0, HEAL_PER_REQUEST);
+  await Promise.all(
+    pending.map(async (r) => {
+      const next = await mirrorExternalImage(r.image_url);
+      if (!next || next === r.image_url) return;
+      const { error } = await supabaseAdmin
+        .from("media_appearances")
+        .update({ image_url: next })
+        .eq("id", r.id);
+      if (!error) r.image_url = next;
+    }),
+  );
+}
 
 // ----- Admin listing (includes drafts) -----
 export const adminListMediaAppearances = createServerFn({ method: "GET" })
@@ -201,34 +225,4 @@ export const adminDeleteMediaAppearance = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
-  });
-
-/** Copies every outlet image still hosted elsewhere into our storage (admin button). */
-export const adminMirrorMediaImages = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<{ checked: number; copied: number; failed: number }> => {
-    await assertSuperAdmin(context.userId);
-    const { data: rows, error } = await supabaseAdmin
-      .from("media_appearances")
-      .select("id, image_url");
-    if (error) throw new Error(error.message);
-    let checked = 0;
-    let copied = 0;
-    let failed = 0;
-    for (const r of rows ?? []) {
-      if (!isExternalImage(r.image_url)) continue;
-      checked++;
-      const next = await mirrorExternalImage(r.image_url);
-      if (!next || next === r.image_url) {
-        failed++;
-        continue;
-      }
-      const { error: upErr } = await supabaseAdmin
-        .from("media_appearances")
-        .update({ image_url: next })
-        .eq("id", r.id);
-      if (upErr) failed++;
-      else copied++;
-    }
-    return { checked, copied, failed };
   });
