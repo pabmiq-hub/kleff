@@ -64,7 +64,7 @@ function GameCard({ g, c }: { g: HubGame; c: GuideCopy }) {
 }
 
 export function SlowFriendingGamesPage({ hub }: { hub: SlowFriendingHub }) {
-  const { locale, href } = useI18n();
+  const { locale } = useI18n();
   const lang = guideLang(locale);
   const c = guideCopy[lang];
   const g = c.games;
@@ -139,12 +139,6 @@ export function SlowFriendingGamesPage({ hub }: { hub: SlowFriendingHub }) {
               {(hub.requestedMissing || hub.withGames.length === 0) && (
                 <p className="mt-2 text-foreground/70">{hub.requestedMissing ? g.missingText : g.emptyText}</p>
               )}
-              <Link
-                to={href("/ludoteca")}
-                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-ink bg-card px-5 text-sm font-bold transition-colors hover:bg-cream-deep"
-              >
-                {g.fullLibrary} <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           )}
 
