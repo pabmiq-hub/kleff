@@ -149,6 +149,7 @@ const EventSettingsEditor = ({
   const { user } = useAuth();
   const { organizer } = useOrganizer();
   const [seriesId, setSeriesId] = useState<string | null>(initialSeriesId);
+  const [settingsTab, setSettingsTab] = useState("info");
   const [isSaving, setIsSaving] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
@@ -547,7 +548,7 @@ const EventSettingsEditor = ({
           </div>
         </CardHeader>
         <CardContent className="pt-6">
-          <Tabs defaultValue="info" className="w-full">
+          <Tabs value={settingsTab} onValueChange={setSettingsTab} className="w-full">
             <div className="overflow-x-auto -mx-1 px-1 mb-6">
               <TabsList className="w-max min-w-full justify-start">
                 <TabsTrigger value="info">Información pública</TabsTrigger>
@@ -559,6 +560,12 @@ const EventSettingsEditor = ({
               </TabsList>
             </div>
             <TabsContent value="info" className="space-y-6 mt-0">
+              <div className="rounded-lg border p-4 space-y-2">
+                <p className="text-sm text-muted-foreground">¿Es una nueva edición de un evento anterior? Busca ese evento para crear una serie y vincular ambas ediciones.</p>
+                <Button type="button" variant="outline" onClick={() => setSettingsTab("avanzado")}>
+                  {seriesId ? "Gestionar serie en Avanzado" : "Buscar evento anterior y crear serie"}
+                </Button>
+              </div>
 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="event-name">Nombre del evento</Label>

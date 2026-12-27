@@ -69,14 +69,18 @@ const EventSeriesManager = ({
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const [mode, setMode] = useState<"existing" | "new" | "previous">(seriesId ? "existing" : "new");
+  const [mode, setMode] = useState<"existing" | "new" | "previous">(seriesId ? "existing" : eventId ? "previous" : "new");
   const [enabled, setEnabled] = useState(Boolean(seriesId));
   const [previousEvents, setPreviousEvents] = useState<SeriesBaseEvent[]>([]);
   const [previousId, setPreviousId] = useState("");
+  const [previousQuery, setPreviousQuery] = useState("");
   const [previousLoading, setPreviousLoading] = useState(false);
   const [previousError, setPreviousError] = useState("");
   const [actionError, setActionError] = useState("");
   const previous = previousEvents.find((e) => e.id === previousId);
+  const filteredPreviousEvents = previousEvents.filter((e) =>
+    e.id === previousId || e.name.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .includes(previousQuery.trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
   const [newName, setNewName] = useState("");
   const [newSlug, setNewSlug] = useState("");
   const [slugDraft, setSlugDraft] = useState("");
@@ -241,14 +245,13 @@ const EventSeriesManager = ({
         </div>
 
         {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-        {(enabled || isRecurring) && (
-          <>
+        <>
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 size="sm"
                 variant={mode === "existing" ? "default" : "outline"}
-                onClick={() => setMode("existing")}
+                onClick={() => { setMode("existing"); setEnabled(true); }}
                 disabled={saving || loading || series.length === 0}
               >
                 Asociar a serie existente
@@ -257,7 +260,7 @@ const EventSeriesManager = ({
                 type="button"
                 size="sm"
                 variant={mode === "new" ? "default" : "outline"}
-                onClick={() => { setMode("new"); setActionError(""); }}
+                onClick={() => { setMode("new"); setEnabled(true); setActionError(""); }}
                 disabled={saving || isRecurring}
               >
                 <Plus className="w-3 h-3 mr-1" />
@@ -265,7 +268,7 @@ const EventSeriesManager = ({
               </Button>
               {eventId && !isRecurring && (
                 <Button type="button" size="sm" variant={mode === "previous" ? "default" : "outline"}
-                  disabled={saving} onClick={() => { setMode("previous"); setPreviousId(""); setNewName(""); setNewSlug(""); setActionError(""); }}>
+                  disabled={saving} onClick={() => { setMode("previous"); setEnabled(true); setPreviousId(""); setPreviousQuery(""); setNewName(""); setNewSlug(""); setActionError(""); }}>
                   Crear serie desde un evento anterior
                 </Button>
               )}
@@ -291,6 +294,11 @@ const EventSeriesManager = ({
               <div className="grid gap-3 md:grid-cols-2">
                 {mode === "previous" && (
                   <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="series-previous-search">Buscar evento anterior</Label>
+                    <Input id="series-previous-search" type="search" value={previousQuery}
+                      disabled={saving || previousLoading || !!previousError}
+                      placeholder="Busca por nombre del evento"
+                      onChange={(e) => setPreviousQuery(e.target.value)} />
                     <Label>Evento anterior</Label>
                     <Select value={previousId} disabled={saving || previousLoading || !!previousError} onValueChange={(id) => {
                       setPreviousId(id);
@@ -298,12 +306,13 @@ const EventSeriesManager = ({
                       if (selected) { setNewName(selected.name); setNewSlug(selected.slug || slugifySeries(selected.name)); }
                     }}>
                       <SelectTrigger aria-label="Evento anterior"><SelectValue placeholder={previousLoading ? "Cargando eventos..." : "Selecciona un evento anterior"} /></SelectTrigger>
-                      <SelectContent>{previousEvents.map((e) => (
+                      <SelectContent>{filteredPreviousEvents.map((e) => (
                         <SelectItem key={e.id} value={e.id}><span>{e.name} · {formatDate(e.date)}</span></SelectItem>
                       ))}</SelectContent>
                     </Select>
                     {previousError && <p role="alert" className="text-sm text-destructive">{previousError}</p>}
                     {!previousLoading && !previousError && previousEvents.length === 0 && <p className="text-sm text-muted-foreground">No hay eventos anteriores sin serie del mismo organizador.</p>}
+                    {!previousLoading && !previousError && previousEvents.length > 0 && filteredPreviousEvents.length === 0 && <p className="text-sm text-muted-foreground">No hay eventos que coincidan con tu búsqueda.</p>}
                     <p className="text-xs text-muted-foreground">Selecciona una sola edición anterior. Se conservarán sus participantes, pagos, resultados y enlaces.</p>
                   </div>
                 )}
@@ -442,7 +451,6 @@ const EventSeriesManager = ({
               </div>
             )}
           </>
-        )}
       </CardContent>
     </Card>
   );
