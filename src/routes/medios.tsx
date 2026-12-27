@@ -1,18 +1,17 @@
 import { withSeo } from "@/cms/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { MediaPage } from "@/components/pages/MediaPage";
-import { getInstagramPosts } from "@/lib/media.functions";
+import type { InstagramPost } from "@/lib/media.functions";
 import { listMediaAppearances } from "@/lib/media-appearances.functions";
 import { getPageContent } from "@/lib/content.functions";
 
 export const Route = createFileRoute("/medios")({
   loader: async () => {
-    const [mediaItems, igPosts, pageContent] = await Promise.all([
+    const [mediaItems, pageContent] = await Promise.all([
       listMediaAppearances(),
-      getInstagramPosts(),
       getPageContent({ data: { pageKey: "media" } }),
     ]);
-    return { mediaItems, igPosts, pageContent };
+    return { mediaItems, igPosts: [] as InstagramPost[], pageContent };
   },
   head: ({ loaderData }) =>
     withSeo(loaderData, {
