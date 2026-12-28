@@ -26,6 +26,12 @@ describe("event catalogue", () => {
   it("keeps only the selected games, once each, in order", () => {
     expect(normalizeGameIds([B, "nope", A, B, 7])).toEqual([B, A]);
   });
+  it("keeps every selected game without a count limit", () => {
+    const ids = Array.from({ length: 1500 }, (_, i) =>
+      `11111111-1111-4111-8111-${i.toString(16).padStart(12, "0")}`);
+    expect(normalizeGameIds([...ids, ids[0], "invalid"])).toEqual(ids);
+    expect(normalizeGameIds([...ids.slice(0, 40), ids[40]])).toEqual(ids.slice(0, 41));
+  });
   it("is hidden while the switch is off", () => {
     expect(catalogVisible({ games_catalog_enabled: false, games_catalog: [A] })).toBe(false);
   });

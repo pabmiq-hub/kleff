@@ -13,7 +13,7 @@ import { useToast } from "@/konektum/hooks/use-toast";
 import { supabase } from "@/konektum/supabase";
 import { listLudoteca } from "@/lib/ludoteca.functions";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
-import { MAX_EVENT_GAMES, gamesPath, normalizeGameIds } from "@/konektum/lib/eventGames";
+import { gamesPath, normalizeGameIds } from "@/konektum/lib/eventGames";
 
 const fold = (s: string) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -124,7 +124,6 @@ export default function EventGamesCatalogEditor({ eventId }: { eventId: string }
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Busca por nombre…"
                 className="pl-9"
-                disabled={ids.length >= MAX_EVENT_GAMES}
               />
             </div>
             {query.trim().length >= 2 && (

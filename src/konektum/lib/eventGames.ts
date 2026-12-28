@@ -16,7 +16,6 @@ export const GAMES_PATHS: Record<GuideLang, string> = {
   en: "/en/slow-friending-games",
 };
 
-export const MAX_EVENT_GAMES = 40;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Any stored/unknown language value falls back to Spanish. */
@@ -40,10 +39,13 @@ export function gamesPath(lang: unknown, eventRef?: string | null): string {
 export function normalizeGameIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const out: string[] = [];
+  const seen = new Set<string>();
   for (const raw of value) {
     const id = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-    if (UUID.test(id) && !out.includes(id)) out.push(id);
-    if (out.length >= MAX_EVENT_GAMES) break;
+    if (UUID.test(id) && !seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
   }
   return out;
 }
