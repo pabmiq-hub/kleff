@@ -5613,6 +5613,10 @@ export type Database = {
         Returns: number
       }
       karma_lifetime: { Args: { _user_id: string }; Returns: number }
+      kon_close_without_notifying: {
+        Args: { _event_id: string }
+        Returns: undefined
+      }
       kon_create_series_from_event: {
         Args: {
           _event_id: string

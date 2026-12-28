@@ -24,6 +24,16 @@ export const getKonektumEvent = createServerFn({ method: "POST" })
     return loadKonektumEvent(data.eventId);
   });
 
+export const closeKonektumWithoutNotifying = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ eventId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    // The invoker RPC rechecks the caller's role and locks the event.
+    const { error } = await context.supabase.rpc("kon_close_without_notifying", { _event_id: data.eventId });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 export const saveKonektumEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>

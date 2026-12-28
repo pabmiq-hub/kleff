@@ -49,6 +49,11 @@ export async function readAccountSession(token: unknown, secret: string, now: Da
 
 export type AccountEventStatus = "upcoming" | "attended" | "cancelled" | "missed" | "past";
 
+/** Non-held editions remain admin-only history, regardless of check-in. */
+export function accountEventVisible(event: { status?: string | null; is_test_event?: boolean | null }): boolean {
+  return !event.is_test_event && event.status !== "not_held";
+}
+
 /**
  * Same definitions as the profile counters (db/kon-profile-consolidation.sql):
  * attended = checked in and not cancelled; cancelled = every sign-up cancelled;

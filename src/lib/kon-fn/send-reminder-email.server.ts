@@ -326,6 +326,10 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Test event: short-circuit
+    if (event.status === "not_held") {
+      return new Response(JSON.stringify({ success: true, skipped: true, reason: "not_held", stats: { sent: 0, failed: 0 } }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     if ((event as any).is_test_event) {
       const testConfig = (event as any).test_config || {};
       const redirect = typeof testConfig.redirectEmail === 'string' ? testConfig.redirectEmail.trim() : '';

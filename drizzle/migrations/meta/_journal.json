@@ -148,6 +148,13 @@
       "when": 1798392521052,
       "tag": "0020_kon_series_from_previous_event",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798458274132,
+      "tag": "0021_kon_non_held_events",
+      "breakpoints": true
     }
   ]
 }

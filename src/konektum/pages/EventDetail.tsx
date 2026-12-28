@@ -1,5 +1,10 @@
 // @ts-nocheck
 import { useState, useRef, useEffect, useCallback } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { closeKonektumWithoutNotifying } from "@/lib/konektum.functions";
+import NonHeldEventDialog from "@/konektum/components/event/NonHeldEventDialog";
+import { useAdminData } from "@/konektum/AdminData";
 import { useParams, Link, useNavigate } from "@/konektum/router";
 import { Button } from "@/konektum/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/konektum/ui/card";
@@ -269,7 +274,25 @@ const EventDetail = () => {
   const [roundControlBusy, setRoundControlBusy] = useState(false);
   const [correctionRound, setCorrectionRound] = useState<number | null>(null);
   useEffect(() => { setViewingRound(currentRound); }, [currentRound, id]);
-  const [eventStatus, setEventStatus] = useState<"pending" | "active" | "completed">("pending");
+  const [eventStatus, setEventStatus] = useState<"pending" | "active" | "completed" | "not_held">("pending");
+  const [showNonHeldDialog, setShowNonHeldDialog] = useState(false);
+  const { reload: reloadAdminData } = useAdminData();
+  const queryClient = useQueryClient();
+  const closeWithoutNotifying = useServerFn(closeKonektumWithoutNotifying);
+  const nonHeldMutation = useMutation({
+    mutationFn: closeWithoutNotifying,
+    onSuccess: async () => {
+      setEventStatus("not_held");
+      setShowNonHeldDialog(false);
+      setShowCloseEventDialog(false);
+      setShowQR(false);
+      await queryClient.invalidateQueries();
+      await loadEventData();
+      reloadAdminData();
+      toast({ title: "Evento no celebrado", description: "Cerrado sin notificar. Las inscripciones se conservan y nadie cuenta como no presentado." });
+    },
+    onError: (error) => toast({ title: "No se pudo cerrar el evento", description: error.message, variant: "destructive" }),
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingExcel, setIsLoadingExcel] = useState(false);
   const [excelPreview, setExcelPreview] = useState<{participants: Participant[], errors: string[]} | null>(null);
@@ -4226,6 +4249,12 @@ const EventDetail = () => {
             </TooltipProvider>
 
             {/* Primary CTA */}
+            {isSuperAdmin && (eventStatus === "pending" || eventStatus === "active") && (
+              <Button variant="outline" size="sm" onClick={() => setShowNonHeldDialog(true)}>
+                No celebrado / Cerrar sin notificar
+              </Button>
+            )}
+            {eventStatus === "not_held" && <Badge variant="outline">No celebrado · cerrado sin notificar</Badge>}
             {eventStatus === "pending" && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -6584,6 +6613,8 @@ const EventDetail = () => {
         </AlertDialog>
 
         {/* Close Event Dialog */}
+        <NonHeldEventDialog open={showNonHeldDialog} onOpenChange={setShowNonHeldDialog}
+          onConfirm={() => nonHeldMutation.mutate({ data: { eventId: id } })} busy={nonHeldMutation.isPending} />
         <CloseEventDialog
           open={showCloseEventDialog}
           onOpenChange={setShowCloseEventDialog}

@@ -30,7 +30,7 @@ export default async function konHandler(req: Request): Promise<Response> {
 
     const { data: event } = await supabase
       .from("events")
-      .select("id, name, secondary_event_name, organizer_id, language, email_template, scheduled_email_at, selection_deadline_hours, is_test_event, test_config")
+      .select("id, name, secondary_event_name, organizer_id, language, email_template, scheduled_email_at, selection_deadline_hours, is_test_event, test_config, status")
       .eq("id", eventId)
       .single();
     if (!event) return json({ error: "Evento no encontrado" }, 404);
@@ -38,6 +38,7 @@ export default async function konHandler(req: Request): Promise<Response> {
       return json({ error: "No tienes permiso para este evento" }, 403);
     }
     if (!event.scheduled_email_at) return json({ success: true, skipped: true, reason: "no_deadline" });
+    if (event.status === "not_held") return json({ success: true, skipped: true, reason: "not_held" });
 
     let redirectTo = "";
     if (event.is_test_event) {

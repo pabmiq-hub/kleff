@@ -48,6 +48,8 @@ export function DashboardEvents({ events, isPro, onDeleteEvent }: DashboardEvent
         return <span className="px-3 py-1 rounded-full bg-primary/20 text-primary text-xs font-medium">En curso</span>;
       case "completed":
         return <span className="px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs font-medium">Completado</span>;
+      case "not_held":
+        return <Badge variant="outline">No celebrado</Badge>;
       default:
         return null;
     }
@@ -66,8 +68,8 @@ export function DashboardEvents({ events, isPro, onDeleteEvent }: DashboardEvent
     }
   };
 
-  const upcomingEvents = events.filter((e) => e.status !== "completed");
-  const pastEvents = events.filter((e) => e.status === "completed");
+  const upcomingEvents = events.filter((e) => e.status === "pending" || e.status === "active");
+  const pastEvents = events.filter((e) => e.status === "completed" || e.status === "not_held");
   const visibleEvents = tab === "upcoming" ? upcomingEvents : pastEvents;
 
   return (

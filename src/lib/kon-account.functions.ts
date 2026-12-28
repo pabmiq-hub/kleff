@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { accountEventStatus, readAccountSession, type AccountEventStatus } from "@/konektum/lib/account";
+import { accountEventStatus, accountEventVisible, readAccountSession, type AccountEventStatus } from "@/konektum/lib/account";
 import { mutualMatches } from "@/konektum/lib/matches";
 import { buildRecoveredProfile } from "@/konektum/lib/profileRecovery";
 import { participantDisplayName } from "@/konektum/lib/participantNames";
@@ -77,7 +77,7 @@ export const getKonAccount = createServerFn({ method: "POST" })
             .from("kon_events")
             .select("id, name, secondary_event_name, date, event_location, slug, status, is_test_event")
             .in("id", eventIds),
-        ).filter((e: any) => !e.is_test_event)
+        ).filter(accountEventVisible)
       : [];
 
     const myIds = mine.map((p: any) => p.id as string);

@@ -434,7 +434,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Verify user is the event organizer - include module and professional template
     const { data: event } = await supabase
       .from("events")
-      .select("name, secondary_event_name, email_template, organizer_id, module, language, is_test_event, test_config")
+      .select("name, secondary_event_name, email_template, organizer_id, module, language, is_test_event, test_config, status")
       .eq("id", event_id)
       .single();
     if (!event) {
@@ -453,6 +453,10 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Test event: short-circuit unless redirect email is configured
+    if (event.status === "not_held") {
+      return new Response(JSON.stringify({ success: true, skipped: true, reason: "not_held", stats: { sent: 0, failed: 0 } }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     if ((event as any).is_test_event) {
       const testConfig = (event as any).test_config || {};
       const redirect = typeof testConfig.redirectEmail === 'string' ? testConfig.redirectEmail.trim() : '';

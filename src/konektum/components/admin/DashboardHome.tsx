@@ -147,6 +147,8 @@ export function DashboardHome({
         return <Badge className="text-[10px]">En curso</Badge>;
       case "completed":
         return <Badge variant="outline" className="text-[10px]">Completado</Badge>;
+      case "not_held":
+        return <Badge variant="outline" className="text-[10px]">No celebrado</Badge>;
       default:
         return null;
     }

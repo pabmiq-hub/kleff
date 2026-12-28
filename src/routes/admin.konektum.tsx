@@ -1,4 +1,6 @@
 import { createFileRoute, Outlet, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Home, Calendar, BarChart3, UsersRound, Mail, FileText, Settings } from "lucide-react";
 import { TooltipProvider } from "@/konektum/ui/tooltip";
 import { Toaster } from "@/konektum/ui/toaster";
@@ -25,7 +27,9 @@ const SECTIONS = [
 ] as const;
 
 function KonektumLayout() {
+  const [queryClient] = useState(() => new QueryClient());
   return (
+    <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AdminDataProvider>
         <div className="space-y-6">
@@ -35,6 +39,7 @@ function KonektumLayout() {
       </AdminDataProvider>
       <Toaster />
     </TooltipProvider>
+    </QueryClientProvider>
   );
 }
 

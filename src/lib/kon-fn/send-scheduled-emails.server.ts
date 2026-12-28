@@ -360,6 +360,7 @@ const handler = async (req: Request): Promise<Response> => {
       .from("events")
       .select("id, name, secondary_event_name, organizer_id, email_template, scheduled_email_at, module, language")
       .not("scheduled_email_at", "is", null)
+      .eq("status", "completed")
       .is("emails_sent_at", null)
       .eq("is_test_event", false)
       .lte("scheduled_email_at", now);

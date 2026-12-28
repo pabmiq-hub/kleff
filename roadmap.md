@@ -1,4 +1,4 @@
 # Trabajo actual
-- [x] Crear una serie desde un único evento anterior en Ajustes → Avanzado.
-- [x] Corregir la selección, guardado y enlaces públicos de series.
-- [x] Verificar creación atómica, permisos y conservación de datos con rollback; probar el selector aislado y los enlaces públicos en navegador.
+- [x] Añadir el cierre «No celebrado» protegido y conservar inscripciones sin penalizaciones.
+- [x] Excluir estos eventos de Próximos, Mi cuenta y correos automáticos.
+- [x] Verificar permisos y conservación con rollback; probar controles en una vista aislada, sin sesión real del administrador.

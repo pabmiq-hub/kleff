@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_SESSION_DAYS, accountEventStatus, createAccountSession, readAccountSession } from "@/konektum/lib/account";
+import { ACCOUNT_SESSION_DAYS, accountEventStatus, accountEventVisible, createAccountSession, readAccountSession } from "@/konektum/lib/account";
 import { mutualMatches } from "@/konektum/lib/matches";
 
 const now = new Date("2026-12-05T18:00:00Z");
@@ -20,6 +20,11 @@ describe("sesión de Mi cuenta", () => {
 });
 
 describe("historial de eventos de la cuenta", () => {
+  it("oculta los eventos no celebrados sin ocultar los próximos o celebrados", () => {
+    expect(accountEventVisible({ status: "not_held", is_test_event: false })).toBe(false);
+    expect(accountEventVisible({ status: "pending", is_test_event: false })).toBe(true);
+    expect(accountEventVisible({ status: "completed", is_test_event: false })).toBe(true);
+  });
   it("clasifica igual que los contadores del perfil", () => {
     const done = { status: "completed", date: "2026-11-01" };
     expect(accountEventStatus([{ checked_in: true, cancelled_at: null }], done, now)).toBe("attended");
