@@ -16,7 +16,7 @@ export const Route = createFileRoute("/en/how-it-works")({
       {
         property: "og:description",
         content:
-          "Come alone or with friends — the #TeamKLEFF helps you find a table. 300+ games waiting for you every week.",
+          "Come alone or with friends — the #TeamKLEFF helps you find a table. 700+ games waiting for you every week.",
       },
       { property: "og:url", content: "https://kleff.es/en/how-it-works" },
     ],

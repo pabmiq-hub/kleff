@@ -54,7 +54,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "La comunidad de juegos de mesa más grande de Europa. Game Nights cada semana en Barcelona. Más de 300 juegos, ambiente inclusivo y multilingüe.",
+          "La comunidad de juegos de mesa más grande de Europa. Game Nights cada semana en Barcelona. Más de 700 juegos, ambiente inclusivo y multilingüe.",
       },
       { name: "author", content: "KLEFF" },
       { name: "theme-color", content: "#e87a64" },

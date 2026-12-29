@@ -10,10 +10,10 @@ export const Route = createFileRoute("/en/ludoteca")({
       {
         name: "description",
         content:
-          "Browse the 100+ board games in KLEFF's library: filter by players, length, weight and mechanics. Synced with BoardGameGeek.",
+          "Browse the 700+ board games in KLEFF's library: filter by players, length, weight and mechanics. Synced with BoardGameGeek.",
       },
       { property: "og:title", content: "KLEFF Library" },
-      { property: "og:description", content: "Over a hundred games waiting for you at KLEFF Barcelona." },
+      { property: "og:description", content: "700+ games waiting for you at KLEFF Barcelona." },
       { property: "og:url", content: "https://kleff.es/en/ludoteca" },
     ],
     links: [{ rel: "canonical", href: "https://kleff.es/en/ludoteca" }],

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/ca/")({
       {
         name: "description",
         content:
-          "La comunitat de jocs de taula més gran d'Europa. Game Nights cada setmana a l'Estació de França. +300 jocs, ambient inclusiu i multilingüe.",
+          "La comunitat de jocs de taula més gran d'Europa. Game Nights cada setmana a l'Estació de França. +700 jocs, ambient inclusiu i multilingüe.",
       },
       { property: "og:title", content: "KLEFF — Jocs de taula a Barcelona" },
       { property: "og:description", content: "La comunitat de jocs de taula més gran d'Europa." },

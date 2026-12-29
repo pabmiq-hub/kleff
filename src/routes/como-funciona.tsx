@@ -18,7 +18,7 @@ export const Route = createFileRoute("/como-funciona")({
       {
         property: "og:description",
         content:
-          "Vienes solo o acompañado, el #TeamKLEFF te ayuda a encontrar mesa. Más de 300 juegos te esperan cada semana.",
+          "Vienes solo o acompañado, el #TeamKLEFF te ayuda a encontrar mesa. Más de 700 juegos te esperan cada semana.",
       },
       { property: "og:url", content: "https://kleff.es/como-funciona" },
     ],

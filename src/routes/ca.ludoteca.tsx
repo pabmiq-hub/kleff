@@ -10,10 +10,10 @@ export const Route = createFileRoute("/ca/ludoteca")({
       {
         name: "description",
         content:
-          "Explora els més de cent jocs de la ludoteca de KLEFF: filtra per jugadors, durada, dificultat i mecàniques. Sincronitzat amb BoardGameGeek.",
+          "Explora els més de 700 jocs de la ludoteca de KLEFF: filtra per jugadors, durada, dificultat i mecàniques. Sincronitzat amb BoardGameGeek.",
       },
       { property: "og:title", content: "Ludoteca KLEFF" },
-      { property: "og:description", content: "Més de cent jocs per jugar a KLEFF Barcelona." },
+      { property: "og:description", content: "+700 jocs per jugar a KLEFF Barcelona." },
       { property: "og:url", content: "https://kleff.es/ca/ludoteca" },
     ],
     links: [{ rel: "canonical", href: "https://kleff.es/ca/ludoteca" }],

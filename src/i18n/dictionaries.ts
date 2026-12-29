@@ -260,7 +260,7 @@ const es: Dict = {
     titleHighlight: "buen rollo",
     titleB: "y Barcelona.",
     subtitle:
-      "Cada semana nos reunimos en l'Estació de França para reír, conocer gente y descubrir más de 300 juegos de mesa. No hace falta saber jugar — te lo explicamos.",
+      "Cada semana nos reunimos en l'Estació de França para reír, conocer gente y descubrir más de 700 juegos de mesa. No hace falta saber jugar — te lo explicamos.",
     ctaPrimary: "Apúntate a la próxima Game Night",
     ctaSecondary: "Conócenos",
     pillarsTitle: "Por qué nace KLEFF",
@@ -382,7 +382,7 @@ const es: Dict = {
       "Si vienes sin compañía, te emparejamos con gente buscando mesa, recomendamos un juego según tus preferencias y te lo explicamos si no lo conoces.",
     step3Title: "Juegas y vuelves",
     step3Body:
-      "Más de 500 juegos disponibles. Cuando termines una partida, prueba otra mesa o quédate en la tuya. La noche dura 4 horas y nadie tiene prisa.",
+      "Más de 700 juegos disponibles. Cuando termines una partida, prueba otra mesa o quédate en la tuya. La noche dura 4 horas y nadie tiene prisa.",
     activitiesTitle: "Qué puedes encontrar",
     activitiesSubtitle:
       "Desde la noche de juegos semanal hasta torneos, citas lúdicas y eventos solidarios.",
@@ -438,7 +438,7 @@ const es: Dict = {
     memberFlipHint: "Pasa el ratón sobre cada ventaja",
     benefit1Title: "Alquiler de juegos",
     benefit1Body:
-      "Llévate juegos de nuestra ludoteca de más de 300 títulos a casa por un fin de semana o entre semana.",
+      "Llévate juegos de nuestra ludoteca de más de 700 títulos a casa por un fin de semana o entre semana.",
     benefit2Title: "Acceso prioritario",
     benefit2Body:
       "Reserva primero plaza en eventos especiales, torneos con aforo limitado y noches temáticas.",
@@ -557,7 +557,7 @@ const en: Dict = {
     titleHighlight: "good vibes",
     titleB: "and Barcelona.",
     subtitle:
-      "Every week we meet at l'Estació de França to laugh, meet people and discover more than 300 board games. No experience needed — we'll teach you.",
+      "Every week we meet at l'Estació de França to laugh, meet people and discover more than 700 board games. No experience needed — we'll teach you.",
     ctaPrimary: "Join the next Game Night",
     ctaSecondary: "Get to know us",
     pillarsTitle: "Why KLEFF exists",
@@ -679,7 +679,7 @@ const en: Dict = {
       "The #TeamKLEFF (red shirts) is here to help. They pair you with people looking for a table, recommend a game based on your mood and explain the rules if you don't know it.",
     step3Title: "You play and come back",
     step3Body:
-      "Over 500 games available. Once you finish a round, try another table or stay at yours. The night runs for 4 hours and nobody's in a rush.",
+      "Over 700 games available. Once you finish a round, try another table or stay at yours. The night runs for 4 hours and nobody's in a rush.",
     activitiesTitle: "What you'll find",
     activitiesSubtitle:
       "From the weekly game night to tournaments, social-game dating and charity events.",
@@ -735,7 +735,7 @@ const en: Dict = {
     memberFlipHint: "Hover each benefit",
     benefit1Title: "Borrow games",
     benefit1Body:
-      "Take games from our 300+ title library home for a weekend or weekday.",
+      "Take games from our 700+ title library home for a weekend or weekday.",
     benefit2Title: "Priority access",
     benefit2Body:
       "Get first dibs on special events, capacity-limited tournaments and themed nights.",
@@ -854,7 +854,7 @@ const ca: Dict = {
     titleHighlight: "bon rotllo",
     titleB: "i Barcelona.",
     subtitle:
-      "Cada setmana ens trobem a l'Estació de França per riure, conèixer gent i descobrir més de 300 jocs de taula. No cal saber jugar — t'ho expliquem.",
+      "Cada setmana ens trobem a l'Estació de França per riure, conèixer gent i descobrir més de 700 jocs de taula. No cal saber jugar — t'ho expliquem.",
     ctaPrimary: "Apunta't a la propera Game Night",
     ctaSecondary: "Coneix-nos",
     pillarsTitle: "Per què neix KLEFF",
@@ -976,7 +976,7 @@ const ca: Dict = {
       "El #TeamKLEFF (samarreta vermella) hi és per ajudar-te. T'aparellen amb gent que busca taula, et recomanen un joc segons les teves ganes i te l'expliquen si no el coneixes.",
     step3Title: "Jugues i tornes",
     step3Body:
-      "Més de 500 jocs disponibles. Quan acabis una partida, prova una altra taula o queda't a la teva. La nit dura 4 hores i ningú no té pressa.",
+      "Més de 700 jocs disponibles. Quan acabis una partida, prova una altra taula o queda't a la teva. La nit dura 4 hores i ningú no té pressa.",
     activitiesTitle: "Què hi pots trobar",
     activitiesSubtitle:
       "Des de la nit de jocs setmanal fins a tornejos, cites lúdiques i esdeveniments solidaris.",
@@ -1032,7 +1032,7 @@ const ca: Dict = {
     memberFlipHint: "Passa el ratolí sobre cada avantatge",
     benefit1Title: "Lloguer de jocs",
     benefit1Body:
-      "Emporta't jocs de la nostra ludoteca de més de 300 títols a casa per un cap de setmana o entre setmana.",
+      "Emporta't jocs de la nostra ludoteca de més de 700 títols a casa per un cap de setmana o entre setmana.",
     benefit2Title: "Accés prioritari",
     benefit2Body:
       "Reserva primer plaça en esdeveniments especials, tornejos amb aforament limitat i nits temàtiques.",

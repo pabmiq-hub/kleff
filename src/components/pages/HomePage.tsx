@@ -416,11 +416,11 @@ export function HomePage() {
                 </div>
               </div>
 
-              {/* Floating token: 500+ games (verified from Meetup description) */}
+              {/* Floating token: +700 games */}
               <div className="hidden md:flex absolute -top-4 -right-4 bg-coral text-cream border-4 border-ink rounded-2xl px-5 py-3 items-center gap-3 shadow-tactile">
                 <Dice5 className="h-7 w-7" />
                 <div>
-                  <div className="text-xl font-display font-bold leading-none">+500</div>
+                  <div className="text-xl font-display font-bold leading-none">+700</div>
                   <div className="text-[10px] font-bold uppercase tracking-wider mt-1 opacity-90">
                     {locale === "en" ? "games" : locale === "ca" ? "jocs" : "juegos"}
                   </div>

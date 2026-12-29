@@ -18,7 +18,7 @@ export const Route = createFileRoute("/en/")({
       {
         name: "description",
         content:
-          "Europe's largest board game community. Game Nights every week at l'Estació de França. 300+ games, inclusive and multilingual atmosphere.",
+          "Europe's largest board game community. Game Nights every week at l'Estació de França. 700+ games, inclusive and multilingual atmosphere.",
       },
       { property: "og:title", content: "KLEFF — Board games in Barcelona" },
       { property: "og:description", content: "Europe's largest board game community. Join our weekly Game Nights." },

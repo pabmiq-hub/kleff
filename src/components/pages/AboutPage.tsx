@@ -219,7 +219,7 @@ export function AboutPage() {
               </div>
               <div className="inline-flex items-center gap-2 bg-cream border-2 border-ink rounded-2xl px-3 py-2 shadow-tactile-sm">
                 <Dice5 className="h-4 w-4 text-coral" />
-                <span className="text-sm font-bold">+500 {locale === "en" ? "games" : locale === "ca" ? "jocs" : "juegos"}</span>
+                <span className="text-sm font-bold">+700 {locale === "en" ? "games" : locale === "ca" ? "jocs" : "juegos"}</span>
               </div>
               <div className="inline-flex items-center gap-2 bg-cream border-2 border-ink rounded-2xl px-3 py-2 shadow-tactile-sm">
                 <Globe2 className="h-4 w-4 text-coral" />

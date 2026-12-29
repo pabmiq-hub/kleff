@@ -53,7 +53,7 @@ const T = {
     eyebrow: "Ludoteca KLEFF",
     title: "Nuestra colección de juegos",
     intro:
-      "Más de cien juegos de mesa sincronizados directamente con BoardGameGeek. Filtra por jugadores, duración, dificultad o tipo y descubre tu próxima partida.",
+      "Más de 700 juegos de mesa sincronizados directamente con BoardGameGeek. Filtra por jugadores, duración, dificultad o tipo y descubre tu próxima partida.",
     search: "Buscar por título, mecánica o categoría…",
     filters: "Filtros",
     clear: "Limpiar",
@@ -87,7 +87,7 @@ const T = {
     eyebrow: "KLEFF Library",
     title: "Our board game collection",
     intro:
-      "Over a hundred board games synced directly from BoardGameGeek. Filter by players, length, weight or type and find your next game.",
+      "Over 700 board games synced directly from BoardGameGeek. Filter by players, length, weight or type and find your next game.",
     search: "Search by title, mechanic or category…",
     filters: "Filters",
     clear: "Clear",
@@ -121,7 +121,7 @@ const T = {
     eyebrow: "Ludoteca KLEFF",
     title: "La nostra col·lecció de jocs",
     intro:
-      "Més de cent jocs de taula sincronitzats directament amb BoardGameGeek. Filtra per jugadors, durada, dificultat o tipus i troba la teva propera partida.",
+      "Més de 700 jocs de taula sincronitzats directament amb BoardGameGeek. Filtra per jugadors, durada, dificultat o tipus i troba la teva propera partida.",
     search: "Cerca per títol, mecànica o categoria…",
     filters: "Filtres",
     clear: "Neteja",

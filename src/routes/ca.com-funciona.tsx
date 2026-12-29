@@ -16,7 +16,7 @@ export const Route = createFileRoute("/ca/com-funciona")({
       {
         property: "og:description",
         content:
-          "Vens sol o acompanyat, el #TeamKLEFF t'ajuda a trobar taula. Més de 300 jocs t'esperen cada setmana.",
+          "Vens sol o acompanyat, el #TeamKLEFF t'ajuda a trobar taula. Més de 700 jocs t'esperen cada setmana.",
       },
       { property: "og:url", content: "https://kleff.es/ca/com-funciona" },
     ],
