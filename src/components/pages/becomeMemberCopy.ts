@@ -1,10 +1,16 @@
 import type { Locale } from "@/i18n/config";
 
+interface SpendItem {
+  title: string;
+  description: string;
+}
+
 export interface BecomeMemberCopy {
   title: string;
   subtitle: string;
   heroCta: string;
   heroImageAlt: string;
+  benefitsHeading: string;
   groups: {
     savings: {
       title: string;
@@ -59,6 +65,11 @@ export interface BecomeMemberCopy {
     errPrivacy: string;
     errGeneric: string;
   };
+  spend: {
+    headingBefore: string;
+    headingMark: string;
+    items: [SpendItem, SpendItem, SpendItem];
+  };
   faq: {
     heading: string;
     items: { question: string; answer: string }[];
@@ -72,6 +83,7 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
     subtitle: "Ahorra, llévate juegos a casa y decide qué se juega en KLEFF. Sin renovación automática.",
     heroCta: "Solicitar alta",
     heroImageAlt: "Tablero de juego con fichas, cartas, un dado y meeples",
+    benefitsHeading: "Beneficios",
     groups: {
       savings: {
         title: "Ahorro y descuentos",
@@ -126,6 +138,24 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
       errPrivacy: "Debes aceptar la política de privacidad y los términos y condiciones.",
       errGeneric: "No se pudo enviar la solicitud. Inténtalo de nuevo.",
     },
+    spend: {
+      headingBefore: "A qué se destina ",
+      headingMark: "la cuota",
+      items: [
+        {
+          title: "Mantener y actualizar la ludoteca",
+          description: "Añadir títulos a la ludoteca, tanto novedades como reposiciones, y mejorar su almacenamiento.",
+        },
+        {
+          title: "Materiales",
+          description: "Materiales para las actividades (pegatinas, rotuladores o similares), fotocopias, etcétera.",
+        },
+        {
+          title: "Gastos operativos",
+          description: "Mantenimiento de la página web, seguro de responsabilidad civil, gastos bancarios, etcétera.",
+        },
+      ],
+    },
     faq: {
       heading: "Preguntas frecuentes",
       items: [
@@ -154,6 +184,7 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
     subtitle: "Estalvia, emporta't jocs a casa i decideix a què es juga a KLEFF. Sense renovació automàtica.",
     heroCta: "Sol·licitar l'alta",
     heroImageAlt: "Tauler de joc amb fitxes, cartes, un dau i meeples",
+    benefitsHeading: "Avantatges",
     groups: {
       savings: {
         title: "Estalvi i descomptes",
@@ -208,6 +239,24 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
       errPrivacy: "Has d'acceptar la política de privacitat i els termes i condicions.",
       errGeneric: "No s'ha pogut enviar la sol·licitud. Torna-ho a provar.",
     },
+    spend: {
+      headingBefore: "A què es destina ",
+      headingMark: "la quota",
+      items: [
+        {
+          title: "Mantenir i actualitzar la ludoteca",
+          description: "Afegir títols a la ludoteca, tant novetats com reposicions, i millorar-ne l'emmagatzematge.",
+        },
+        {
+          title: "Materials",
+          description: "Materials per a les activitats (adhesius, retoladors o similars), fotocòpies, etcètera.",
+        },
+        {
+          title: "Despeses operatives",
+          description: "Manteniment del web, assegurança de responsabilitat civil, despeses bancàries, etcètera.",
+        },
+      ],
+    },
     faq: {
       heading: "Preguntes freqüents",
       items: [
@@ -236,6 +285,7 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
     subtitle: "Save money, take games home and decide what gets played at KLEFF. No automatic renewal.",
     heroCta: "Apply to join",
     heroImageAlt: "Game board with pawns, cards, a die and meeples",
+    benefitsHeading: "Benefits",
     groups: {
       savings: {
         title: "Savings & discounts",
@@ -289,6 +339,24 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
       errRequired: "Please enter a valid email address.",
       errPrivacy: "You need to accept the privacy policy and the terms and conditions.",
       errGeneric: "Could not send your application. Please try again.",
+    },
+    spend: {
+      headingBefore: "Where the ",
+      headingMark: "fee goes",
+      items: [
+        {
+          title: "Looking after and updating the library",
+          description: "Adding titles to the library, both new releases and replacements, and improving how it is stored.",
+        },
+        {
+          title: "Supplies",
+          description: "Materials for activities (stickers, markers and the like), photocopies and so on.",
+        },
+        {
+          title: "Running costs",
+          description: "Website maintenance, public liability insurance, bank charges and so on.",
+        },
+      ],
     },
     faq: {
       heading: "Frequently asked questions",

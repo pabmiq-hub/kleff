@@ -18,6 +18,11 @@ import raffleArt from "@/assets/socios/sorteo.svg";
 import chatArt from "@/assets/socios/whatsapp.svg";
 import activitiesArt from "@/assets/socios/actividades.svg";
 import priorityArt from "@/assets/socios/prioritario.svg";
+import shelfArt from "@/assets/socios/estanteria.svg";
+import suppliesArt from "@/assets/socios/materiales.svg";
+import costsArt from "@/assets/socios/gastos.svg";
+
+const spendArt = [shelfArt, suppliesArt, costsArt];
 
 const primaryButton =
   "inline-flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-coral bg-coral px-9 text-lg font-bold text-white transition-colors hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60 sm:w-auto";
@@ -62,6 +67,8 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
           <img src={heroArt} alt={c.heroImageAlt} width={560} height={440} className="mx-auto h-auto w-full max-w-xl" />
         </section>
 
+        <h2 className="mx-auto max-w-6xl px-5 pt-10 font-display text-4xl font-black sm:px-8 sm:text-5xl"><span className="marker-coral">{c.benefitsHeading}</span></h2>
+
         <Category title={savings.title} columns="md:grid-cols-2">
           <Benefit art={shopArt} title={savings.partnersTitle} description={savings.partnersDesc}>
             {partners.length > 0 ? (
@@ -94,9 +101,33 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
           <Benefit art={priorityArt} title={community.priorityTitle} description={community.priorityDesc} />
         </Category>
 
-        <section id="solicitar-alta" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-14 sm:px-8 md:pt-20">
+        <section className="mx-auto max-w-6xl px-5 pt-14 sm:px-8 md:pt-20">
+          <h2 className="mb-6 font-display text-4xl font-black sm:text-5xl">{c.spend.headingBefore}<span className="marker-coral">{c.spend.headingMark}</span></h2>
+          <ul className="grid gap-6 rounded-2xl border border-coral/30 bg-white p-4 md:grid-cols-3 md:gap-8 md:p-8">
+            {c.spend.items.map((item, i) => (
+              <li key={item.title} className="grid grid-cols-[5.5rem_minmax(0,1fr)] content-start gap-x-4 md:block md:text-center">
+                <img src={spendArt[i]} alt="" width={200} height={200} loading="lazy" className="h-auto w-full md:mx-auto md:max-w-36" />
+                <div className="min-w-0">
+                  <h3 className="mb-2 font-display text-lg font-bold leading-snug md:mt-4 md:text-xl">{item.title}</h3>
+                  <p className="text-[0.95rem] leading-relaxed">{item.description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mx-auto max-w-3xl px-5 py-14 sm:px-8 md:py-20">
+          <h2 className="mb-3 font-display text-3xl font-black sm:text-4xl">{c.faq.heading}</h2>
+          {c.faq.items.map((item) => (
+            <details key={item.question} className="border-b border-coral/40">
+              <summary className="cursor-pointer py-5 font-display text-lg font-bold sm:text-xl">{item.question}</summary>
+              <p className="pb-5 leading-relaxed">{item.answer}</p>
+            </details>
+          ))}
+        </section>
+        <section id="solicitar-alta" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-14 sm:px-8 md:pb-20">
           <div className="grid items-center gap-8 rounded-3xl bg-coral p-6 sm:p-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:p-14">
-            <div className="text-white">
+            <div className="text-ink">
               <h2 className="text-balance font-display text-4xl font-black leading-[1.08] sm:text-5xl">{c.form.heading}</h2>
               <p className="mt-4 text-lg font-semibold leading-relaxed">{c.form.intro}</p>
             </div>
@@ -134,16 +165,6 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
             </div>
           </div>
         </section>
-
-        <section className="mx-auto max-w-3xl px-5 py-14 sm:px-8 md:py-20">
-          <h2 className="mb-3 font-display text-3xl font-black sm:text-4xl">{c.faq.heading}</h2>
-          {c.faq.items.map((item) => (
-            <details key={item.question} className="border-b border-coral/40">
-              <summary className="cursor-pointer py-5 font-display text-lg font-bold sm:text-xl">{item.question}</summary>
-              <p className="pb-5 leading-relaxed">{item.answer}</p>
-            </details>
-          ))}
-        </section>
       </main>
       <SiteFooter />
     </div>
@@ -152,8 +173,8 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
 
 function Category({ title, columns, children }: { title: string; columns: string; children: React.ReactNode }) {
   return (
-    <section className="mx-auto max-w-6xl px-5 pt-10 sm:px-8">
-      <h2 className="mb-5 font-display text-3xl font-black text-coral">{title}</h2>
+    <section className="mx-auto max-w-6xl px-5 pt-8 sm:px-8">
+      <h3 className="mb-4 font-display text-2xl font-black sm:text-3xl">{title}</h3>
       <div className={`grid gap-4 md:gap-5 ${columns}`}>{children}</div>
     </section>
   );
@@ -165,7 +186,7 @@ function Benefit({ art, title, description, children }: { art: string; title: st
     <article className="group grid grid-cols-[5.5rem_minmax(0,1fr)] content-start gap-x-4 rounded-2xl border border-coral/30 bg-white p-4 transition-colors hover:border-coral md:block md:p-6 md:text-center">
       <img src={art} alt="" width={200} height={200} loading="lazy" className="h-auto w-full transition-transform motion-safe:group-hover:-translate-y-1.5 md:mx-auto md:max-w-48" />
       <div className="min-w-0">
-        <h3 className="mb-2 font-display text-lg font-bold leading-snug md:mt-4 md:text-xl">{title}</h3>
+        <h4 className="mb-2 font-display text-lg font-bold leading-snug md:mt-4 md:text-xl">{title}</h4>
         <p className="text-[0.95rem] leading-relaxed">{description}</p>
         {children}
       </div>
