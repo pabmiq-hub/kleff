@@ -3,3 +3,5 @@
 - Account avatars reach the event panel as an image URL (/api/public/kon-avatar/<participant id>), never inside the polled table payload, which only carries whether one exists; the avatar lives on the shared profile, not on the sign-up row.
 
 - Konektum admin mutations use a layout-scoped QueryClientProvider (never a module-global client) and refresh AdminData after writes, because the existing event lists live outside Query.
+
+- Konektum games use service-role-only kon_event_games and the shared Misiones selector/mounting page; library_id binds exact shelf locations, public getSlowFriendingHub selects card fields only, and kon_montaje_save locks and rechecks the key before committing deltas. Why: one UI, no location leaks or concurrent overwrite.

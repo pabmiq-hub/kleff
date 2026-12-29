@@ -1,5 +1,6 @@
+import { alphabeticalGames } from "@/lib/kon-games";
 import { createServerFn } from "@tanstack/react-start";
-import { catalogVisible, isOpenForSignup, isUpcomingEvent, madridToday, normalizeGameIds } from "@/konektum/lib/eventGames";
+import { catalogVisible, isOpenForSignup, isUpcomingEvent, madridToday } from "@/konektum/lib/eventGames";
 
 export interface HubEvent {
   /** Slug (or id when the event has no slug) used in links. */
@@ -92,25 +93,35 @@ export const getSlowFriendingHub = createServerFn({ method: "GET" })
 
     let catalog: SlowFriendingHub["catalog"] = null;
     if (row && catalogVisible(row)) {
-      const ids = normalizeGameIds(row.games_catalog);
-      const res = await client.from("bgg_games")
-        .select("id, title, image_url, thumbnail_url, min_players, max_players, min_playtime, max_playtime, duration_minutes, bgg_weight, bgg_type, bgg_url")
-        .in("id", ids);
-      const byId = new Map<string, any>((res.data ?? []).map((g: any) => [String(g.id).toLowerCase(), g]));
-      const games: HubGame[] = ids.flatMap((id) => {
-        const g = byId.get(id);
-        if (!g) return [];
-        return [{
-          id: g.id,
-          title: g.title,
-          image: g.image_url ?? g.thumbnail_url ?? null,
-          minPlayers: g.min_players ?? null,
-          maxPlayers: g.max_players ?? null,
-          minutes: g.duration_minutes ?? g.max_playtime ?? g.min_playtime ?? null,
-          weight: typeof g.bgg_weight === "number" ? g.bgg_weight : null,
-          type: g.bgg_type ?? null,
-          url: g.bgg_url ?? null,
-        }];
+      const rows: any[] = [];
+      let offset = 0;
+      while (true) {
+        const res = await client.from("kon_event_games")
+          .select("id,library_id,title,image_url,min_players,max_players,duration_minutes")
+          .eq("event_id",row.id).order("title").order("id").range(offset,offset+999);
+        if (res.error) throw new Error("No se pudieron cargar los juegos del evento.");
+        if (!res.data?.length) break;
+        rows.push(...res.data); offset += res.data.length;
+      }
+      const ids = rows.map(g=>g.library_id).filter(Boolean);
+      const byId = new Map<string,any>();
+      for(let i=0;i<ids.length;i+=200) {
+        let from=0;
+        while(true) {
+          const res=await client.from("bgg_games").select("id,bgg_weight,bgg_type,bgg_url").in("id",ids.slice(i,i+200)).order("id").range(from,from+199);
+          if(res.error) throw new Error("No se pudieron cargar los detalles de los juegos.");
+          if(!res.data?.length) break;
+          for(const g of res.data) byId.set(g.id,g);
+          from+=res.data.length;
+        }
+      }
+      const games: HubGame[] = alphabeticalGames(rows).map(g => {
+        const lib=byId.get(g.library_id);
+        return {
+          id:g.id, title:g.title, image:g.image_url??null, minPlayers:g.min_players??null,
+          maxPlayers:g.max_players??null, minutes:g.duration_minutes??null,
+          weight:lib?.bgg_weight??null,type:lib?.bgg_type??null,url:lib?.bgg_url??null,
+        };
       });
       if (games.length > 0) {
         const note = String(row.games_catalog_note ?? "").trim();

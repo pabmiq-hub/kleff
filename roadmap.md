@@ -1,4 +1,5 @@
 # Trabajo actual
-- [x] Añadir el cierre «No celebrado» protegido y conservar inscripciones sin penalizaciones.
-- [x] Excluir estos eventos de Próximos, Mi cuenta y correos automáticos.
-- [x] Verificar permisos y conservación con rollback; probar controles en una vista aislada, sin sesión real del administrador.
+- [x] Selección de Konektum como Misiones: ludoteca, Ludoya y títulos manuales, sin tope y alfabética.
+- [x] Montaje privado compartido: contraseña, acceso renovable, añadir, quitar y marcar preparados.
+- [x] Conservar selecciones existentes y copias; mantener ubicaciones fuera del catálogo público.
+- [x] Verificar reglas y permisos (43 pruebas), montaje y catálogo en navegador; compilación sin errores. La selección del panel no se probó con la sesión real del administrador.

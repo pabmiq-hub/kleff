@@ -1598,6 +1598,71 @@ export type Database = {
           },
         ]
       }
+      kon_event_games: {
+        Row: {
+          duration_minutes: number | null
+          event_id: string
+          id: string
+          image_url: string | null
+          library_id: string | null
+          max_players: number | null
+          min_players: number | null
+          montaje_done: boolean
+          title: string
+          title_key: string
+          year_published: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          duration_minutes?: number | null
+          event_id: string
+          id?: string
+          image_url?: string | null
+          library_id?: string | null
+          max_players?: number | null
+          min_players?: number | null
+          montaje_done?: boolean
+          title: string
+          title_key: string
+          year_published?: number | null
+        }
+        Update: {
+          duration_minutes?: number | null
+          event_id?: string
+          id?: string
+          image_url?: string | null
+          library_id?: string | null
+          max_players?: number | null
+          min_players?: number | null
+          montaje_done?: boolean
+          title?: string
+          title_key?: string
+          year_published?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kon_event_games_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "kon_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kon_event_games_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "kon_events_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kon_event_games_library_id_fkey"
+            columns: ["library_id"]
+            isOneToOne: false
+            referencedRelation: "bgg_games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kon_event_series: {
         Row: {
           created_at: string
@@ -1770,6 +1835,11 @@ export type Database = {
           language: string
           languages_enabled: boolean
           module: string | null
+          montaje_enabled: boolean
+          montaje_fail_at: string | null
+          montaje_fails: number
+          montaje_password: string | null
+          montaje_token: string | null
           name: string
           organizer_id: string | null
           organizer_profile_id: string | null
@@ -1857,6 +1927,11 @@ export type Database = {
           language?: string
           languages_enabled?: boolean
           module?: string | null
+          montaje_enabled?: boolean
+          montaje_fail_at?: string | null
+          montaje_fails?: number
+          montaje_password?: string | null
+          montaje_token?: string | null
           name: string
           organizer_id?: string | null
           organizer_profile_id?: string | null
@@ -1943,6 +2018,11 @@ export type Database = {
           language?: string
           languages_enabled?: boolean
           module?: string | null
+          montaje_enabled?: boolean
+          montaje_fail_at?: string | null
+          montaje_fails?: number
+          montaje_password?: string | null
+          montaje_token?: string | null
           name?: string
           organizer_id?: string | null
           organizer_profile_id?: string | null
@@ -5638,6 +5718,18 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      kon_game_key: { Args: { _title: string }; Returns: string }
+      kon_montaje_fail: { Args: { _event: string }; Returns: number }
+      kon_montaje_save: {
+        Args: {
+          _added: Json
+          _event: string
+          _key: string
+          _marks: Json
+          _removed: string[]
+        }
+        Returns: undefined
       }
       kon_normalize_email: { Args: { _email: string }; Returns: string }
       kon_normalize_phone: { Args: { _phone: string }; Returns: string }

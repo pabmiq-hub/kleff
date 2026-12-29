@@ -1,3 +1,4 @@
+import { konGamesAdminSearchGames, konGamesAdminAddGame, konGamesAdminDeleteGame, konGamesAdminLibrary, konGamesAdminSetMontaje } from "@/lib/kon-games.functions";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -25,7 +26,7 @@ const minutes = (g: RetoLibraryGame) => g.duration_minutes || g.max_playtime || 
 const httpUrl = (u: string | null | undefined) => (u && /^https?:\/\//.test(u) ? u : null);
 
 type GameHit = Awaited<ReturnType<typeof retosAdminSearchGames>>[number];
-type AddInput = { title: string; image_url?: string | null; year?: number | null; min_players?: number | null; max_players?: number | null; duration_minutes?: number | null };
+type AddInput = { library_id?: string | null; title: string; image_url?: string | null; year?: number | null; min_players?: number | null; max_players?: number | null; duration_minutes?: number | null };
 
 function Meta({ min, max, duration }: { min: number | null; max: number | null; duration: number | null }) {
   const players = playersLabel(min, max);
@@ -48,11 +49,11 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 
 type Montaje = { enabled: boolean; password: string | null; token: string | null };
 
-export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload }: { eventId: string; eventTitle: string; slug: string; montaje: Montaje; games: RetoGame[]; reload: () => Promise<unknown> | void }) {
-  const search = useServerFn(retosAdminSearchGames);
-  const add = useServerFn(retosAdminAddGame);
-  const del = useServerFn(retosAdminDeleteGame);
-  const loadLibrary = useServerFn(retosAdminLibrary);
+export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload, konektum = false }: { eventId: string; eventTitle: string; slug: string; montaje: Montaje; games: RetoGame[]; reload: () => Promise<unknown> | void; konektum?: boolean }) {
+  const search = useServerFn(konektum ? konGamesAdminSearchGames : retosAdminSearchGames);
+  const add = useServerFn(konektum ? konGamesAdminAddGame : retosAdminAddGame);
+  const del = useServerFn(konektum ? konGamesAdminDeleteGame : retosAdminDeleteGame);
+  const loadLibrary = useServerFn(konektum ? konGamesAdminLibrary : retosAdminLibrary);
   const [library, setLibrary] = useState<RetoLibraryGame[] | null>(null);
   const [explore, setExplore] = useState(false);
   const [q, setQ] = useState("");
@@ -74,7 +75,7 @@ export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload }:
 
   const libByKey = useMemo(() => new Map((library ?? []).map((g) => [gameKey(g.title), g])), [library]);
   const selectedByKey = useMemo(() => new Map(games.map((g) => [gameKey(g.title), g])), [games]);
-  const missing = library ? games.filter((g) => !libByKey.has(gameKey(g.title))).length : 0;
+  const missing = library ? games.filter((g) => konektum ? !library.some(l => l.id === (g as RetoGame & {library_id?:string|null}).library_id) : !libByKey.has(gameKey(g.title))).length : 0;
 
   const withBusy = async (key: string, fn: () => Promise<unknown>) => {
     if (busy.has(key)) return;
@@ -86,11 +87,11 @@ export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload }:
     const existing = selectedByKey.get(gameKey(g.title));
     return withBusy(gameKey(g.title), () => existing
       ? del({ data: { id: existing.id } })
-      : add({ data: { eventId, title: g.title, image_url: httpUrl(g.image_url), year: g.year_published, min_players: g.min_players, max_players: g.max_players, duration_minutes: minutes(g) } }));
+      : add({ data: { eventId, ...(konektum ? {library_id:g.id} : {}), title: g.title, image_url: httpUrl(g.image_url), year: g.year_published, min_players: g.min_players, max_players: g.max_players, duration_minutes: minutes(g) } }));
   };
 
   const rows = (): ChecklistRow[] => games.map((g) => {
-    const lib = libByKey.get(gameKey(g.title));
+    const lib = konektum ? library?.find(l => l.id === (g as RetoGame & {library_id?:string|null}).library_id) : libByKey.get(gameKey(g.title));
     const detail = lib ? locationText(lib) : null;
     return { title: g.title, group: lib ? shelfGroup(lib.shelf, detail!) : null, detail, players: playersLabel(g.min_players, g.max_players), duration: g.duration_minutes };
   });
@@ -110,14 +111,14 @@ export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload }:
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">Los juegos que añadas aquí aparecen en la pestaña «Juegos» del panel de cada participante, por orden alfabético y sin ubicación. Si la lista está vacía, la pestaña no se muestra.</p>
+      <p className="text-sm text-muted-foreground">{konektum ? "Los participantes ven solo los juegos seleccionados, por orden alfabético y sin ubicaciones, cuando activas el catálogo." : "Los juegos que añadas aquí aparecen en la pestaña «Juegos» del panel de cada participante, por orden alfabético y sin ubicación. Si la lista está vacía, la pestaña no se muestra."}</p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => setExplore(true)}><LayoutGrid className="mr-1 h-4 w-4" />Explorar la ludoteca</Button>
         <Button variant="outline" disabled={!games.length || !library} onClick={share}><Share2 className="mr-1 h-4 w-4" />Compartir lista</Button>
         <Button variant="outline" disabled={!games.length || !library} onClick={downloadCsv}><Download className="mr-1 h-4 w-4" />Excel (CSV)</Button>
       </div>
 
-      <MontajeLink eventId={eventId} slug={slug} montaje={montaje} reload={reload} />
+      <MontajeLink konektum={konektum} eventId={eventId} slug={slug} montaje={montaje} reload={reload} />
 
       <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
         <Label htmlFor="reto-game-search">Buscar un juego por nombre (ludoteca y Ludoya)</Label>
@@ -129,7 +130,7 @@ export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload }:
         {!loading && hits && (
           <ul className="max-h-80 divide-y overflow-y-auto rounded-md border bg-background">
             {hits.map((g) => {
-              const lib = libByKey.get(gameKey(g.title));
+              const lib = konektum ? library?.find(l => l.id === (g as GameHit & {library_id?:string|null}).library_id) : libByKey.get(gameKey(g.title));
               const inLibrary = library ? !!lib : g.source === "club";
               const added = selectedByKey.has(gameKey(g.title));
               return (
@@ -165,7 +166,7 @@ export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload }:
       <div className="divide-y rounded-lg border bg-card">
         {!games.length && <p className="p-4 text-sm text-muted-foreground">Aún no hay juegos en este reto.</p>}
         {games.map((g) => {
-          const lib = libByKey.get(gameKey(g.title));
+          const lib = konektum ? library?.find(l => l.id === (g as RetoGame & {library_id?:string|null}).library_id) : libByKey.get(gameKey(g.title));
           return (
             <div key={g.id} className="flex items-center gap-3 p-3">
               {g.image_url ? <img src={getLudoyaImageUrl(g.image_url)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded bg-muted object-contain" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded bg-muted"><Dices className="h-5 w-5 text-muted-foreground" /></span>}
@@ -187,12 +188,12 @@ export function RetoGames({ eventId, eventTitle, slug, montaje, games, reload }:
   );
 }
 
-function MontajeLink({ eventId, slug, montaje, reload }: { eventId: string; slug: string; montaje: Montaje; reload: () => Promise<unknown> | void }) {
-  const setMontaje = useServerFn(retosAdminSetMontaje);
+function MontajeLink({ eventId, slug, montaje, reload, konektum }: { eventId: string; slug: string; montaje: Montaje; reload: () => Promise<unknown> | void; konektum?: boolean }) {
+  const setMontaje = useServerFn(konektum ? konGamesAdminSetMontaje : retosAdminSetMontaje);
   const [password, setPassword] = useState(montaje.password ?? "");
   const [saving, setSaving] = useState(false);
   useEffect(() => { setPassword(montaje.password ?? ""); }, [montaje.password]);
-  const url = `https://kleff.es/retos/${slug}/montaje`;
+  const url = `https://kleff.es/${konektum ? "konektum" : "retos"}/${slug}/montaje`;
   const run = async (data: { enabled: boolean; password?: string; rotate?: boolean }, done: string) => {
     setSaving(true);
     try { await setMontaje({ data: { eventId, ...data } }); await reload(); toast.success(done); } catch (e) { err(e); } finally { setSaving(false); }

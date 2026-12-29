@@ -3562,7 +3562,7 @@ const EventDetail = () => {
       // Get organizer_id from current event
       const { data: currentEvent } = await supabase
         .from("events")
-        .select("organizer_id")
+        .select("organizer_id, games_catalog, games_catalog_enabled, games_catalog_note")
         .eq("id", id)
         .single();
 
@@ -3586,6 +3586,9 @@ const EventDetail = () => {
           module: eventData.module,
           professional_config: eventData.professional_config as any,
           organizer_id: currentEvent?.organizer_id || null,
+          games_catalog: currentEvent?.games_catalog || [],
+          games_catalog_enabled: currentEvent?.games_catalog_enabled || false,
+          games_catalog_note: currentEvent?.games_catalog_note || null,
           status: "pending",
           participants_count: 0,
           current_round: 0,
