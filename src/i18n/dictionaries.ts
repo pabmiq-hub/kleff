@@ -376,7 +376,7 @@ const es: Dict = {
       "No necesitas reservar mesa ni traer a nadie. Si vienes solo, te emparejan con gente buscando mesa, te recomiendan un juego según tus ganas y te lo explican si no lo conoces. En 10 minutos estás riéndote con desconocidos.",
     step1Title: "Llegas",
     step1Body:
-      "Entras en l'Estació Espai Gastronòmic. El espacio pide hacer una consumición al iniciar la actividad: una bebida o algo de picar. Un miembro del #TeamKLEFF te recibe en la recepción.",
+      "Entras al espacio en el que se celebra la actividad. El local pide que tomes una bebida al iniciar la actividad. Un miembro del #TeamKLEFF te recibe en la recepción.",
     step2Title: "Encuentras mesa",
     step2Body:
       "Si vienes sin compañía, te emparejamos con gente buscando mesa, recomendamos un juego según tus preferencias y te lo explicamos si no lo conoces.",
@@ -663,7 +663,7 @@ const en: Dict = {
     eyebrow: "How it works",
     title: "How KLEFF works",
     intro:
-      "We're a non-profit association. Our recurring activities are free, but the venue that hosts us — l'Estació Espai Gastronòmic — asks you to order a drink or something to eat when the activity starts. That's how we support the place that opens its doors to us every week.",
+      "We're a non-profit association. Our recurring activities are free, but the venue that hosts us — l'Estació Espai Gastronòmic — asks you to order a drink when the activity starts. That's how we support the place that opens its doors to us every week.",
     nonProfitTitle: "Non-profit association",
     nonProfitBody:
       "KLEFF is formally constituted as a non-profit association. Everything we generate goes back to the community: game library, special events and collaborations.",
@@ -673,7 +673,7 @@ const en: Dict = {
       "No need to book a table or bring anyone. The #TeamKLEFF (red shirts) welcomes you, helps you find a table to start a game or pairs you with other people who want to play. Within 10 minutes you're laughing with strangers.",
     step1Title: "You arrive",
     step1Body:
-      "Walk into l'Estació Espai Gastronòmic. The venue asks you to order a drink or something to snack on when the activity starts. A member of #TeamKLEFF welcomes you at the reception.",
+      "You enter the venue where the activity takes place. The venue asks you to have a drink when the activity starts. A member of #TeamKLEFF welcomes you at the reception.",
     step2Title: "You find a table",
     step2Body:
       "The #TeamKLEFF (red shirts) is here to help. They pair you with people looking for a table, recommend a game based on your mood and explain the rules if you don't know it.",
@@ -970,7 +970,7 @@ const ca: Dict = {
       "No cal reservar taula ni portar ningú. El #TeamKLEFF (samarreta vermella) et rep, t'ajuda a trobar taula per començar una partida o t'aparella amb altra gent amb ganes de jugar. En 10 minuts ja estàs rient amb desconeguts.",
     step1Title: "Arribes",
     step1Body:
-      "Entres a l'Estació Espai Gastronòmic. L'espai demana fer una consumició a l'inici de l'activitat: una beguda o alguna cosa per picar. Un membre del #TeamKLEFF et rep a la recepció.",
+      "Entres a l'espai on se celebra l'activitat. El local demana que prenguis una beguda a l'inici de l'activitat. Un membre del #TeamKLEFF et rep a la recepció.",
     step2Title: "Trobes taula",
     step2Body:
       "El #TeamKLEFF (samarreta vermella) hi és per ajudar-te. T'aparellen amb gent que busca taula, et recomanen un joc segons les teves ganes i te l'expliquen si no el coneixes.",

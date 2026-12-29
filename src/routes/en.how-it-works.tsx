@@ -10,7 +10,7 @@ export const Route = createFileRoute("/en/how-it-works")({
       {
         name: "description",
         content:
-          "How KLEFF works: free activities, a drink or food order when you arrive, communities for Blood on the Clocktower, Catan, Unmatched and more. Become a member and unlock exclusive perks.",
+          "How KLEFF works: free activities, a drink when you arrive, communities for Blood on the Clocktower, Catan, Unmatched and more. Become a member and unlock exclusive perks.",
       },
       { property: "og:title", content: "How it works — KLEFF" },
       {
