@@ -215,6 +215,12 @@ const OUTDATED_MEMBER_COPY = new Set<string>([
 ]);
 const current = (value: unknown) => (typeof value === "string" && OUTDATED_MEMBER_COPY.has(value) ? "" : value);
 
+const OUTDATED_SHOP_COPY = new Set<string>([
+  "Descuentos en tiendas colaboradoras de Barcelona como Mathom, The Curiosity Shop, Gameria o Kaburi.",
+  "Discounts at partner shops in Barcelona like Mathom, The Curiosity Shop, Gameria or Kaburi.",
+  "Descomptes en botigues col·laboradores de Barcelona com Mathom, The Curiosity Shop, Gameria o Kaburi.",
+]);
+
 export function HowItWorksPage() {
   const { t, locale, href } = useI18n();
   const hero = useSectionContent("how.hero");
@@ -234,7 +240,9 @@ export function HowItWorksPage() {
   const stepItems = textRows(steps.items, ["title", "body"]);
   const activities = textRows(acts.items, ["cadence", "title", "body", "emoji"]);
   const communities = textRows(comms.items, ["title", "body", "tag", "href", "ctaLabel"]);
-  const benefits = textRows(member.items, ["title", "body"]);
+  const benefits = textRows(member.items, ["title", "body"]).map((b) =>
+    OUTDATED_SHOP_COPY.has(b.body ?? "") ? { ...b, body: t.how.benefit3Body } : b,
+  );
 
   return (
     <SiteLayout>

@@ -444,7 +444,7 @@ const es: Dict = {
       "Reserva primero plaza en eventos especiales, torneos con aforo limitado y noches temáticas.",
     benefit3Title: "Descuentos en tiendas",
     benefit3Body:
-      "Descuentos en tiendas colaboradoras de Barcelona como Mathom, The Curiosity Shop, Gameria o Kaburi.",
+      "Descuentos en Mathom y Espai de Joc. Próximamente, más tiendas colaboradoras.",
     benefit4Title: "Comunidad real",
     benefit4Body:
       "Acceso a un canal exclusivo de socios, propuestas de mejora y voto en las actividades anuales.",
@@ -741,7 +741,7 @@ const en: Dict = {
       "Get first dibs on special events, capacity-limited tournaments and themed nights.",
     benefit3Title: "Shop discounts",
     benefit3Body:
-      "Discounts at partner shops in Barcelona like Mathom, The Curiosity Shop, Gameria or Kaburi.",
+      "Discounts at Mathom and Espai de Joc. More partner shops coming soon.",
     benefit4Title: "Real community",
     benefit4Body:
       "Access to a members-only channel, suggestions space and voting on yearly activities.",
@@ -1038,7 +1038,7 @@ const ca: Dict = {
       "Reserva primer plaça en esdeveniments especials, tornejos amb aforament limitat i nits temàtiques.",
     benefit3Title: "Descomptes en botigues",
     benefit3Body:
-      "Descomptes en botigues col·laboradores de Barcelona com Mathom, The Curiosity Shop, Gameria o Kaburi.",
+      "Descomptes a Mathom i Espai de Joc. Aviat, més botigues col·laboradores.",
     benefit4Title: "Comunitat real",
     benefit4Body:
       "Accés a un canal exclusiu de socis, propostes de millora i vot en les activitats anuals.",
