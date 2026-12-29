@@ -1,24 +1,19 @@
 import type { Locale } from "@/i18n/config";
 
 export interface BecomeMemberCopy {
-  eyebrow: string;
   title: string;
   subtitle: string;
-  feeAmount: string;
-  feePeriod: string;
-  feeNote: string;
   heroCta: string;
-  benefitsHeading: string;
-  benefitsIntro: string;
+  heroImageAlt: string;
   groups: {
     savings: {
       title: string;
       partnersTitle: string;
       partnersDesc: string;
       partnersEmpty: string;
+      partnersSoon: string;
       estacioTitle: string;
       estacioDesc: string;
-      estacioBadge: string;
     };
     games: {
       title: string;
@@ -45,17 +40,12 @@ export interface BecomeMemberCopy {
   form: {
     heading: string;
     intro: string;
-    steps: [string, string, string];
-    fullNameLabel: string;
-    fullNamePlaceholder: string;
     emailLabel: string;
     emailPlaceholder: string;
-    phoneLabel: string;
-    phonePlaceholder: string;
-    notesLabel: string;
-    notesPlaceholder: string;
-    privacyBefore: string;
+    consentBefore: string;
     privacyLink: string;
+    consentBetween: string;
+    termsLink: string;
     submit: string;
     submitting: string;
     submittedTitle: string;
@@ -69,30 +59,28 @@ export interface BecomeMemberCopy {
     errPrivacy: string;
     errGeneric: string;
   };
+  faq: {
+    heading: string;
+    items: { question: string; answer: string }[];
+  };
   footerLink: string;
 }
 
 export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
   es: {
-    eyebrow: "Comunidad de juegos de mesa en Barcelona",
-    title: "Sé parte del club de juegos de mesa más grande de Barcelona. Conviértete en kleffer.",
-    subtitle:
-      "Disfruta de ventajas reales durante todo el año, ayúdanos a hacer crecer la ludoteca y forma parte activa de la comunidad.",
-    feeAmount: "25 €",
-    feePeriod: "/ año",
-    feeNote: "De fecha a fecha, sin renovaciones automáticas",
+    title: "Hazte kleffer por solo 25\u00a0€ al\u00a0año",
+    subtitle: "Ahorra, llévate juegos a casa y decide qué se juega en KLEFF. Sin renovación automática.",
     heroCta: "Solicitar alta",
-    benefitsHeading: "Mucho más que jugar",
-    benefitsIntro: "Agrupado por tipo de ventaja para que veas de un vistazo todo lo que te llevas al unirte.",
+    heroImageAlt: "Tablero de juego con fichas, cartas, un dado y meeples",
     groups: {
       savings: {
         title: "Ahorro y descuentos",
         partnersTitle: "Descuento en tiendas colaboradoras",
         partnersDesc: "Presenta tu carnet digital de kleffer y ahorra en tus compras de juegos en nuestras tiendas aliadas.",
-        partnersEmpty: "Descuentos exclusivos activos en tiendas colaboradoras de Barcelona para todos los socios.",
+        partnersEmpty: "Mathom y Espai de Joc.",
+        partnersSoon: "Próximamente, más tiendas.",
         estacioTitle: "1 € de descuento en L'Estació y torneos",
         estacioDesc: "Paga 5 € en vez de 6 € en la consumición de acceso a las actividades en L'Estació, y disfruta de descuento en torneos.",
-        estacioBadge: "5 € en vez de 6 €",
       },
       games: {
         title: "Ludoteca y juegos",
@@ -117,23 +105,14 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
       },
     },
     form: {
-      heading: "Solicita tu alta de socio",
-      intro: "Solo necesitamos tu correo. El administrador revisa tu solicitud y, al aprobarla, recibes la invitación oficial de KLEFF. Completarás tus datos al aceptar la invitación.",
-      steps: [
-        "Solicita el alta con tu correo",
-        "El administrador aprueba tu solicitud",
-        "Recibe tu invitación y completa tu alta",
-      ],
-      fullNameLabel: "Nombre y apellidos *",
-      fullNamePlaceholder: "Ej. Laura García",
+      heading: "Solicita tu alta como socio o socia",
+      intro: "Deja tu correo y te enviamos la invitación. El pago se hace por transferencia una vez te demos de alta.",
       emailLabel: "Correo electrónico *",
       emailPlaceholder: "tu@correo.com",
-      phoneLabel: "Teléfono (opcional)",
-      phonePlaceholder: "600 000 000",
-      notesLabel: "¿Algo que quieras contarnos? (opcional)",
-      notesPlaceholder: "Cómo nos conociste, qué juegos te gustan…",
-      privacyBefore: "Al solicitar el alta, he leído la ",
+      consentBefore: "He leído la ",
       privacyLink: "política de privacidad",
+      consentBetween: " y acepto los ",
+      termsLink: "términos y condiciones",
       submit: "Solicitar alta",
       submitting: "Enviando solicitud…",
       submittedTitle: "¡Solicitud recibida!",
@@ -144,31 +123,46 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
       alreadyMemberDesc: "Puedes entrar directamente a tu zona de socio con tu correo y contraseña.",
       loginLink: "Ir a acceso de socios",
       errRequired: "Indica un correo electrónico válido.",
-      errPrivacy: "Debes aceptar la política de privacidad para enviar la solicitud.",
+      errPrivacy: "Debes aceptar la política de privacidad y los términos y condiciones.",
       errGeneric: "No se pudo enviar la solicitud. Inténtalo de nuevo.",
+    },
+    faq: {
+      heading: "Preguntas frecuentes",
+      items: [
+        {
+          question: "¿Tengo que ser socio para participar en un evento de KLEFF?",
+          answer: "No. Las actividades recurrentes son abiertas a cualquier persona, sea socia o no. Formar parte de KLEFF como socio o socia añade las ventajas descritas en esta página.",
+        },
+        {
+          question: "¿La cuota se renueva automáticamente?",
+          answer: "No. Dura un año desde tu alta y no hay renovación automática.",
+        },
+        {
+          question: "¿Cómo y cuándo se paga?",
+          answer: "Por transferencia bancaria, una vez te demos de alta como socio o socia.",
+        },
+        {
+          question: "¿Cuánto tarda la invitación?",
+          answer: "Las invitaciones se revisan por un humano que forma parte de la organización de KLEFF. Generalmente se aprueban en un máximo de 48 horas.",
+        },
+      ],
     },
     footerLink: "Hazte socio",
   },
   ca: {
-    eyebrow: "Comunitat de jocs de taula a Barcelona",
-    title: "Forma part del club de jocs de taula més gran de Barcelona. Converteix-te en kleffer.",
-    subtitle:
-      "Gaudeix d'avantatges reals durant tot l'any, ajuda'ns a fer créixer la ludoteca i forma part activa de la comunitat.",
-    feeAmount: "25 €",
-    feePeriod: "/ any",
-    feeNote: "De data a data, sense renovacions automàtiques",
-    heroCta: "Sol·licitar fer-me soci/a",
-    benefitsHeading: "Molt més que jugar",
-    benefitsIntro: "Agrupat per tipologia perquè vegis d'un cop d'ull tot el que t'emportes en unir-t'hi.",
+    title: "Fes-te kleffer per només 25\u00a0€ l'any",
+    subtitle: "Estalvia, emporta't jocs a casa i decideix a què es juga a KLEFF. Sense renovació automàtica.",
+    heroCta: "Sol·licitar l'alta",
+    heroImageAlt: "Tauler de joc amb fitxes, cartes, un dau i meeples",
     groups: {
       savings: {
         title: "Estalvi i descomptes",
         partnersTitle: "Descompte en botigues col·laboradores",
         partnersDesc: "Presenta el teu carnet digital de kleffer i estalvia en les teves compres de jocs a les botigues aliades.",
-        partnersEmpty: "Descomptes exclusius actius en botigues col·laboradores de Barcelona per a tots els socis i sòcies.",
+        partnersEmpty: "Mathom i Espai de Joc.",
+        partnersSoon: "Aviat, més botigues.",
         estacioTitle: "1 € de descompte a L'Estació i tornejos",
         estacioDesc: "Paga 5 € en lloc de 6 € en la consumició d'accés a les activitats a L'Estació, i gaudeix de descompte en tornejos.",
-        estacioBadge: "5 € en lloc de 6 €",
       },
       games: {
         title: "Ludoteca i jocs",
@@ -193,23 +187,14 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
       },
     },
     form: {
-      heading: "Sol·licita l'alta de soci/a",
-      intro: "Només necessitem el teu correu. L’administrador revisa la sol·licitud i, en aprovar-la, reps la invitació oficial de KLEFF. Completaràs les dades en acceptar-la.",
-      steps: [
-        "Sol·licita l’alta amb el teu correu",
-        "L’administrador aprova la sol·licitud",
-        "Rep la invitació i completa l’alta",
-      ],
-      fullNameLabel: "Nom i cognoms *",
-      fullNamePlaceholder: "Ex. Laura Garcia",
+      heading: "Sol·licita l'alta com a soci o sòcia",
+      intro: "Deixa el teu correu i t'enviarem la invitació. El pagament es fa per transferència un cop et donem d'alta.",
       emailLabel: "Correu electrònic *",
       emailPlaceholder: "tu@correu.cat",
-      phoneLabel: "Telèfon (opcional)",
-      phonePlaceholder: "600 000 000",
-      notesLabel: "Ens vols explicar alguna cosa? (opcional)",
-      notesPlaceholder: "Com ens vas conèixer, quins jocs t'agraden…",
-      privacyBefore: "En sol·licitar l’alta, he llegit la ",
+      consentBefore: "He llegit la ",
       privacyLink: "política de privacitat",
+      consentBetween: " i accepto els ",
+      termsLink: "termes i condicions",
       submit: "Sol·licitar fer-me soci/a",
       submitting: "Enviant sol·licitud…",
       submittedTitle: "Sol·licitud rebuda!",
@@ -220,31 +205,46 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
       alreadyMemberDesc: "Pots accedir directament a la teva zona de soci amb el teu correu i contrasenya.",
       loginLink: "Anar a l'accés de socis",
       errRequired: "Indica un correu electrònic vàlid.",
-      errPrivacy: "Has d'acceptar la política de privacitat per enviar la sol·licitud.",
+      errPrivacy: "Has d'acceptar la política de privacitat i els termes i condicions.",
       errGeneric: "No s'ha pogut enviar la sol·licitud. Torna-ho a provar.",
+    },
+    faq: {
+      heading: "Preguntes freqüents",
+      items: [
+        {
+          question: "He de ser soci per participar en un esdeveniment de KLEFF?",
+          answer: "No. Les activitats recurrents són obertes a qualsevol persona, sigui sòcia o no. Formar part de KLEFF com a soci o sòcia hi afegeix els avantatges descrits en aquesta pàgina.",
+        },
+        {
+          question: "La quota es renova automàticament?",
+          answer: "No. Dura un any des de la teva alta i no hi ha renovació automàtica.",
+        },
+        {
+          question: "Com i quan es paga?",
+          answer: "Per transferència bancària, un cop et donem d'alta com a soci o sòcia.",
+        },
+        {
+          question: "Quant triga la invitació?",
+          answer: "Les invitacions les revisa una persona de l'organització de KLEFF. Generalment s'aproven en un màxim de 48 hores.",
+        },
+      ],
     },
     footerLink: "Fes-te soci/a",
   },
   en: {
-    eyebrow: "Barcelona board game community",
-    title: "Be part of Barcelona's largest board game club. Become a kleffer.",
-    subtitle:
-      "Enjoy year-round perks, help grow our shared game library, and take an active role in the community.",
-    feeAmount: "€25",
-    feePeriod: "/ year",
-    feeNote: "Year to year from your join date, no automatic renewals",
-    heroCta: "Apply for membership",
-    benefitsHeading: "More than just playing",
-    benefitsIntro: "Grouped by category so you can see every perk at a glance.",
+    title: "Become a kleffer for just €25 a\u00a0year",
+    subtitle: "Save money, take games home and decide what gets played at KLEFF. No automatic renewal.",
+    heroCta: "Apply to join",
+    heroImageAlt: "Game board with pawns, cards, a die and meeples",
     groups: {
       savings: {
         title: "Savings & discounts",
         partnersTitle: "Partner store discounts",
         partnersDesc: "Show your digital kleffer member card and save on board games at our partner stores.",
-        partnersEmpty: "Exclusive member discounts at Barcelona partner board game stores.",
+        partnersEmpty: "Mathom and Espai de Joc.",
+        partnersSoon: "More shops coming soon.",
         estacioTitle: "€1 off at L'Estació & tournaments",
         estacioDesc: "Pay €5 instead of €6 on the entry drink for L'Estació activities, plus discounts on club tournaments.",
-        estacioBadge: "€5 instead of €6",
       },
       games: {
         title: "Library & games",
@@ -270,22 +270,13 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
     },
     form: {
       heading: "Apply to become a member",
-      intro: "All we need is your email. The administrator reviews your request and, once approved, you receive the official KLEFF invitation. You complete your details when accepting it.",
-      steps: [
-        "Apply with your email",
-        "The administrator approves your request",
-        "Receive your invitation and complete your membership",
-      ],
-      fullNameLabel: "Full name *",
-      fullNamePlaceholder: "e.g. Alex Rivera",
+      intro: "Leave your email and we'll send you the invitation. You pay by bank transfer once we've signed you up.",
       emailLabel: "Email address *",
       emailPlaceholder: "you@email.com",
-      phoneLabel: "Phone (optional)",
-      phonePlaceholder: "+34 600 000 000",
-      notesLabel: "Anything you'd like to share? (optional)",
-      notesPlaceholder: "How you found KLEFF, favourite games…",
-      privacyBefore: "By applying, I acknowledge the ",
+      consentBefore: "I have read the ",
       privacyLink: "privacy policy",
+      consentBetween: " and I accept the ",
+      termsLink: "terms and conditions",
       submit: "Apply for membership",
       submitting: "Sending application…",
       submittedTitle: "Application received!",
@@ -296,8 +287,29 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
       alreadyMemberDesc: "You can sign in directly to your member area using your email and password.",
       loginLink: "Go to member login",
       errRequired: "Please enter a valid email address.",
-      errPrivacy: "Please accept the privacy policy before submitting.",
+      errPrivacy: "You need to accept the privacy policy and the terms and conditions.",
       errGeneric: "Could not send your application. Please try again.",
+    },
+    faq: {
+      heading: "Frequently asked questions",
+      items: [
+        {
+          question: "Do I have to be a member to take part in a KLEFF event?",
+          answer: "No. Recurring activities are open to everyone, member or not. Joining KLEFF as a member adds the benefits described on this page.",
+        },
+        {
+          question: "Does the fee renew automatically?",
+          answer: "No. It lasts one year from the day you join, with no automatic renewal.",
+        },
+        {
+          question: "How and when do I pay?",
+          answer: "By bank transfer, once we've signed you up as a member.",
+        },
+        {
+          question: "How long does the invitation take?",
+          answer: "A person on the KLEFF team reviews each request. They're usually approved within 48 hours.",
+        },
+      ],
     },
     footerLink: "Become a member",
   },

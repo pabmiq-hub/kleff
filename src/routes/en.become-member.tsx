@@ -25,6 +25,10 @@ export const Route = createFileRoute("/en/become-member")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap",
+      },
       { rel: "canonical", href: "https://kleff.es/en/become-member" },
       { rel: "alternate", hrefLang: "es", href: "https://kleff.es/hazte-socio" },
       { rel: "alternate", hrefLang: "ca", href: "https://kleff.es/ca/fer-se-soci" },

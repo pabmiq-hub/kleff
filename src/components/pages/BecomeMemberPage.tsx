@@ -1,26 +1,36 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, CheckCircle2, Dices, ExternalLink, Gift, Lightbulb, MessageCircle, Store, Ticket, Vote } from "lucide-react";
+import { ArrowRight, CheckCircle2, ExternalLink } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/I18nProvider";
-import type { Locale } from "@/i18n/config";
+import { localizedPath, type Locale } from "@/i18n/config";
 import { formatDiscountPercent, membershipApplicationSchema, type PartnerDiscount } from "@/lib/membership";
 import { submitMembershipApplication } from "@/lib/membership.functions";
 import { becomeMemberCopy } from "./becomeMemberCopy";
-import { KleffDieIllustration } from "./KleffDieIllustration";
+import heroArt from "@/assets/socios/hero.svg";
+import shopArt from "@/assets/socios/tiendas.svg";
+import estacioArt from "@/assets/socios/estacio.svg";
+import rentalArt from "@/assets/socios/alquiler.svg";
+import libraryArt from "@/assets/socios/ludoteca.svg";
+import raffleArt from "@/assets/socios/sorteo.svg";
+import chatArt from "@/assets/socios/whatsapp.svg";
+import activitiesArt from "@/assets/socios/actividades.svg";
+import priorityArt from "@/assets/socios/prioritario.svg";
+
+const primaryButton =
+  "inline-flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-coral bg-coral px-9 text-lg font-bold text-white transition-colors hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60 sm:w-auto";
 
 export function BecomeMemberPage({ partners, localeOverride }: { partners: PartnerDiscount[]; localeOverride?: Locale }) {
-  const { locale: detectedLocale, href } = useI18n();
+  const { locale: detectedLocale } = useI18n();
   const locale = localeOverride ?? detectedLocale;
   const c = becomeMemberCopy[locale];
+  const { savings, games, community, voice } = c.groups;
   const submitFn = useServerFn(submitMembershipApplication);
   const [submitting, setSubmitting] = useState(false);
   const [email, setEmail] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [resultStatus, setResultStatus] = useState<"submitted" | "already_pending" | "already_member" | null>(null);
@@ -30,6 +40,7 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
     setError(null);
     const parsed = membershipApplicationSchema.safeParse({ email, locale, website });
     if (!parsed.success) { setError(c.form.errRequired); return; }
+    if (!accepted) { setError(c.form.errPrivacy); return; }
     setSubmitting(true);
     try {
       const res = await submitFn({ data: parsed.data });
@@ -42,102 +53,96 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
     <div className="min-h-screen bg-cream text-ink flex flex-col">
       <SiteHeader />
       <main className="flex-1 pt-24 md:pt-28">
-        <section className="mx-auto max-w-6xl px-5 sm:px-8 py-12 md:py-20">
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-center">
-            <div className="space-y-6">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-coral-deep">{c.eyebrow}</p>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight leading-[1.12]">{c.title}</h1>
-              <p className="max-w-xl text-lg text-ink/70 leading-relaxed">{c.subtitle}</p>
-              <a href="#solicitar-alta" className="inline-flex items-center gap-3 rounded-lg bg-coral px-6 py-3.5 font-bold text-ink transition-colors hover:bg-coral/80">
-                {c.heroCta}<ArrowRight className="h-4 w-4" />
-              </a>
-            </div>
-            <div className="relative rounded-2xl border border-ink/15 bg-white/70 p-8 sm:p-10">
-              <KleffDieIllustration className="mx-auto mb-6 h-28 w-28" />
-              <div className="flex justify-center items-baseline gap-2">
-                <span className="font-display text-6xl font-bold">{c.feeAmount}</span>
-                <span className="text-lg text-ink/65">{c.feePeriod}</span>
-              </div>
-              <p className="mt-4 text-center text-sm leading-relaxed text-ink/70">{c.feeNote}</p>
-            </div>
+        <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-8 sm:px-8 md:py-14 lg:grid-cols-2">
+          <div>
+            <h1 className="text-balance font-display text-[2.6rem] font-black leading-[1.05] sm:text-6xl lg:text-7xl">{c.title}</h1>
+            <p className="mb-7 mt-5 max-w-lg text-lg leading-relaxed">{c.subtitle}</p>
+            <a href="#solicitar-alta" className={primaryButton}>{c.heroCta}</a>
           </div>
+          <img src={heroArt} alt={c.heroImageAlt} width={560} height={440} className="mx-auto h-auto w-full max-w-xl" />
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 sm:px-8 pb-12 md:pb-20">
-          <div className="border-t border-ink/20 pt-10 mb-10">
-            <h2 className="font-display text-3xl sm:text-4xl font-bold">{c.benefitsHeading}</h2>
-            <p className="mt-3 text-ink/65">{c.benefitsIntro}</p>
-          </div>
-          <div className="space-y-10">
-            <BenefitRow number="01" title={c.groups.savings.title}>
-              <div className="rounded-xl border border-ink/10 bg-white/60 p-5 sm:p-6">
-                <BenefitHeading icon={<Store className="h-5 w-5" />} title={c.groups.savings.partnersTitle} description={c.groups.savings.partnersDesc} />
-                {partners.length > 0 ? (
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                    {partners.map((p) => {
-                      const body = <>
-                        {p.logo_url ? <img src={p.logo_url} alt={p.nombre} width={56} height={40} loading="lazy" className="h-10 w-14 shrink-0 object-contain" /> : <Store className="h-6 w-6 shrink-0 text-ink/50" />}
-                        <span className="min-w-0 flex-1 text-sm font-semibold break-words">{p.nombre}</span>
-                        <span className="shrink-0 text-sm font-bold text-coral-deep">−{formatDiscountPercent(p.descuento_porcentaje, locale)}</span>
-                        {p.web_url && <ExternalLink className="h-3 w-3 shrink-0" />}
-                      </>;
-                      return p.web_url ? <a key={p.id} href={p.web_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 p-3">{body}</a> : <div key={p.id} className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 p-3">{body}</div>;
-                    })}
-                  </div>
-                ) : <p className="mt-4 text-sm text-ink/65">{c.groups.savings.partnersEmpty}</p>}
-              </div>
-              <BenefitCard icon={<Ticket className="h-5 w-5" />} title={c.groups.savings.estacioTitle} description={c.groups.savings.estacioDesc}>
-                <span className="mt-4 inline-block rounded-md bg-coral/15 px-3 py-1.5 text-sm font-bold text-coral-deep">{c.groups.savings.estacioBadge}</span>
-              </BenefitCard>
-            </BenefitRow>
-            <BenefitRow number="02" title={c.groups.games.title}>
-              <BenefitCard icon={<Dices className="h-5 w-5" />} title={c.groups.games.rentalsTitle} description={c.groups.games.rentalsDesc} />
-              <BenefitCard icon={<Vote className="h-5 w-5" />} title={c.groups.voice.libraryTitle} description={c.groups.voice.libraryDesc} />
-              <BenefitCard icon={<Gift className="h-5 w-5" />} title={c.groups.games.rafflesTitle} description={c.groups.games.rafflesDesc} />
-            </BenefitRow>
-            <BenefitRow number="03" title={c.groups.community.title}>
-              <BenefitCard icon={<MessageCircle className="h-5 w-5" />} title={c.groups.community.whatsappTitle} description={c.groups.community.whatsappDesc} />
-              <BenefitCard icon={<Lightbulb className="h-5 w-5" />} title={c.groups.voice.activitiesTitle} description={c.groups.voice.activitiesDesc} />
-              <BenefitCard icon={<Ticket className="h-5 w-5" />} title={c.groups.community.priorityTitle} description={c.groups.community.priorityDesc} />
-            </BenefitRow>
-          </div>
-        </section>
+        <Category title={savings.title} columns="md:grid-cols-2">
+          <Benefit art={shopArt} title={savings.partnersTitle} description={savings.partnersDesc}>
+            {partners.length > 0 ? (
+              <ul className="mt-3 space-y-2">
+                {partners.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 md:justify-center">
+                    {p.logo_url && <img src={p.logo_url} alt="" width={56} height={40} loading="lazy" className="h-10 w-14 shrink-0 object-contain" />}
+                    {p.web_url ? (
+                      <a href={p.web_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-bold underline">{p.nombre}<ExternalLink className="h-3 w-3" /></a>
+                    ) : <span className="text-sm font-bold">{p.nombre}</span>}
+                    <span className="text-sm font-bold">−{formatDiscountPercent(p.descuento_porcentaje, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-3 text-sm font-bold">{savings.partnersEmpty}</p>}
+            <p className="mt-1 text-sm font-bold">{savings.partnersSoon}</p>
+          </Benefit>
+          <Benefit art={estacioArt} title={savings.estacioTitle} description={savings.estacioDesc} />
+        </Category>
 
-        <section id="solicitar-alta" className="scroll-mt-24 bg-coral/25 border-y border-coral/30">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8 py-12 md:py-16">
-            <h2 className="font-display text-3xl sm:text-4xl font-bold">{c.form.heading}</h2>
-            <p className="mt-3 max-w-2xl text-ink/75 leading-relaxed">{c.form.intro}</p>
-            <ol className="my-8 grid gap-5 md:grid-cols-3">
-              {c.form.steps.map((step, i) => <li key={step} className="flex items-start gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-cream text-sm font-bold">{i + 1}</span>
-                <span className="pt-1 text-sm font-semibold leading-relaxed">{step}</span>
-              </li>)}
-            </ol>
-            <div className="rounded-xl border border-ink/10 bg-white/80 p-6 sm:p-8">
+        <Category title={games.title} columns="md:grid-cols-3">
+          <Benefit art={rentalArt} title={games.rentalsTitle} description={games.rentalsDesc} />
+          <Benefit art={libraryArt} title={voice.libraryTitle} description={voice.libraryDesc} />
+          <Benefit art={raffleArt} title={games.rafflesTitle} description={games.rafflesDesc} />
+        </Category>
+
+        <Category title={community.title} columns="md:grid-cols-3">
+          <Benefit art={chatArt} title={community.whatsappTitle} description={community.whatsappDesc} />
+          <Benefit art={activitiesArt} title={voice.activitiesTitle} description={voice.activitiesDesc} />
+          <Benefit art={priorityArt} title={community.priorityTitle} description={community.priorityDesc} />
+        </Category>
+
+        <section id="solicitar-alta" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-14 sm:px-8 md:pt-20">
+          <div className="grid items-center gap-8 rounded-3xl bg-coral p-6 sm:p-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:p-14">
+            <div className="text-white">
+              <h2 className="text-balance font-display text-4xl font-black leading-[1.08] sm:text-5xl">{c.form.heading}</h2>
+              <p className="mt-4 text-lg font-semibold leading-relaxed">{c.form.intro}</p>
+            </div>
+            <div className="rounded-2xl bg-white p-5 sm:p-7">
               {resultStatus ? (
                 <div role="status" className="space-y-3">
-                  <CheckCircle2 className="h-8 w-8 text-coral-deep" />
+                  <CheckCircle2 className="h-8 w-8 text-coral" />
                   <h3 className="font-display text-2xl font-bold">{resultStatus === "submitted" ? c.form.submittedTitle : resultStatus === "already_pending" ? c.form.pendingTitle : c.form.alreadyMemberTitle}</h3>
-                  <p className="text-ink/75">{resultStatus === "submitted" ? c.form.submittedDesc : resultStatus === "already_pending" ? c.form.pendingDesc : c.form.alreadyMemberDesc}</p>
+                  <p>{resultStatus === "submitted" ? c.form.submittedDesc : resultStatus === "already_pending" ? c.form.pendingDesc : c.form.alreadyMemberDesc}</p>
                   {resultStatus === "already_member" && <Link to="/login" className="inline-flex items-center gap-2 font-bold underline">{c.form.loginLink}<ArrowRight className="h-4 w-4" /></Link>}
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-4">
                   <div className="hidden" aria-hidden="true">
-                    <Label htmlFor="member-website">Website</Label>
-                    <Input id="member-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+                    <label htmlFor="member-website">Website</label>
+                    <input id="member-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
                   </div>
-                  <Label htmlFor="member-email">{c.form.emailLabel}</Label>
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <Input id="member-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={c.form.emailPlaceholder} className="h-12 flex-1 min-w-0 bg-white" aria-invalid={Boolean(error)} aria-describedby={error ? "member-error" : "member-privacy"} />
-                    <Button type="submit" disabled={submitting} className="h-12 shrink-0 rounded-lg bg-ink px-6 text-cream hover:bg-ink/85">{submitting ? c.form.submitting : c.form.submit}<ArrowRight className="ml-2 h-4 w-4" /></Button>
+                  <div>
+                    <label htmlFor="member-email" className="mb-2 block font-bold">{c.form.emailLabel}</label>
+                    <input id="member-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={c.form.emailPlaceholder} aria-invalid={Boolean(error)} aria-describedby={error ? "member-error" : undefined} className="h-14 w-full rounded-xl border-2 border-coral/50 bg-white px-4 text-base focus-visible:border-coral focus-visible:outline-2 focus-visible:outline-ink" />
                   </div>
-                  <p id="member-privacy" className="text-xs text-ink/65">{c.form.privacyBefore}<Link to={href("/privacy")} className="underline">{c.form.privacyLink}</Link>.</p>
-                  {error && <p id="member-error" role="alert" className="text-sm text-destructive">{error}</p>}
+                  <label className="flex min-h-11 items-start gap-3 text-sm">
+                    <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-coral" />
+                    <span>
+                      {c.form.consentBefore}
+                      <a href={localizedPath("/privacy", locale)} target="_blank" rel="noopener" className="underline">{c.form.privacyLink}</a>
+                      {c.form.consentBetween}
+                      <a href={localizedPath("/terms", locale)} target="_blank" rel="noopener" className="underline">{c.form.termsLink}</a>.
+                    </span>
+                  </label>
+                  {error && <p id="member-error" role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
+                  <button type="submit" disabled={submitting} className={`${primaryButton} sm:w-full`}>{submitting ? c.form.submitting : c.form.submit}</button>
                 </form>
               )}
             </div>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-3xl px-5 py-14 sm:px-8 md:py-20">
+          <h2 className="mb-3 font-display text-3xl font-black sm:text-4xl">{c.faq.heading}</h2>
+          {c.faq.items.map((item) => (
+            <details key={item.question} className="border-b border-coral/40">
+              <summary className="cursor-pointer py-5 font-display text-lg font-bold sm:text-xl">{item.question}</summary>
+              <p className="pb-5 leading-relaxed">{item.answer}</p>
+            </details>
+          ))}
         </section>
       </main>
       <SiteFooter />
@@ -145,17 +150,25 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
   );
 }
 
-function BenefitRow({ number, title, children }: { number: string; title: string; children: React.ReactNode }) {
-  return <div className="grid gap-5 border-t border-ink/15 pt-7 lg:grid-cols-[210px_minmax(0,1fr)]">
-    <div><span className="text-xs font-bold tracking-widest text-coral-deep">{number}</span><h3 className="mt-2 font-display text-2xl font-bold leading-tight">{title}</h3></div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
-  </div>;
+function Category({ title, columns, children }: { title: string; columns: string; children: React.ReactNode }) {
+  return (
+    <section className="mx-auto max-w-6xl px-5 pt-10 sm:px-8">
+      <h2 className="mb-5 font-display text-3xl font-black text-coral">{title}</h2>
+      <div className={`grid gap-4 md:gap-5 ${columns}`}>{children}</div>
+    </section>
+  );
 }
 
-function BenefitHeading({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
-  return <><div className="mb-4 text-coral-deep">{icon}</div><h4 className="font-display text-lg font-bold leading-snug">{title}</h4><p className="mt-2 text-sm text-ink/70 leading-relaxed">{description}</p></>;
-}
-
-function BenefitCard({ icon, title, description, children }: { icon: React.ReactNode; title: string; description: string; children?: React.ReactNode }) {
-  return <div className="min-w-0 rounded-xl border border-ink/10 bg-white/60 p-5 sm:p-6"><BenefitHeading icon={icon} title={title} description={description} />{children}</div>;
+/** Mobile: drawing beside the text. From md up: centred card. */
+function Benefit({ art, title, description, children }: { art: string; title: string; description: string; children?: React.ReactNode }) {
+  return (
+    <article className="group grid grid-cols-[5.5rem_minmax(0,1fr)] content-start gap-x-4 rounded-2xl border border-coral/30 bg-white p-4 transition-colors hover:border-coral md:block md:p-6 md:text-center">
+      <img src={art} alt="" width={200} height={200} loading="lazy" className="h-auto w-full transition-transform motion-safe:group-hover:-translate-y-1.5 md:mx-auto md:max-w-48" />
+      <div className="min-w-0">
+        <h3 className="mb-2 font-display text-lg font-bold leading-snug md:mt-4 md:text-xl">{title}</h3>
+        <p className="text-[0.95rem] leading-relaxed">{description}</p>
+        {children}
+      </div>
+    </article>
+  );
 }
