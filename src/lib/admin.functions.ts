@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendEmailSafe } from "@/lib/email/send.server";
 import { invitationEmail } from "@/lib/email/templates.server";
 import { inviteDecision, type InviteDecision } from "@/lib/member-invite";
+import { deleteMemberRecords, type MemberDeletionClient } from "@/lib/member-deletion";
 
 
 // ---------------- Helpers ----------------
@@ -352,27 +353,6 @@ export const deleteMember = createServerFn({ method: "POST" })
     await assertSuperAdmin(context.userId);
     if (data.userId === context.userId) throw new Error("No puedes eliminar tu propia cuenta");
 
-    // Clean up rows that are not linked by a cascading foreign key
-    const tables = [
-      "karma_perks",
-      "karma_redemptions",
-      "karma_entries",
-      "rental_requests",
-      "rentals",
-    ] as const;
-    for (const table of tables) {
-      const { error } = await supabaseAdmin.from(table).delete().eq("user_id", data.userId);
-      if (error) console.warn(`deleteMember: ${table}: ${error.message}`);
-    }
-    {
-      const { error } = await supabaseAdmin
-        .from("karma_referrals")
-        .delete()
-        .eq("referrer_id", data.userId);
-      if (error) console.warn(`deleteMember: karma_referrals: ${error.message}`);
-    }
-
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
-    if (error) throw new Error(error.message);
+    await deleteMemberRecords(supabaseAdmin as unknown as MemberDeletionClient, data.userId);
     return { success: true };
   });
