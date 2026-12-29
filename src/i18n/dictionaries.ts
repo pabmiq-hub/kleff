@@ -450,8 +450,8 @@ const es: Dict = {
       "Acceso a un canal exclusivo de socios, propuestas de mejora y voto en las actividades anuales.",
     memberCtaTitle: "¿Listo para hacerte socio?",
     memberCtaBody:
-      "Estamos terminando de definir la cuota anual y los pasos para apuntarse. Déjanos tu correo y te avisamos en cuanto abramos las inscripciones.",
-    memberCta: "Quiero más info",
+      "La cuota es de 25 € al año, de fecha a fecha y sin renovación automática. Solicita el alta con tu correo y te enviamos la invitación.",
+    memberCta: "Hazte socio",
   },
   media: {
     eyebrow: "Media",
@@ -747,8 +747,8 @@ const en: Dict = {
       "Access to a members-only channel, suggestions space and voting on yearly activities.",
     memberCtaTitle: "Ready to become a member?",
     memberCtaBody:
-      "We're finalising the annual fee and the steps to sign up. Drop us your email and we'll let you know as soon as memberships open.",
-    memberCta: "I want more info",
+      "Membership is €25 a year from the day you join, with no automatic renewal. Apply with your email and we'll send you the invitation.",
+    memberCta: "Become a member",
   },
   media: {
     eyebrow: "Media",
@@ -1044,8 +1044,8 @@ const ca: Dict = {
       "Accés a un canal exclusiu de socis, propostes de millora i vot en les activitats anuals.",
     memberCtaTitle: "A punt per fer-te soci?",
     memberCtaBody:
-      "Estem acabant de definir la quota anual i els passos per apuntar-s'hi. Deixa'ns el teu correu i t'avisem quan obrim les inscripcions.",
-    memberCta: "Vull més info",
+      "La quota és de 25 € l'any, de data a data i sense renovació automàtica. Sol·licita l'alta amb el teu correu i t'enviarem la invitació.",
+    memberCta: "Fes-te soci",
   },
   media: {
     eyebrow: "Media",

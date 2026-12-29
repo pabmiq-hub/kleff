@@ -3,9 +3,15 @@ import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import logoAsset from "@/assets/kleff-logo-white.png.asset.json";
 const logo = logoAsset.url;
+import { becomeMemberCopy } from "@/components/pages/becomeMemberCopy";
 import { useI18n, stripLocaleFromPath } from "@/i18n/I18nProvider";
 import { LOCALES, LOCALE_SHORT, type Locale } from "@/i18n/config";
 import { useLocation, useRouterState } from "@tanstack/react-router";
+
+// Activity pages keep the "join" (Meetup) button instead of the membership one.
+const ACTIVITY_PATHS =
+  /^\/(slow-friending|slow-friending-ludico|slow-friending-ludic|guia-slow-friending|slow-friending-guide|juegos-slow-friending|jocs-slow-friending|slow-friending-games|solidario|reglas-torneo-mario-kart|inscripcion|verificar)(\/|$)/;
+const MEMBER_PATHS = /^\/(hazte-socio|fer-se-soci|become-member)\/?$/;
 
 export function SiteHeader() {
   const { t, locale, href, hrefFor } = useI18n();
@@ -29,6 +35,11 @@ export function SiteHeader() {
       return d?.kind === "post" ? d.post?.paths : undefined;
     },
   });
+  const isActivity = ACTIVITY_PATHS.test(logicalPath);
+  const showCta = !MEMBER_PATHS.test(logicalPath);
+  const ctaHref = isActivity ? "https://www.meetup.com/es-es/kleff-bcn/" : href("/become-member");
+  const ctaLabel = isActivity ? t.nav.join : becomeMemberCopy[locale].footerLink;
+  const ctaTarget = isActivity ? { target: "_blank", rel: "noopener noreferrer" } : {};
   const switchHref = (l: Locale) => postPaths?.[l] ?? hrefFor(logicalPath, l);
 
   return (
@@ -57,15 +68,26 @@ export function SiteHeader() {
 
         <div className="hidden lg:flex items-center gap-4">
           <LanguageSwitcher current={locale} buildHref={switchHref} />
-          <a
-            href="https://www.meetup.com/es-es/kleff-bcn/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center rounded-xl bg-coral text-cream border-2 border-ink px-5 py-2.5 text-sm font-bold shadow-tactile-sm hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
-          >
-            {t.nav.join}
-          </a>
+          {showCta && (
+            <a
+              href={ctaHref}
+              {...ctaTarget}
+              className="inline-flex items-center justify-center rounded-xl bg-coral text-cream border-2 border-ink px-5 py-2.5 text-sm font-bold shadow-tactile-sm hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
+            >
+              {ctaLabel}
+            </a>
+          )}
         </div>
+
+        {showCta && (
+          <a
+            href={ctaHref}
+            {...ctaTarget}
+            className="lg:hidden ml-auto mr-3 inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-xl bg-coral text-cream border-2 border-ink px-3.5 text-sm font-bold shadow-tactile-sm"
+          >
+            {ctaLabel}
+          </a>
+        )}
 
         <button
           onClick={() => setOpen((v) => !v)}
@@ -91,16 +113,8 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
-            <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/60">
+            <div className="flex items-center mt-4 pt-4 border-t border-border/60">
               <LanguageSwitcher current={locale} buildHref={switchHref} />
-              <a
-                href="https://www.meetup.com/es-es/kleff-bcn/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center rounded-full bg-coral text-primary-foreground px-5 py-2.5 text-sm font-semibold"
-              >
-                {t.nav.join}
-              </a>
             </div>
           </nav>
         </div>

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { becomeMemberCopy } from "./becomeMemberCopy";
 import { ArrowRight, Calendar, Globe2, Sparkles, Dice5, ExternalLink } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useRouterState } from "@tanstack/react-router";
@@ -366,11 +367,18 @@ export function AboutPage() {
               )}
             </EditableText>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
+              <Link
+                to={href("/become-member")}
+                className="inline-flex items-center gap-2 rounded-2xl bg-coral text-cream border-2 border-ink px-6 py-3.5 text-sm font-bold shadow-tactile-sm hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+              >
+                {becomeMemberCopy[locale].footerLink}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
               <a
                 href="https://www.meetup.com/es-ES/kleff-bcn/events/?type=upcoming"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-2xl bg-coral text-cream border-2 border-ink px-6 py-3.5 text-sm font-bold shadow-tactile-sm hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+                className="inline-flex items-center gap-2 rounded-2xl bg-cream text-ink border-2 border-ink px-6 py-3.5 text-sm font-bold hover:bg-coral/15 transition-colors"
               >
                 {locale === "en" ? "See upcoming events" : locale === "ca" ? "Veure pròxims esdeveniments" : "Ver próximos eventos"}
                 <ExternalLink className="h-4 w-4" />

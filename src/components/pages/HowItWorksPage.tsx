@@ -12,7 +12,6 @@ import {
   Tag,
   Star,
   ArrowRight,
-  Mail,
   Crown,
   Skull,
   Hexagon,
@@ -204,8 +203,20 @@ function BenefitFlipCard({
   );
 }
 
+// Texts from before membership opened. A copy saved in the CMS with one of
+// these values is outdated, so the current dictionary text is shown instead.
+const OUTDATED_MEMBER_COPY = new Set<string>([
+  "Estamos terminando de definir la cuota anual y los pasos para apuntarse. Déjanos tu correo y te avisamos en cuanto abramos las inscripciones.",
+  "Quiero más info",
+  "We're finalising the annual fee and the steps to sign up. Drop us your email and we'll let you know as soon as memberships open.",
+  "I want more info",
+  "Estem acabant de definir la quota anual i els passos per apuntar-s'hi. Deixa'ns el teu correu i t'avisem quan obrim les inscripcions.",
+  "Vull més info",
+]);
+const current = (value: unknown) => (typeof value === "string" && OUTDATED_MEMBER_COPY.has(value) ? "" : value);
+
 export function HowItWorksPage() {
-  const { t, locale } = useI18n();
+  const { t, locale, href } = useI18n();
   const hero = useSectionContent("how.hero");
   const [flipped, setFlipped] = useState<number | null>(null);
 
@@ -422,15 +433,14 @@ export function HowItWorksPage() {
             <h3 className="text-2xl sm:text-3xl font-display font-semibold leading-tight">
               {or(member.ctaTitle, t.how.memberCtaTitle)}
             </h3>
-            <p className="mt-4 text-cream/80 leading-relaxed">{or(member.ctaBody, t.how.memberCtaBody)}</p>
-            <a
-              href="mailto:hola@kleff.es?subject=Quiero%20hacerme%20socio%20de%20KLEFF"
+            <p className="mt-4 text-cream/80 leading-relaxed">{or(current(member.ctaBody) as typeof member.ctaBody, t.how.memberCtaBody)}</p>
+            <Link
+              to={href("/become-member")}
               className="mt-7 inline-flex items-center justify-center gap-2 rounded-2xl bg-coral text-cream border-2 border-cream px-7 py-4 text-base font-bold shadow-tactile hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-tactile-sm transition-all"
             >
-              <Mail className="h-5 w-5" />
-              {or(member.ctaLabel, t.how.memberCta)}
+              {or(current(member.ctaLabel) as typeof member.ctaLabel, t.how.memberCta)}
               <ArrowRight className="h-5 w-5" />
-            </a>
+            </Link>
           </div>
         </div>
       </section>
