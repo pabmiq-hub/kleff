@@ -366,17 +366,17 @@ const es: Dict = {
     eyebrow: "Cómo funciona",
     title: "Así funciona KLEFF",
     intro:
-      "Somos una asociación sin ánimo de lucro. Las actividades recurrentes son gratuitas, pero el espacio que nos cede l'Estació Espai Gastronòmic pide una consumición mínima de 4€ al iniciar la actividad. Así apoyamos al local que nos abre las puertas cada semana.",
+      "Somos una asociación sin ánimo de lucro. Las actividades recurrentes son gratuitas, pero el espacio que nos cede l'Estació Espai Gastronòmic pide hacer una consumición al iniciar la actividad. Así apoyamos al local que nos abre las puertas cada semana.",
     nonProfitTitle: "Asociación sin ánimo de lucro",
     nonProfitBody:
       "KLEFF se constituye formalmente como asociación sin finalidad de lucro. Todo lo que generamos vuelve a la comunidad: ludoteca, eventos especiales y colaboraciones.",
-    consumptionBadge: "4€ de consumición · gratis la actividad",
+    consumptionBadge: "Consumición al iniciar · actividad gratuita",
     howItWorksTitle: "Vienes solo, en pareja o con amigos. Da igual.",
     howItWorksBody:
       "No necesitas reservar mesa ni traer a nadie. Si vienes solo, te emparejan con gente buscando mesa, te recomiendan un juego según tus ganas y te lo explican si no lo conoces. En 10 minutos estás riéndote con desconocidos.",
     step1Title: "Llegas",
     step1Body:
-      "Entras en l'Estació Espai Gastronòmic. Pides una bebida (esa es la consumición de 4€) o algo de picar. Un miembro del #TeamKLEFF te recibe en la recepción.",
+      "Entras en l'Estació Espai Gastronòmic. El espacio pide hacer una consumición al iniciar la actividad: una bebida o algo de picar. Un miembro del #TeamKLEFF te recibe en la recepción.",
     step2Title: "Encuentras mesa",
     step2Body:
       "Si vienes sin compañía, te emparejamos con gente buscando mesa, recomendamos un juego según tus preferencias y te lo explicamos si no lo conoces.",
@@ -663,17 +663,17 @@ const en: Dict = {
     eyebrow: "How it works",
     title: "How KLEFF works",
     intro:
-      "We're a non-profit association. Our recurring activities are free, but the venue that hosts us — l'Estació Espai Gastronòmic — asks for a small minimum order of €4 when the activity starts. That's how we support the place that opens its doors to us every week.",
+      "We're a non-profit association. Our recurring activities are free, but the venue that hosts us — l'Estació Espai Gastronòmic — asks you to order a drink or something to eat when the activity starts. That's how we support the place that opens its doors to us every week.",
     nonProfitTitle: "Non-profit association",
     nonProfitBody:
       "KLEFF is formally constituted as a non-profit association. Everything we generate goes back to the community: game library, special events and collaborations.",
-    consumptionBadge: "€4 minimum order · activity is free",
+    consumptionBadge: "Order when you arrive · activity is free",
     howItWorksTitle: "Come alone, as a couple or with friends. Doesn't matter.",
     howItWorksBody:
       "No need to book a table or bring anyone. The #TeamKLEFF (red shirts) welcomes you, helps you find a table to start a game or pairs you with other people who want to play. Within 10 minutes you're laughing with strangers.",
     step1Title: "You arrive",
     step1Body:
-      "Walk into l'Estació Espai Gastronòmic. Order a drink (€4 minimum order) or something to snack on. A member of #TeamKLEFF welcomes you at the reception.",
+      "Walk into l'Estació Espai Gastronòmic. The venue asks you to order a drink or something to snack on when the activity starts. A member of #TeamKLEFF welcomes you at the reception.",
     step2Title: "You find a table",
     step2Body:
       "The #TeamKLEFF (red shirts) is here to help. They pair you with people looking for a table, recommend a game based on your mood and explain the rules if you don't know it.",
@@ -960,17 +960,17 @@ const ca: Dict = {
     eyebrow: "Com funciona",
     title: "Així funciona KLEFF",
     intro:
-      "Som una associació sense ànim de lucre. Les activitats recurrents són gratuïtes, però l'espai que ens cedeix l'Estació Espai Gastronòmic demana una consumició mínima de 4€ a l'inici de l'activitat. Així donem suport al local que ens obre les portes cada setmana.",
+      "Som una associació sense ànim de lucre. Les activitats recurrents són gratuïtes, però l'espai que ens cedeix l'Estació Espai Gastronòmic demana fer una consumició a l'inici de l'activitat. Així donem suport al local que ens obre les portes cada setmana.",
     nonProfitTitle: "Associació sense ànim de lucre",
     nonProfitBody:
       "KLEFF es constitueix formalment com a associació sense finalitat de lucre. Tot el que generem torna a la comunitat: ludoteca, esdeveniments especials i col·laboracions.",
-    consumptionBadge: "4€ de consumició · activitat gratuïta",
+    consumptionBadge: "Consumició a l'inici · activitat gratuïta",
     howItWorksTitle: "Vens sol, en parella o amb amics. Tant és.",
     howItWorksBody:
       "No cal reservar taula ni portar ningú. El #TeamKLEFF (samarreta vermella) et rep, t'ajuda a trobar taula per començar una partida o t'aparella amb altra gent amb ganes de jugar. En 10 minuts ja estàs rient amb desconeguts.",
     step1Title: "Arribes",
     step1Body:
-      "Entres a l'Estació Espai Gastronòmic. Demanes una beguda (això és la consumició de 4€) o alguna cosa per picar. Un membre del #TeamKLEFF et rep a la recepció.",
+      "Entres a l'Estació Espai Gastronòmic. L'espai demana fer una consumició a l'inici de l'activitat: una beguda o alguna cosa per picar. Un membre del #TeamKLEFF et rep a la recepció.",
     step2Title: "Trobes taula",
     step2Body:
       "El #TeamKLEFF (samarreta vermella) hi és per ajudar-te. T'aparellen amb gent que busca taula, et recomanen un joc segons les teves ganes i te l'expliquen si no el coneixes.",

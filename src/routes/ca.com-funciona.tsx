@@ -10,7 +10,7 @@ export const Route = createFileRoute("/ca/com-funciona")({
       {
         name: "description",
         content:
-          "Així funciona KLEFF: activitats gratuïtes, 4€ de consumició, comunitats de Blood on the Clocktower, Catan, Unmatched i més. Fes-te soci i gaudeix d'avantatges exclusius.",
+          "Així funciona KLEFF: activitats gratuïtes, consumició a l'inici de l'activitat, comunitats de Blood on the Clocktower, Catan, Unmatched i més. Fes-te soci i gaudeix d'avantatges exclusius.",
       },
       { property: "og:title", content: "Com funciona — KLEFF" },
       {
