@@ -68,6 +68,7 @@ export const memberAreaDict = {
           title: "1. Quién puede alquilar",
           paragraphs: [
             "Solo socios y socias de KLEFF con cuenta activa. El alquiler es personal: quien lo solicita es responsable del juego hasta que lo devuelve.",
+            "El alquiler es gratuito para socios y socias: está incluido en la cuota.",
           ],
         },
         {
@@ -114,7 +115,7 @@ export const memberAreaDict = {
         {
           title: "7. Pérdidas y daños",
           paragraphs: [
-            "Si falta alguna pieza, el juego se daña o se pierde, avisa al equipo cuanto antes para acordar la solución con los organizadores.",
+            "Si falta alguna pieza, el juego se daña o se pierde, avisa al equipo cuanto antes. Quien lo alquiló debe reponer el juego o abonar su valor.",
           ],
         },
         {
@@ -179,6 +180,7 @@ export const memberAreaDict = {
           title: "1. Qui pot llogar",
           paragraphs: [
             "Només socis i sòcies de KLEFF amb compte actiu. El lloguer és personal: qui el sol·licita és responsable del joc fins que el torna.",
+            "El lloguer és gratuït per a socis i sòcies: està inclòs a la quota.",
           ],
         },
         {
@@ -225,7 +227,7 @@ export const memberAreaDict = {
         {
           title: "7. Pèrdues i danys",
           paragraphs: [
-            "Si falta alguna peça, el joc es fa malbé o es perd, avisa l'equip com més aviat millor per acordar la solució amb els organitzadors.",
+            "Si falta alguna peça, el joc es fa malbé o es perd, avisa l'equip com més aviat millor. Qui el va llogar ha de reposar el joc o abonar-ne el valor.",
           ],
         },
         {
@@ -290,6 +292,7 @@ export const memberAreaDict = {
           title: "1. Who can rent",
           paragraphs: [
             "Only KLEFF members with an active account. Rentals are personal: whoever requests the game is responsible for it until it's returned.",
+            "Rentals are free for members: they're included in the membership fee.",
           ],
         },
         {
@@ -336,7 +339,7 @@ export const memberAreaDict = {
         {
           title: "7. Loss and damage",
           paragraphs: [
-            "If a piece is missing, or the game is damaged or lost, tell the team as soon as possible to agree on a solution with the organisers.",
+            "If a piece is missing, or the game is damaged or lost, tell the team as soon as possible. Whoever rented it must replace the game or pay its value.",
           ],
         },
         {
