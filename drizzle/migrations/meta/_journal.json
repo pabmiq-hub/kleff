@@ -176,6 +176,13 @@
       "when": 1798624957774,
       "tag": "0024_member_onboarding_state",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798625375381,
+      "tag": "0025_rental_requests_server_only_insert",
+      "breakpoints": true
     }
   ]
 }
