@@ -7,6 +7,7 @@ import {
   searchLudoyaUsers,
   searchLudoyaBoardgames,
   listLudoyaMatches,
+  listLudoyaPastMatches,
   createLudoyaMatch,
 } from "@/lib/ludoya.server";
 
@@ -114,6 +115,11 @@ export const listKleffMatches = createServerFn({ method: "GET" })
     return await listLudoyaMatches();
   });
 
+/** Actividad ya celebrada (solo la usa el calendario). */
+export const listKleffPastMatches = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => ({ matches: await listLudoyaPastMatches() }));
+
 const createMatchSchema = z.object({
   title: z.string().min(2).max(120),
   scheduledAt: z.string().min(4),
@@ -201,5 +207,3 @@ async function claimLudoyaMatchKarma(
     return { claimed: false, reason: (e as Error).message };
   }
 }
-
-

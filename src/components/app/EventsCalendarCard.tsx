@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { listKleffMatches } from "@/lib/ludoya.functions";
+import { listKleffMatches, listKleffPastMatches } from "@/lib/ludoya.functions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, CalendarDays, MapPin, Users, ExternalLink, Trophy, Dice5, Layers } from "lucide-react";
@@ -41,6 +41,7 @@ export function EventsCalendarCard() {
   const t = TEXT[locale as keyof typeof TEXT] ?? TEXT.es;
   const tag = LOCALE_TAG[locale] ?? "es-ES";
   const listFn = useServerFn(listKleffMatches);
+  const pastFn = useServerFn(listKleffPastMatches);
 
   const [items, setItems] = useState<UiMatch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,8 +52,13 @@ export function EventsCalendarCard() {
   useEffect(() => {
     void (async () => {
       try {
-        const r = await listFn({ data: undefined as never });
-        setItems((r.matches ?? []) as UiMatch[]);
+        const [next, past] = await Promise.all([
+          listFn({ data: undefined as never }),
+          // Si falla el historial, se siguen viendo los próximos.
+          pastFn({ data: undefined as never }).catch(() => ({ matches: [] })),
+        ]);
+        const all = [...(past.matches ?? []), ...(next.matches ?? [])] as UiMatch[];
+        setItems([...new Map(all.map((m) => [m.id, m])).values()]);
       } catch {
         /* ignore */
       } finally {
@@ -79,6 +85,9 @@ export function EventsCalendarCard() {
 
   const monthHasNext = useMemo(() => {
     const next = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+    // Siempre se puede volver hasta el mes actual, haya o no actividades.
+    const now = new Date();
+    if (next <= new Date(now.getFullYear(), now.getMonth(), 1)) return true;
     return [...byDay.keys()].some((k) => new Date(k + "T00:00:00").getTime() >= next.getTime());
   }, [byDay, cursor]);
 
@@ -182,7 +191,7 @@ export function EventsCalendarCard() {
           })}
         </div>
         <p className="text-xs text-muted-foreground mt-2">
-          {loading ? t.loading : byDay.size === 0 ? t.none : null}
+          {loading ? t.loading : [...byDay.keys()].some((k) => k.startsWith(dayKey(cursor).slice(0, 7))) ? null : t.none}
         </p>
       </div>
 

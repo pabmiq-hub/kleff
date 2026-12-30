@@ -189,6 +189,38 @@ function extraParentIds(): string[] {
   return raw.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
+/**
+ * Actividad ya celebrada, para el calendario. Ludoya solo la envía si se pide
+ * con pastLimit; con includeSubEvents llega todo en una petición (la API limita
+ * las peticiones por minuto).
+ */
+export async function listLudoyaPastMatches(): Promise<LudoyaMatch[]> {
+  try {
+    const get = (pastLimit: string) =>
+      ludoyaFetch(`/events?${new URLSearchParams({ pastLimit, includeSubEvents: "true" })}`);
+    let res = await get("300");
+    // La documentación no fija un máximo; si lo hubiera, 100 es un valor probado.
+    if (res.status === 400) res = await get("100");
+    if (!res.ok) {
+      console.error(`[ludoya] past events: HTTP ${res.status}`);
+      return [];
+    }
+    const json = (await res.json()) as any;
+    const raw: any[] = json?.pastEvents?.elements ?? json?.pastEvents ?? [];
+    const now = Date.now();
+    return raw
+      .filter((e) => e?.id && !e.canceled)
+      .map((e) => mapRawEvent(e))
+      .filter((m) => {
+        const end = Date.parse(m.endsAt ?? m.scheduledAt ?? "");
+        return !Number.isNaN(end) && end < now;
+      });
+  } catch (e) {
+    console.error("[ludoya] past events:", e);
+    return [];
+  }
+}
+
 export async function listLudoyaMatches(): Promise<{ matches: LudoyaMatch[]; endpointOk: boolean; lastError?: string }> {
   try {
     const q = new URLSearchParams({ pagination: "100,0" });
