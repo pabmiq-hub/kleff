@@ -30,6 +30,7 @@ const DELETE_TARGETS: ReadonlyArray<readonly [table: string, column: string, opt
   ["id_document_audit", "accessed_by"],
   ["cuotas_socios", "socio_id", true],
   ["member_profiles", "user_id"],
+  ["member_state", "user_id"],
   ["user_roles", "user_id"],
 ];
 

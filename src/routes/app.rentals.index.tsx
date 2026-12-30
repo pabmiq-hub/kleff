@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { listRentalGames, createRentalRequest, getRentalSettings } from "@/lib/rental.functions";
@@ -19,6 +19,8 @@ import { LocationBadge, type LocationFields } from "@/components/ludoteca/Locati
 import { upcomingGameNights, toISODate } from "@/lib/gameNights";
 import { useAppLocale } from "@/i18n/app-i18n";
 import { rentalsDict, localeToIntl } from "@/i18n/app/rentals";
+import { memberAreaDict } from "@/i18n/app/memberArea";
+import { useMemberArea } from "@/components/app/MemberAreaProvider";
 
 export const Route = createFileRoute("/app/rentals/")({
   component: RentalsCatalog,
@@ -103,6 +105,9 @@ function GameCard({
   const { locale } = useAppLocale();
   const t = rentalsDict[locale];
   const intlLocale = localeToIntl(locale);
+  const { area } = useMemberArea();
+  // Sin condiciones aceptadas no se puede solicitar (el servidor también lo impide).
+  const mustAcceptTerms = area !== null && !area.rentalTermsAccepted;
   const [open, setOpen] = useState(false);
   const [pickupISO, setPickupISO] = useState(toISODate(upcoming[0]));
   const [acceptWaitlist, setAcceptWaitlist] = useState(false);
@@ -147,6 +152,11 @@ function GameCard({
           {t.catalog.copiesTotal(game.total_copies ?? 1)}
         </p>
         <div className="mt-auto pt-3">
+          {mustAcceptTerms ? (
+            <Button asChild variant="outline" className="w-full whitespace-normal h-auto py-2">
+              <Link to="/app/rentals/terms">{memberAreaDict[locale].terms.cardCta}</Link>
+            </Button>
+          ) : (
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button className="w-full">{t.catalog.requestButton}</Button>
@@ -198,6 +208,7 @@ function GameCard({
               </form>
             </DialogContent>
           </Dialog>
+          )}
         </div>
       </div>
     </div>

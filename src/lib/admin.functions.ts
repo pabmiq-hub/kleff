@@ -3,7 +3,6 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendEmailSafe } from "@/lib/email/send.server";
-import { invitationEmail } from "@/lib/email/templates.server";
 import { inviteDecision, type InviteDecision } from "@/lib/member-invite";
 import { deleteMemberRecords, type MemberDeletionClient } from "@/lib/member-deletion";
 
@@ -176,6 +175,7 @@ export const acceptInvitation = createServerFn({ method: "POST" })
     }
 
     // Insert profile (admin client bypasses RLS)
+    const memberNumber = await nextMemberNumber();
     const { error: profileErr } = await supabaseAdmin.from("profiles").insert({
       id: userId,
       username: data.username,
@@ -185,7 +185,7 @@ export const acceptInvitation = createServerFn({ method: "POST" })
       gender: data.gender,
       id_document_encrypted: ciphertext,
       id_document_nonce: nonce,
-      member_number: await nextMemberNumber(),
+      member_number: memberNumber,
       ludoya_username: ludoyaUsername,
       preferred_locale: data.locale ?? "es",
     });
@@ -220,6 +220,24 @@ export const acceptInvitation = createServerFn({ method: "POST" })
       .update({ accepted_at: new Date().toISOString(), accepted_by: userId })
       .eq("id", invite.id);
 
+    // Correo de bienvenida en el idioma que eligió al crear la cuenta.
+    const { memberWelcomeEmail } = await import("@/lib/email/member-emails.server");
+    const { MEMBERS_WHATSAPP_URL } = await import("@/lib/member-area.server");
+    const origin = process.env["SITE_URL"] || "https://kleff.es";
+    const welcome = memberWelcomeEmail({
+      fullName: data.fullName,
+      memberNumber,
+      locale: data.locale ?? "es",
+      appUrl: `${origin}/app`,
+      whatsappUrl: MEMBERS_WHATSAPP_URL,
+    });
+    await sendEmailSafe({
+      to: invite.email,
+      subject: welcome.subject,
+      html: welcome.html,
+      tags: [{ name: "type", value: "member-welcome" }],
+    });
+
     return { success: true, email: invite.email, ludoyaLinked: !!ludoyaUsername, ludoyaInvite };
   });
 
@@ -231,13 +249,14 @@ export const createInvitation = createServerFn({ method: "POST" })
     z
       .object({
         email: z.string().email().max(255).toLowerCase(),
+        locale: z.enum(["es", "ca", "en"]).default("es"),
       })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.userId);
     const { issueMemberInvitation } = await import("@/lib/member-invite.server");
-    return issueMemberInvitation(data.email, context.userId);
+    return issueMemberInvitation(data.email, context.userId, { locale: data.locale });
   });
 
 // ---------------- Admin: list invitations ----------------
@@ -248,7 +267,7 @@ export const listInvitations = createServerFn({ method: "POST" })
     await assertSuperAdmin(context.userId);
     const { data, error } = await supabaseAdmin
       .from("invitations")
-      .select("id, email, expires_at, accepted_at, revoked_at, created_at")
+      .select("id, email, locale, expires_at, accepted_at, revoked_at, created_at")
       .order("created_at", { ascending: false })
       .limit(200);
     if (error) throw new Error(error.message);

@@ -8,6 +8,7 @@ import { useAppLocale } from "@/i18n/app-i18n";
 import { commonDict } from "@/i18n/app/common";
 import { accountDict } from "@/i18n/app/account";
 import { useKarmaEnabled } from "@/components/app/useKarmaEnabled";
+import { MemberAreaProvider } from "@/components/app/MemberAreaProvider";
 
 export const Route = createFileRoute("/app")({
   head: () => ({
@@ -45,6 +46,7 @@ function AppLayout() {
   };
 
   return (
+    <MemberAreaProvider>
     <div className="min-h-screen bg-cream-deep flex flex-col md:flex-row">
       <aside className="md:w-64 md:shrink-0 bg-card border-b-2 md:border-b-0 md:border-r-2 border-ink p-4 md:p-6 flex md:flex-col gap-2 md:sticky md:top-0 md:h-screen z-30 md:overflow-y-auto">
 
@@ -97,7 +99,7 @@ function AppLayout() {
         </main>
       </div>
     </div>
-
+    </MemberAreaProvider>
   );
 }
 

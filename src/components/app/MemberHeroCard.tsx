@@ -2,7 +2,9 @@ import { OptimizedImg } from "@/components/ui/optimized-img";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Sparkles, IdCard, ArrowRight, UserPen } from "lucide-react";
+import { Sparkles, IdCard, ArrowRight, UserPen, MessageCircle, Compass } from "lucide-react";
+import { useMemberArea } from "@/components/app/MemberAreaProvider";
+import { memberAreaDict } from "@/i18n/app/memberArea";
 import { getMyProfile } from "@/lib/profile.functions";
 import { getMyKarmaSummary } from "@/lib/karma.functions";
 import { getMyKlefferProfile } from "@/lib/kleffer-profile.functions";
@@ -56,6 +58,8 @@ const LOCALE_TAG: Record<string, string> = { es: "es-ES", ca: "ca-ES", en: "en-G
 export function MemberHeroCard() {
   const { locale } = useAppLocale();
   const t = TEXT[locale as keyof typeof TEXT] ?? TEXT.es;
+  const m = memberAreaDict[locale];
+  const { area, setGuideOpen } = useMemberArea();
   const profileFn = useServerFn(getMyProfile);
   const karmaFn = useServerFn(getMyKarmaSummary);
   const [profile, setProfile] = useState<{
@@ -195,6 +199,24 @@ export function MemberHeroCard() {
         >
           <IdCard className="h-4 w-4" /> {t.card}
         </Link>
+        {area?.whatsappUrl && (
+          <a
+            href={area.whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={m.whatsappAria}
+            className="inline-flex items-center gap-2 text-sm font-semibold rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition-colors px-3 py-1.5"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" /> {m.whatsapp}
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          className="inline-flex items-center gap-2 text-sm rounded-full bg-cream/10 hover:bg-cream/20 transition-colors px-3 py-1.5"
+        >
+          <Compass className="h-4 w-4" aria-hidden="true" /> {m.guideButton}
+        </button>
         {karmaOn && (
           <Link
             to="/app/karma"

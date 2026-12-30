@@ -169,6 +169,13 @@
       "when": 1798548099905,
       "tag": "0023_kon_games_atomic_preparation",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798624957774,
+      "tag": "0024_member_onboarding_state",
+      "breakpoints": true
     }
   ]
 }

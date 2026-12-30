@@ -100,6 +100,23 @@ export const submitMembershipApplication = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
 
+    // Aviso al equipo: un fallo de correo nunca rompe la solicitud ya guardada.
+    const { sendEmailSafe, TEAM_INBOX } = await import("@/lib/email/send.server");
+    const { membershipApplicationAlertEmail } = await import("@/lib/email/member-emails.server");
+    const origin = process.env["SITE_URL"] || "https://kleff.es";
+    const alert = membershipApplicationAlertEmail({
+      email,
+      locale: data.locale as ApplicationLocale,
+      adminUrl: `${origin}/admin/invitations`,
+    });
+    await sendEmailSafe({
+      to: TEAM_INBOX,
+      subject: alert.subject,
+      html: alert.html,
+      replyTo: email,
+      tags: [{ name: "type", value: "membership-application-alert" }],
+    });
+
     return { ok: true as const, status: "submitted" as const };
   });
 
@@ -143,14 +160,18 @@ export const approveMembershipApplication = createServerFn({ method: "POST" })
 
     const { data: app, error: fetchErr } = await supabaseAdmin
       .from("membership_applications")
-      .select("id, email, status")
+      .select("id, email, status, locale")
       .eq("id", data.id)
       .maybeSingle();
     if (fetchErr) throw new Error(fetchErr.message);
     if (!app) throw new Error("Solicitud no encontrada");
     if (app.status !== "pending") throw new Error("Esta solicitud ya fue revisada");
 
-    const invite = await issueMemberInvitation(app.email, context.userId);
+    const { asMemberLocale } = await import("@/lib/member-area");
+    const invite = await issueMemberInvitation(app.email, context.userId, {
+      locale: asMemberLocale(app.locale),
+      approved: true,
+    });
 
     const { error: updErr } = await supabaseAdmin
       .from("membership_applications")

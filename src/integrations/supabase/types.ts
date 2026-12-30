@@ -991,6 +991,7 @@ export type Database = {
           expires_at: string
           id: string
           invited_by: string
+          locale: string
           revoked_at: string | null
           token_hash: string
         }
@@ -1003,6 +1004,7 @@ export type Database = {
           expires_at: string
           id?: string
           invited_by: string
+          locale?: string
           revoked_at?: string | null
           token_hash: string
         }
@@ -1014,6 +1016,7 @@ export type Database = {
           expires_at?: string
           id?: string
           invited_by?: string
+          locale?: string
           revoked_at?: string | null
           token_hash?: string
         }
@@ -3878,6 +3881,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      member_state: {
+        Row: {
+          created_at: string
+          onboarded_at: string | null
+          rental_terms_accepted_at: string | null
+          rental_terms_version: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          onboarded_at?: string | null
+          rental_terms_accepted_at?: string | null
+          rental_terms_version?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          onboarded_at?: string | null
+          rental_terms_accepted_at?: string | null
+          rental_terms_version?: number | null
+          user_id?: string
+        }
+        Relationships: []
       }
       membership_applications: {
         Row: {

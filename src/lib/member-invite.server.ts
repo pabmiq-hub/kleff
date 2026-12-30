@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendEmailSafe } from "@/lib/email/send.server";
-import { invitationEmail } from "@/lib/email/templates.server";
+import { memberInvitationEmail } from "@/lib/email/member-emails.server";
+import type { MemberLocale } from "@/lib/member-area";
 import { inviteDecision, type InviteDecision } from "@/lib/member-invite";
 import { normalizeEmail } from "@/lib/membership";
 
@@ -36,7 +37,12 @@ export async function existingAccountForEmail(
   };
 }
 
-export async function issueMemberInvitation(rawEmail: string, invitedBy: string) {
+export async function issueMemberInvitation(
+  rawEmail: string,
+  invitedBy: string,
+  opts: { locale?: MemberLocale; approved?: boolean } = {},
+) {
+  const locale: MemberLocale = opts.locale ?? "es";
   const email = normalizeEmail(rawEmail);
   const existing = await existingAccountForEmail(email);
   if (existing.decision === "blocked") throw new Error("Ya existe un socio con ese correo");
@@ -60,6 +66,7 @@ export async function issueMemberInvitation(rawEmail: string, invitedBy: string)
       email,
       token_hash: hash,
       invited_by: invitedBy,
+      locale,
       expires_at: expiresAt,
     })
     .select("id")
@@ -67,9 +74,15 @@ export async function issueMemberInvitation(rawEmail: string, invitedBy: string)
   if (insertErr) throw new Error(insertErr.message);
 
   const origin = process.env["SITE_URL"] || "https://kleff.es";
-  const inviteUrl = `${origin}/invite/${raw}`;
+  // El enlace abre el alta directamente en el idioma del correo.
+  const inviteUrl = `${origin}/invite/${raw}${locale === "es" ? "" : `?lang=${locale}`}`;
 
-  const { subject, html } = invitationEmail({ inviteUrl, expiresAt });
+  const { subject, html } = memberInvitationEmail({
+    inviteUrl,
+    expiresAt,
+    locale,
+    approved: opts.approved === true,
+  });
   const emailResult = await sendEmailSafe({
     to: email,
     subject,

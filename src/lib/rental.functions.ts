@@ -222,6 +222,10 @@ export const createRentalRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => requestInputSchema.parse(input))
   .handler(async ({ data, context }) => {
+    // Las condiciones de alquiler vigentes deben estar aceptadas (también por llamada directa).
+    const { assertRentalTermsAccepted } = await import("@/lib/member-area.server");
+    await assertRentalTermsAccepted(context.userId);
+
     const settings = await loadSettings();
 
     // Compute pickup/return dates aligned with game nights
@@ -299,7 +303,7 @@ export const createRentalRequest = createServerFn({ method: "POST" })
     // Availability for that pickup date
     const { data: game, error: gErr } = await supabaseAdmin
       .from("bgg_games")
-      .select("total_copies")
+      .select("total_copies, title")
       .eq("id", data.gameId)
       .maybeSingle();
     if (gErr) throw new Error(gErr.message);
@@ -341,6 +345,39 @@ export const createRentalRequest = createServerFn({ method: "POST" })
       waitlist_position: waitlistPos,
     });
     if (error) throw new Error(error.message);
+
+    // Aviso al equipo por cada solicitud; un fallo de correo no anula la solicitud guardada.
+    try {
+      const { sendEmailSafe, TEAM_INBOX } = await import("@/lib/email/send.server");
+      const { rentalRequestAlertEmail } = await import("@/lib/email/member-emails.server");
+      const [{ data: member }, { data: account }] = await Promise.all([
+        supabaseAdmin.from("profiles").select("full_name, member_number").eq("id", context.userId).maybeSingle(),
+        supabaseAdmin.auth.admin.getUserById(context.userId),
+      ]);
+      const memberEmail = account?.user?.email ?? null;
+      const origin = process.env["SITE_URL"] || "https://kleff.es";
+      const alert = rentalRequestAlertEmail({
+        memberName: member?.full_name ?? memberEmail ?? "Socio",
+        memberNumber: member?.member_number ?? null,
+        memberEmail,
+        gameTitle: game.title ?? "Juego",
+        pickupDate: pickupISO,
+        returnDate: returnISO,
+        waitlistPosition: waitlistPos,
+        message: data.message ?? null,
+        adminUrl: `${origin}/admin/rentals`,
+      });
+      await sendEmailSafe({
+        to: TEAM_INBOX,
+        subject: alert.subject,
+        html: alert.html,
+        ...(memberEmail ? { replyTo: memberEmail } : {}),
+        tags: [{ name: "type", value: "rental-request-alert" }],
+      });
+    } catch (err) {
+      console.error("[rentals] aviso de solicitud:", err instanceof Error ? err.message : err);
+    }
+
     return { success: true, status, pickupDate: pickupISO, returnDate: returnISO, waitlistPosition: waitlistPos };
   });
 
@@ -553,7 +590,7 @@ export const getAdminKpis = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     await assertSuperAdmin(context.userId);
 
-    const [members, pendingInvites, pendingReq, activeRentals] = await Promise.all([
+    const [members, pendingInvites, pendingReq, activeRentals, pendingApps] = await Promise.all([
       supabaseAdmin.from("profiles").select("id", { count: "exact", head: true }),
       supabaseAdmin
         .from("invitations")
@@ -569,6 +606,10 @@ export const getAdminKpis = createServerFn({ method: "POST" })
         .from("rentals")
         .select("id", { count: "exact", head: true })
         .eq("status", "active"),
+      supabaseAdmin
+        .from("membership_applications")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending"),
     ]);
 
     return {
@@ -576,5 +617,6 @@ export const getAdminKpis = createServerFn({ method: "POST" })
       pendingInvitations: pendingInvites.count ?? 0,
       pendingRequests: pendingReq.count ?? 0,
       activeRentals: activeRentals.count ?? 0,
+      pendingApplications: pendingApps.count ?? 0,
     };
   });

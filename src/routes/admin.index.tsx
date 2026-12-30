@@ -4,7 +4,7 @@ import { adminLandingPath } from "@/lib/admin-landing";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getAdminKpis } from "@/lib/rental.functions";
-import { Users, Mail, Inbox, Dices } from "lucide-react";
+import { Users, Mail, Inbox, Dices, UserPlus } from "lucide-react";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminHome,
@@ -15,6 +15,7 @@ interface Kpis {
   pendingInvitations: number;
   pendingRequests: number;
   activeRentals: number;
+  pendingApplications: number;
 }
 
 function AdminHome() {
@@ -34,7 +35,7 @@ function AdminSummary() {
   const [kpis, setKpis] = useState<Kpis | null>(null);
 
   useEffect(() => {
-    void fn({ data: undefined as never }).then(setKpis).catch(() => setKpis({ members: 0, pendingInvitations: 0, pendingRequests: 0, activeRentals: 0 }));
+    void fn({ data: undefined as never }).then(setKpis).catch(() => setKpis({ members: 0, pendingInvitations: 0, pendingRequests: 0, activeRentals: 0, pendingApplications: 0 }));
   }, [fn]);
 
   return (
@@ -44,10 +45,11 @@ function AdminSummary() {
         <p className="text-ink/60 mt-1">Vista general del club.</p>
       </header>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <KpiCard to="/admin/members" icon={<Users className="h-5 w-5" />} label="Socios" value={kpis?.members} />
+        <KpiCard to="/admin/invitations" icon={<UserPlus className="h-5 w-5" />} label="Solicitudes de socio" value={kpis?.pendingApplications} highlight={(kpis?.pendingApplications ?? 0) > 0} />
         <KpiCard to="/admin/invitations" icon={<Mail className="h-5 w-5" />} label="Invitaciones pendientes" value={kpis?.pendingInvitations} />
-        <KpiCard to="/admin/rentals" icon={<Inbox className="h-5 w-5" />} label="Solicitudes pendientes" value={kpis?.pendingRequests} highlight={(kpis?.pendingRequests ?? 0) > 0} />
+        <KpiCard to="/admin/rentals" icon={<Inbox className="h-5 w-5" />} label="Solicitudes de alquiler" value={kpis?.pendingRequests} highlight={(kpis?.pendingRequests ?? 0) > 0} />
         <KpiCard to="/admin/rentals" icon={<Dices className="h-5 w-5" />} label="Alquileres activos" value={kpis?.activeRentals} />
       </div>
     </div>

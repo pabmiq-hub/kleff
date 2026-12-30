@@ -165,6 +165,7 @@ import { Route as AppRentalsIndexRouteImport } from './routes/app.rentals.index'
 import { Route as AppRentalsActiveRouteImport } from './routes/app.rentals.active'
 import { Route as AppRentalsHistoryRouteImport } from './routes/app.rentals.history'
 import { Route as AppRentalsRequestsRouteImport } from './routes/app.rentals.requests'
+import { Route as AppRentalsTermsRouteImport } from './routes/app.rentals.terms'
 import { Route as AuthLudoyaCallbackRouteImport } from './routes/auth.ludoya.callback'
 import { Route as CaSolidarioSlugRouteImport } from './routes/ca.solidario.$slug'
 import { Route as EnSolidarioSlugRouteImport } from './routes/en.solidario.$slug'
@@ -988,6 +989,11 @@ const AppRentalsRequestsRoute = AppRentalsRequestsRouteImport.update({
   path: '/requests',
   getParentRoute: () => AppRentalsRoute,
 } as any)
+const AppRentalsTermsRoute = AppRentalsTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => AppRentalsRoute,
+} as any)
 const AuthLudoyaCallbackRoute = AuthLudoyaCallbackRouteImport.update({
   id: '/auth/ludoya/callback',
   path: '/auth/ludoya/callback',
@@ -1331,6 +1337,7 @@ export interface FileRoutesByFullPath {
   '/app/rentals/active': typeof AppRentalsActiveRoute
   '/app/rentals/history': typeof AppRentalsHistoryRoute
   '/app/rentals/requests': typeof AppRentalsRequestsRoute
+  '/app/rentals/terms': typeof AppRentalsTermsRoute
   '/auth/ludoya/callback': typeof AuthLudoyaCallbackRoute
   '/ca/solidario/$slug': typeof CaSolidarioSlugRoute
   '/en/solidario/$slug': typeof EnSolidarioSlugRoute
@@ -1516,6 +1523,7 @@ export interface FileRoutesByTo {
   '/app/rentals/active': typeof AppRentalsActiveRoute
   '/app/rentals/history': typeof AppRentalsHistoryRoute
   '/app/rentals/requests': typeof AppRentalsRequestsRoute
+  '/app/rentals/terms': typeof AppRentalsTermsRoute
   '/auth/ludoya/callback': typeof AuthLudoyaCallbackRoute
   '/ca/solidario/$slug': typeof CaSolidarioSlugRoute
   '/en/solidario/$slug': typeof EnSolidarioSlugRoute
@@ -1711,6 +1719,7 @@ export interface FileRoutesById {
   '/app/rentals/active': typeof AppRentalsActiveRoute
   '/app/rentals/history': typeof AppRentalsHistoryRoute
   '/app/rentals/requests': typeof AppRentalsRequestsRoute
+  '/app/rentals/terms': typeof AppRentalsTermsRoute
   '/auth/ludoya/callback': typeof AuthLudoyaCallbackRoute
   '/ca/solidario/$slug': typeof CaSolidarioSlugRoute
   '/en/solidario/$slug': typeof EnSolidarioSlugRoute
@@ -1907,6 +1916,7 @@ export interface FileRouteTypes {
     | '/app/rentals/active'
     | '/app/rentals/history'
     | '/app/rentals/requests'
+    | '/app/rentals/terms'
     | '/auth/ludoya/callback'
     | '/ca/solidario/$slug'
     | '/en/solidario/$slug'
@@ -2092,6 +2102,7 @@ export interface FileRouteTypes {
     | '/app/rentals/active'
     | '/app/rentals/history'
     | '/app/rentals/requests'
+    | '/app/rentals/terms'
     | '/auth/ludoya/callback'
     | '/ca/solidario/$slug'
     | '/en/solidario/$slug'
@@ -2286,6 +2297,7 @@ export interface FileRouteTypes {
     | '/app/rentals/active'
     | '/app/rentals/history'
     | '/app/rentals/requests'
+    | '/app/rentals/terms'
     | '/auth/ludoya/callback'
     | '/ca/solidario/$slug'
     | '/en/solidario/$slug'
@@ -3557,6 +3569,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRentalsRequestsRouteImport
       parentRoute: typeof AppRentalsRoute
     }
+    '/app/rentals/terms': {
+      id: '/app/rentals/terms'
+      path: '/terms'
+      fullPath: '/app/rentals/terms'
+      preLoaderRoute: typeof AppRentalsTermsRouteImport
+      parentRoute: typeof AppRentalsRoute
+    }
     '/auth/ludoya/callback': {
       id: '/auth/ludoya/callback'
       path: '/auth/ludoya/callback'
@@ -3987,6 +4006,7 @@ interface AppRentalsRouteChildren {
   AppRentalsActiveRoute: typeof AppRentalsActiveRoute
   AppRentalsHistoryRoute: typeof AppRentalsHistoryRoute
   AppRentalsRequestsRoute: typeof AppRentalsRequestsRoute
+  AppRentalsTermsRoute: typeof AppRentalsTermsRoute
   AppRentalsIndexRoute: typeof AppRentalsIndexRoute
 }
 
@@ -3994,6 +4014,7 @@ const AppRentalsRouteChildren: AppRentalsRouteChildren = {
   AppRentalsActiveRoute: AppRentalsActiveRoute,
   AppRentalsHistoryRoute: AppRentalsHistoryRoute,
   AppRentalsRequestsRoute: AppRentalsRequestsRoute,
+  AppRentalsTermsRoute: AppRentalsTermsRoute,
   AppRentalsIndexRoute: AppRentalsIndexRoute,
 }
 

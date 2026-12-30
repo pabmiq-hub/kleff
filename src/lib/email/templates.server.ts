@@ -21,9 +21,17 @@ interface LayoutOpts {
   bodyHtml: string;
   ctaLabel?: string;
   ctaUrl?: string;
+  /** Idioma del correo (por defecto castellano): atributo lang y pie. */
+  locale?: "es" | "ca" | "en";
 }
 
-export function layout({ title, preview, bodyHtml, ctaLabel, ctaUrl }: LayoutOpts): string {
+const FOOTER_HELP = {
+  es: "¿Dudas? Responde a este correo y te contestamos.",
+  ca: "Dubtes? Respon aquest correu i et contestem.",
+  en: "Questions? Reply to this email and we'll get back to you.",
+} as const;
+
+export function layout({ title, preview, bodyHtml, ctaLabel, ctaUrl, locale = "es" }: LayoutOpts): string {
   const cta =
     ctaLabel && ctaUrl
       ? `<div style="text-align:center;margin:28px 0 8px;">
@@ -37,7 +45,7 @@ export function layout({ title, preview, bodyHtml, ctaLabel, ctaUrl }: LayoutOpt
       : "";
 
   return `<!doctype html>
-<html lang="es">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -57,7 +65,7 @@ ${preview ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">$
       </td></tr>
       <tr><td style="padding:20px 32px;background:#ffffff;border-top:1px solid #e5e0d5;font-size:12px;color:#6b6b6b;text-align:center;">
         KLEFF · Barcelona · <a href="https://www.kleff.es" style="color:${BRAND_CORAL};text-decoration:none;">www.kleff.es</a><br>
-        ¿Dudas? Responde a este correo y te contestamos.
+        ${FOOTER_HELP[locale]}
       </td></tr>
     </table>
   </td></tr>
@@ -142,30 +150,6 @@ export function contactUserConfirmationEmail(opts: {
     `,
   });
   return { subject: "Hemos recibido tu mensaje — KLEFF", html };
-}
-
-// ---------- Invitation ----------
-export function invitationEmail(opts: {
-  inviteUrl: string;
-  expiresAt: string;
-}): { subject: string; html: string } {
-  const expires = new Date(opts.expiresAt).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  const html = layout({
-    title: "Te invitamos a KLEFF",
-    preview: "Tu invitación al club KLEFF está lista.",
-    bodyHtml: `
-      <h1 style="font-family:Georgia,serif;font-size:26px;margin:0 0 12px;">¡Bienvenido/a a KLEFF! 🎲</h1>
-      <p style="margin:0 0 12px;">Te hemos invitado a formar parte del club. Haz clic en el botón para crear tu cuenta y acceder a tu carnet de socio/a.</p>
-      <p style="margin:12px 0;font-size:13px;color:#666;">La invitación caduca el <strong>${escape(expires)}</strong>.</p>
-    `,
-    ctaLabel: "Aceptar invitación",
-    ctaUrl: opts.inviteUrl,
-  });
-  return { subject: "Tu invitación a KLEFF", html };
 }
 
 // ---------- Contact form: alert to team ----------

@@ -36,6 +36,7 @@ function InvitationsPage() {
   const rejectAppFn = useServerFn(rejectMembershipApplication);
 
   const [email, setEmail] = useState("");
+  const [inviteLocale, setInviteLocale] = useState<"es" | "ca" | "en">("es");
   const [items, setItems] = useState<Invitation[]>([]);
   const [applications, setApplications] = useState<MembershipApplication[]>([]);
   const [busyAppId, setBusyAppId] = useState<string | null>(null);
@@ -60,7 +61,7 @@ function InvitationsPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const r = await createFn({ data: { email } });
+      const r = await createFn({ data: { email, locale: inviteLocale } });
       setLastUrl(r.inviteUrl);
       setEmail("");
       await refresh();
@@ -226,6 +227,19 @@ function InvitationsPage() {
               onChange={(e) => setEmail(e.target.value)}
               className="bg-ink/10 border-ink/20 text-ink placeholder:text-ink/40"
             />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="invite-locale" className="text-ink/80">Idioma del correo</Label>
+            <select
+              id="invite-locale"
+              value={inviteLocale}
+              onChange={(e) => setInviteLocale(e.target.value as "es" | "ca" | "en")}
+              className="h-9 rounded-md border border-ink/20 bg-ink/10 px-3 text-sm text-ink"
+            >
+              <option value="es">Castellano</option>
+              <option value="ca">Catalán</option>
+              <option value="en">Inglés</option>
+            </select>
           </div>
           <Button type="submit" disabled={submitting} className="bg-coral hover:bg-coral-deep text-ink">
             {submitting ? "Enviando…" : "Crear invitación"}

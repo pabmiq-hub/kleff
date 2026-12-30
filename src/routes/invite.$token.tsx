@@ -50,6 +50,13 @@ function InvitePage() {
   const t = signupDict[locale];
 
   const [step, setStep] = useState<"language" | "form">("language");
+  // El enlace del correo llega con su idioma (?lang=ca|en): queda preseleccionado.
+  useEffect(() => {
+    const lang = new URLSearchParams(window.location.search).get("lang");
+    const match = LOCALES.find((l) => l === lang);
+    if (match) setLocale(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [submitError, setSubmitError] = useState("");
