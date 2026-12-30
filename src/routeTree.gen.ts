@@ -32,8 +32,10 @@ import { Route as LudotecaRouteImport } from './routes/ludoteca'
 import { Route as MediosRouteImport } from './routes/medios'
 import { Route as MiCuentaRouteImport } from './routes/mi-cuenta'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
+import { Route as RecuperarRouteImport } from './routes/recuperar'
 import { Route as ReglasTorneoMarioKartRouteImport } from './routes/reglas-torneo-mario-kart'
 import { Route as RepeatResponseRouteImport } from './routes/repeat-response'
+import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as RolesOcultosRouteImport } from './routes/roles-ocultos'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SlowFriendingLudicoRouteImport } from './routes/slow-friending-ludico'
@@ -318,6 +320,11 @@ const PrivacidadRoute = PrivacidadRouteImport.update({
   path: '/privacidad',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecuperarRoute = RecuperarRouteImport.update({
+  id: '/recuperar',
+  path: '/recuperar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReglasTorneoMarioKartRoute = ReglasTorneoMarioKartRouteImport.update({
   id: '/reglas-torneo-mario-kart',
   path: '/reglas-torneo-mario-kart',
@@ -326,6 +333,11 @@ const ReglasTorneoMarioKartRoute = ReglasTorneoMarioKartRouteImport.update({
 const RepeatResponseRoute = RepeatResponseRouteImport.update({
   id: '/repeat-response',
   path: '/repeat-response',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RestablecerRoute = RestablecerRouteImport.update({
+  id: '/restablecer',
+  path: '/restablecer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RolesOcultosRoute = RolesOcultosRouteImport.update({
@@ -1213,8 +1225,10 @@ export interface FileRoutesByFullPath {
   '/medios': typeof MediosRoute
   '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
+  '/recuperar': typeof RecuperarRoute
   '/reglas-torneo-mario-kart': typeof ReglasTorneoMarioKartRoute
   '/repeat-response': typeof RepeatResponseRoute
+  '/restablecer': typeof RestablecerRoute
   '/roles-ocultos': typeof RolesOcultosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/slow-friending-ludico': typeof SlowFriendingLudicoRoute
@@ -1406,8 +1420,10 @@ export interface FileRoutesByTo {
   '/medios': typeof MediosRoute
   '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
+  '/recuperar': typeof RecuperarRoute
   '/reglas-torneo-mario-kart': typeof ReglasTorneoMarioKartRoute
   '/repeat-response': typeof RepeatResponseRoute
+  '/restablecer': typeof RestablecerRoute
   '/roles-ocultos': typeof RolesOcultosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/slow-friending-ludico': typeof SlowFriendingLudicoRoute
@@ -1595,8 +1611,10 @@ export interface FileRoutesById {
   '/medios': typeof MediosRoute
   '/mi-cuenta': typeof MiCuentaRoute
   '/privacidad': typeof PrivacidadRoute
+  '/recuperar': typeof RecuperarRoute
   '/reglas-torneo-mario-kart': typeof ReglasTorneoMarioKartRoute
   '/repeat-response': typeof RepeatResponseRoute
+  '/restablecer': typeof RestablecerRoute
   '/roles-ocultos': typeof RolesOcultosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/slow-friending-ludico': typeof SlowFriendingLudicoRoute
@@ -1792,8 +1810,10 @@ export interface FileRouteTypes {
     | '/medios'
     | '/mi-cuenta'
     | '/privacidad'
+    | '/recuperar'
     | '/reglas-torneo-mario-kart'
     | '/repeat-response'
+    | '/restablecer'
     | '/roles-ocultos'
     | '/sitemap.xml'
     | '/slow-friending-ludico'
@@ -1985,8 +2005,10 @@ export interface FileRouteTypes {
     | '/medios'
     | '/mi-cuenta'
     | '/privacidad'
+    | '/recuperar'
     | '/reglas-torneo-mario-kart'
     | '/repeat-response'
+    | '/restablecer'
     | '/roles-ocultos'
     | '/sitemap.xml'
     | '/slow-friending-ludico'
@@ -2173,8 +2195,10 @@ export interface FileRouteTypes {
     | '/medios'
     | '/mi-cuenta'
     | '/privacidad'
+    | '/recuperar'
     | '/reglas-torneo-mario-kart'
     | '/repeat-response'
+    | '/restablecer'
     | '/roles-ocultos'
     | '/sitemap.xml'
     | '/slow-friending-ludico'
@@ -2369,8 +2393,10 @@ export interface RootRouteChildren {
   MediosRoute: typeof MediosRoute
   MiCuentaRoute: typeof MiCuentaRoute
   PrivacidadRoute: typeof PrivacidadRoute
+  RecuperarRoute: typeof RecuperarRoute
   ReglasTorneoMarioKartRoute: typeof ReglasTorneoMarioKartRoute
   RepeatResponseRoute: typeof RepeatResponseRoute
+  RestablecerRoute: typeof RestablecerRoute
   RolesOcultosRoute: typeof RolesOcultosRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SlowFriendingLudicoRoute: typeof SlowFriendingLudicoRoute
@@ -2638,6 +2664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacidadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recuperar': {
+      id: '/recuperar'
+      path: '/recuperar'
+      fullPath: '/recuperar'
+      preLoaderRoute: typeof RecuperarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reglas-torneo-mario-kart': {
       id: '/reglas-torneo-mario-kart'
       path: '/reglas-torneo-mario-kart'
@@ -2650,6 +2683,13 @@ declare module '@tanstack/react-router' {
       path: '/repeat-response'
       fullPath: '/repeat-response'
       preLoaderRoute: typeof RepeatResponseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/restablecer': {
+      id: '/restablecer'
+      path: '/restablecer'
+      fullPath: '/restablecer'
+      preLoaderRoute: typeof RestablecerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/roles-ocultos': {
@@ -4072,8 +4112,10 @@ const rootRouteChildren: RootRouteChildren = {
   MediosRoute: MediosRoute,
   MiCuentaRoute: MiCuentaRoute,
   PrivacidadRoute: PrivacidadRoute,
+  RecuperarRoute: RecuperarRoute,
   ReglasTorneoMarioKartRoute: ReglasTorneoMarioKartRoute,
   RepeatResponseRoute: RepeatResponseRoute,
+  RestablecerRoute: RestablecerRoute,
   RolesOcultosRoute: RolesOcultosRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SlowFriendingLudicoRoute: SlowFriendingLudicoRoute,

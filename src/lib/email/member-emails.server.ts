@@ -191,6 +191,23 @@ export function memberWelcomeEmail(opts: {
   return { subject: t.subject(number), html };
 }
 
+// ---------- Cambio de contraseña ----------
+
+export function passwordResetEmail(opts: { resetUrl: string }): { subject: string; html: string } {
+  const html = layout({
+    title: "Cambia tu contraseña",
+    preview: "Enlace para crear una contraseña nueva en KLEFF.",
+    bodyHtml: `
+      <h1 ${H1}>Cambia tu contraseña</h1>
+      <p ${P}>Hemos recibido una petición para cambiar la contraseña de tu cuenta de KLEFF. Pulsa el botón para crear una nueva.</p>
+      <p ${P}>El enlace caduca al poco tiempo y solo sirve una vez. Si no lo has pedido tú, ignora este correo: tu contraseña sigue igual.</p>
+    `,
+    ctaLabel: "Crear contraseña nueva",
+    ctaUrl: opts.resetUrl,
+  });
+  return { subject: "Cambia tu contraseña · KLEFF", html };
+}
+
 // ---------- Avisos al equipo (siempre en castellano) ----------
 
 const LOCALE_NAME: Record<MemberLocale, string> = { es: "Castellano", ca: "Catalán", en: "Inglés" };

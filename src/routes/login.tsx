@@ -93,7 +93,12 @@ function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Contraseña</Label>
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="password">Contraseña</Label>
+                <Link to="/recuperar" className="text-xs font-semibold underline underline-offset-2 text-muted-foreground hover:text-foreground">
+                  ¿Has olvidado tu contraseña?
+                </Link>
+              </div>
               <PasswordInput
                 id="password"
                 autoComplete="current-password"

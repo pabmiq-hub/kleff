@@ -170,7 +170,7 @@ function EditorLayoutShift({ children }: { children: React.ReactNode }) {
   const { editMode, isSuperAdmin } = useEditor();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdminArea =
-    pathname.startsWith("/admin") || pathname.startsWith("/app") || pathname.startsWith("/login");
+    pathname.startsWith("/admin") || pathname.startsWith("/app") || pathname.startsWith("/login") || pathname.startsWith("/recuperar") || pathname.startsWith("/restablecer");
   const active = editMode && isSuperAdmin && !isAdminArea;
   return (
     <div

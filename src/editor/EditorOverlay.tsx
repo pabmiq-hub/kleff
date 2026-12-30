@@ -49,7 +49,7 @@ export function EditorOverlay() {
   if (!isSuperAdmin) return null;
   // Hide the visual editor inside the admin panel and the members area —
   // those screens have their own UIs and don't need the page-edit overlay.
-  if (pathname.startsWith("/admin") || pathname.startsWith("/app") || pathname.startsWith("/login")) {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/app") || pathname.startsWith("/login") || pathname.startsWith("/recuperar") || pathname.startsWith("/restablecer")) {
     return null;
   }
 
