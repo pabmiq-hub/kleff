@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WhyKlefferDialog } from "@/components/pages/WhyKlefferDialog";
 import { useRentalsSoon } from "@/components/site/useRentalsSoon";
 import { withSoon } from "@/i18n/rentals-soon";
 import { Link } from "@tanstack/react-router";
@@ -65,8 +66,11 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
         <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-8 sm:px-8 md:py-14 lg:grid-cols-2">
           <div>
             <h1 className="text-balance font-display text-[2.6rem] font-black leading-[1.05] sm:text-6xl lg:text-7xl">{c.title}</h1>
-            <p className="mb-7 mt-5 max-w-lg text-lg leading-relaxed">{c.subtitle}</p>
-            <a href="#solicitar-alta" className={primaryButton}>{c.heroCta}</a>
+            <p className="mb-7 mt-5 max-w-lg text-lg leading-relaxed">{rentalsSoon ? c.subtitleSoon : c.subtitle}</p>
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+              <a href="#solicitar-alta" className={primaryButton}>{c.heroCta}</a>
+              <WhyKlefferDialog locale={locale} className="min-h-12 w-full rounded-2xl border-2 border-coral px-5 sm:w-auto font-display font-bold text-ink transition-colors hover:bg-coral/10" />
+            </div>
           </div>
           <img src={heroArt} alt={c.heroImageAlt} width={560} height={440} className="mx-auto h-auto w-full max-w-xl" />
         </section>

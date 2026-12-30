@@ -8,6 +8,8 @@ interface SpendItem {
 export interface BecomeMemberCopy {
   title: string;
   subtitle: string;
+  /** Mientras el alquiler está en standby. */
+  subtitleSoon: string;
   heroCta: string;
   heroImageAlt: string;
   benefitsHeading: string;
@@ -81,6 +83,7 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
   es: {
     title: "Hazte kleffer por solo 25\u00a0€ al\u00a0año",
     subtitle: "Ahorra, llévate juegos a casa y decide qué se juega en KLEFF. Sin renovación automática.",
+    subtitleSoon: "Ahorra, llévate juegos a casa (próximamente) y decide qué se juega en KLEFF. Sin renovación automática.",
     heroCta: "Solicitar alta",
     heroImageAlt: "Tablero de juego con fichas, cartas, un dado y meeples",
     benefitsHeading: "Beneficios",
@@ -182,6 +185,7 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
   ca: {
     title: "Fes-te kleffer per només 25\u00a0€ l'any",
     subtitle: "Estalvia, emporta't jocs a casa i decideix a què es juga a KLEFF. Sense renovació automàtica.",
+    subtitleSoon: "Estalvia, emporta't jocs a casa (properament) i decideix a què es juga a KLEFF. Sense renovació automàtica.",
     heroCta: "Sol·licitar l'alta",
     heroImageAlt: "Tauler de joc amb fitxes, cartes, un dau i meeples",
     benefitsHeading: "Avantatges",
@@ -283,6 +287,7 @@ export const becomeMemberCopy: Record<Locale, BecomeMemberCopy> = {
   en: {
     title: "Become a kleffer for just €25 a\u00a0year",
     subtitle: "Save money, take games home and decide what gets played at KLEFF. No automatic renewal.",
+    subtitleSoon: "Save money, take games home (coming soon) and decide what gets played at KLEFF. No automatic renewal.",
     heroCta: "Apply to join",
     heroImageAlt: "Game board with pawns, cards, a die and meeples",
     benefitsHeading: "Benefits",
