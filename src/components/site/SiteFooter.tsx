@@ -3,9 +3,6 @@ import { Instagram, Mail, MapPin, MessageCircle } from "lucide-react";
 import logoAsset from "@/assets/kleff-logo-white.png.asset.json";
 const logo = logoAsset.url;
 import { useI18n } from "@/i18n/I18nProvider";
-import { guideLang } from "@/konektum/lib/eventGames";
-import { guideCopy } from "@/components/pages/slowFriendingGuideCopy";
-import { becomeMemberCopy } from "@/components/pages/becomeMemberCopy";
 import { openCookieSettings } from "@/components/site/CookieConsent";
 
 export function SiteFooter() {
@@ -39,11 +36,6 @@ export function SiteFooter() {
           </h4>
           <ul className="space-y-3 text-cream/75">
             <li>
-              <Link to={href("/")} className="hover:text-coral transition-colors font-medium">
-                {t.nav.home}
-              </Link>
-            </li>
-            <li>
               <Link to={href("/about")} className="hover:text-coral transition-colors font-medium">
                 {t.nav.about}
               </Link>
@@ -51,11 +43,6 @@ export function SiteFooter() {
             <li>
               <Link to={href("/how-it-works")} className="hover:text-coral transition-colors font-medium">
                 {t.nav.how}
-              </Link>
-            </li>
-            <li>
-              <Link to={href("/become-member")} className="hover:text-coral transition-colors font-medium">
-                {becomeMemberCopy[locale].footerLink}
               </Link>
             </li>
             <li>
@@ -69,18 +56,8 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link to={href("/slowfriending-guide")} className="hover:text-coral transition-colors font-medium">
-                {guideCopy[guideLang(locale)].meta.footerLink}
-              </Link>
-            </li>
-            <li>
-              <Link to="/mi-cuenta" className="hover:text-coral transition-colors font-medium">
-                {guideCopy[guideLang(locale)].meta.accountLink}
-              </Link>
-            </li>
-            <li>
-              <Link to={href("/contact")} className="hover:text-coral transition-colors font-medium">
-                {t.nav.contact}
+              <Link to="/app" className="hover:text-coral transition-colors font-medium">
+                {locale === "en" ? "Member area" : locale === "ca" ? "Accés socis" : "Acceso socios"}
               </Link>
             </li>
           </ul>
