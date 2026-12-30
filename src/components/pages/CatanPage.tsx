@@ -3,7 +3,6 @@ import {
   ExternalLink,
   Hexagon,
   MessageCircle,
-  Sparkles,
   Trees,
   Wheat,
   Mountain,
@@ -11,6 +10,7 @@ import {
   Users,
   Trophy,
 } from "lucide-react";
+import { SheepIcon } from "@/components/icons/KleffIcons";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { SectionProvider, useSectionValue } from "@/cms/SectionContext";
 import { CmsImage, CmsList, CmsText } from "@/cms/Editable";
@@ -22,7 +22,7 @@ const RESOURCE_ICONS = [
   { icon: Mountain, label: "Piedra", color: "bg-stone-500" },
   { icon: Wheat, label: "Trigo", color: "bg-amber-500" },
   { icon: Layers, label: "Arcilla", color: "bg-orange-700" },
-  { icon: Sparkles, label: "Lana", color: "bg-lime-400" },
+  { icon: SheepIcon, label: "Lana", color: "bg-lime-400" },
 ];
 
 export function CatanPage() {

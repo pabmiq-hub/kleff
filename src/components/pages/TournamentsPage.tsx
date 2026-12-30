@@ -4,13 +4,13 @@ import {
   Medal,
   Swords,
   Users,
-  Sparkles,
   Calendar,
   Award,
   Target,
   Crown,
   HelpCircle,
 } from "lucide-react";
+import { DieIcon, TicketIcon } from "@/components/icons/KleffIcons";
 import { Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { SectionProvider, useSection, useSectionValue } from "@/cms/SectionContext";
@@ -156,7 +156,7 @@ function FloatingTrophy() {
       </div>
       {/* Orbiting medals */}
       <Medal className="absolute top-4 right-6 h-8 w-8 text-amber-300 animate-[bounce_3s_ease-in-out_infinite]" />
-      <Sparkles className="absolute bottom-8 left-2 h-7 w-7 text-amber-200 animate-[bounce_4s_ease-in-out_infinite_1s]" />
+      <DieIcon className="absolute bottom-8 left-2 h-7 w-7 text-amber-200 animate-[bounce_4s_ease-in-out_infinite_1s]" />
       <Crown className="absolute top-12 left-0 h-7 w-7 text-amber-400 animate-[bounce_3.5s_ease-in-out_infinite_0.5s]" />
       <style>{`
         @keyframes trophyFloat {
@@ -216,7 +216,7 @@ function FormatsSection() {
         <div className="grid md:grid-cols-2 gap-6 mb-14">
           <article className="bg-card border-2 border-ink rounded-3xl p-7 shadow-tactile hover:-translate-y-1 transition-transform">
             <div className="size-14 rounded-2xl bg-coral text-cream border-2 border-ink flex items-center justify-center mb-4">
-              <Sparkles className="h-7 w-7" />
+              <TicketIcon className="h-9 w-9" />
             </div>
             <CmsText
               field="freeTitle"

@@ -1,4 +1,5 @@
-import { Triangle, Heart, Square, Circle, Star, Pentagon, Archive, Package, RotateCcw, Sparkles } from "lucide-react";
+import { Triangle, Heart, Square, Circle, Star, Pentagon, Archive, Package, RotateCcw } from "lucide-react";
+import { StarMeepleIcon } from "@/components/icons/KleffIcons";
 import { useAppLocale, type AppLocale } from "@/i18n/app-i18n";
 import { rentalsDict } from "@/i18n/app/rentals";
 
@@ -117,7 +118,7 @@ export function LocationBadge({ loc, size = "sm", locale: localeProp }: { loc: L
         title={tooltip}
         className={`inline-flex items-center gap-1 rounded-full border-2 ${pad} ${text} font-bold uppercase tracking-wider bg-purple-200 text-ink border-ink`}
       >
-        <Sparkles className={icon} /> {t.especialesShort}
+        <StarMeepleIcon className={icon} /> {t.especialesShort}
       </span>
     );
   }

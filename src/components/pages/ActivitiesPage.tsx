@@ -8,11 +8,11 @@ import {
   Handshake,
   HeartHandshake,
   MapPin,
-  Sparkles,
   Dices,
   Trophy,
   Users,
 } from "lucide-react";
+import { ClockTowerIcon } from "@/components/icons/KleffIcons";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/i18n/I18nProvider";
 import { SiteLayout } from "@/components/site/SiteLayout";
@@ -69,7 +69,7 @@ export function ActivitiesPage() {
     locale === "en" ? "/en/tournaments" : locale === "ca" ? "/ca/tornejos" : "/torneos";
 
   const innerCommunities = [
-    { title: "Blood on the Clocktower", icon: <Sparkles className="h-5 w-5" />, href: clocktowerHref },
+    { title: "Blood on the Clocktower", icon: <ClockTowerIcon className="h-6 w-6" />, href: clocktowerHref },
     { title: "Catan", icon: <Dice5 className="h-5 w-5" />, href: catanHref },
     {
       title: locale === "en" ? "Hidden Roles" : locale === "ca" ? "Rols Ocults" : "Roles Ocultos",

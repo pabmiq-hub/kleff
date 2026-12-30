@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
+import { SimilarGamesIcon } from "@/components/icons/KleffIcons";
 import { useServerFn } from "@tanstack/react-start";
 import { recommendSimilar } from "@/lib/ludoteca.functions";
-import { Sparkles, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
@@ -58,7 +59,7 @@ export function RecommendationsSection({ games }: { games: Game[] }) {
   return (
     <section className="rounded-3xl border-2 border-ink bg-cream-deep/40 p-6 md:p-8 shadow-tactile-sm">
       <div className="flex items-center gap-2 mb-1">
-        <Sparkles className="h-5 w-5 text-coral-deep" />
+        <SimilarGamesIcon className="h-6 w-6 text-coral-deep" />
         <h2 className="font-display text-2xl font-bold">¿Te gustó un juego? Te proponemos similares</h2>
       </div>
       <p className="text-sm text-foreground/65 mb-5">

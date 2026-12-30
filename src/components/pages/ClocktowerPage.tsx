@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { MaskIcon } from "@/components/icons/KleffIcons";
 import {
   Clock,
   ExternalLink,
@@ -8,7 +9,6 @@ import {
   MapPin,
   MessageCircle,
   Skull,
-  Sparkles,
   Trophy,
   Users,
 } from "lucide-react";
@@ -143,7 +143,7 @@ function HeroSection() {
             />
             <Stat icon={<Clock className="h-4 w-4 text-coral" />} label="60–120 min" />
             <Stat
-              icon={<Sparkles className="h-4 w-4 text-coral" />}
+              icon={<MaskIcon className="h-5 w-5 text-coral" />}
               label={locale === "en" ? "Social deduction" : locale === "ca" ? "Deducció social" : "Deducción social"}
             />
           </div>

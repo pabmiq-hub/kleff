@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SimilarGamesIcon } from "@/components/icons/KleffIcons";
 import { toast } from "sonner";
-import { Search, Users, Clock, Brain, Star, ExternalLink, RefreshCw, Filter, X, Share2, Sparkles, MapPin } from "lucide-react";
+import { Search, Users, Clock, Brain, Star, ExternalLink, RefreshCw, Filter, X, Share2, MapPin } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -459,7 +460,7 @@ export function LudotecaPage() {
               onClick={() => setRecoOpen(true)}
               className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-card px-4 py-2 text-xs font-bold uppercase tracking-wider shadow-tactile-sm hover:bg-coral hover:text-cream transition-colors"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <SimilarGamesIcon className="h-4 w-4" />
               {TT.reco}
             </button>
           </div>
