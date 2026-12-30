@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { Sparkles, Users, Clock, ExternalLink } from "lucide-react";
 import { listCurrentFeaturedGames } from "@/lib/featured.functions";
+import { useRentalsEnabled } from "@/components/app/useRentalsEnabled";
 import { useAppLocale } from "@/i18n/app-i18n";
 import { getLudoyaImageUrl } from "@/lib/ludoya-image";
 
@@ -65,6 +66,7 @@ function durationLabel(g: FeaturedGame["bgg_games"]): string | null {
 }
 
 export function FeaturedGamesCard() {
+  const rentalsOn = useRentalsEnabled();
   const { locale } = useAppLocale();
   const t = STRINGS[locale] ?? STRINGS.es;
   const listFn = useServerFn(listCurrentFeaturedGames);
@@ -159,12 +161,16 @@ export function FeaturedGamesCard() {
                   </p>
                 )}
                 <div className="flex items-center justify-between pt-1">
-                  <Link
-                    to="/app/rentals"
-                    className="text-xs font-semibold text-coral-deep hover:underline"
-                  >
-                    {t.rent}
-                  </Link>
+                  {rentalsOn ? (
+                    <Link
+                      to="/app/rentals"
+                      className="text-xs font-semibold text-coral-deep hover:underline"
+                    >
+                      {t.rent}
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
                   {g.bgg_url && (
                     <a
                       href={g.bgg_url}

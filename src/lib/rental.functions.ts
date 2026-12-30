@@ -147,6 +147,30 @@ export const deleteRentalGame = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+// ---------------- Publication switch ----------------
+
+export const getRentalStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { rentalsEnabled } = await import("@/lib/rental-status.server");
+    return { enabled: await rentalsEnabled() };
+  });
+
+export const setRentalStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ enabled: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.userId);
+    const { error } = await (supabaseAdmin.from("rental_settings") as any)
+      .update({ enabled: data.enabled, updated_at: new Date().toISOString(), updated_by: context.userId })
+      .eq("id", true);
+    if (error) {
+      console.error("[rentals] switch:", error.message);
+      throw new Error("No se ha podido cambiar. Comprueba que está aplicado db/rental-enabled.sql en la base de datos.");
+    }
+    return { enabled: data.enabled };
+  });
+
 // ---------------- Rental settings ----------------
 
 const SETTINGS_DEFAULT = {
@@ -222,6 +246,14 @@ export const createRentalRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => requestInputSchema.parse(input))
   .handler(async ({ data, context }) => {
+    // En standby solo puede probar el sistema un super admin.
+    const { rentalsEnabled } = await import("@/lib/rental-status.server");
+    if (!(await rentalsEnabled())) {
+      await assertSuperAdmin(context.userId).catch(() => {
+        throw new Error("El alquiler de juegos estará disponible próximamente.");
+      });
+    }
+
     // Las condiciones de alquiler vigentes deben estar aceptadas (también por llamada directa).
     const { assertRentalTermsAccepted } = await import("@/lib/member-area.server");
     await assertRentalTermsAccepted(context.userId);
