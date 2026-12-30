@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useRentalsSoon } from "@/components/site/useRentalsSoon";
+import { withSoon } from "@/i18n/rentals-soon";
 import {
   Sparkles,
   Puzzle,
@@ -224,6 +226,7 @@ const OUTDATED_SHOP_COPY = new Set<string>([
 export function HowItWorksPage() {
   const { t, locale, href } = useI18n();
   const hero = useSectionContent("how.hero");
+  const rentalsSoon = useRentalsSoon();
   const [flipped, setFlipped] = useState<number | null>(null);
 
   const toggle = (i: number) => setFlipped((cur) => (cur === i ? null : i));
@@ -427,7 +430,8 @@ export function HowItWorksPage() {
                 <BenefitFlipCard
                   key={i}
                   icon={<Icon className="h-7 w-7" />}
-                  title={b.title ?? ""}
+                  // Se reconoce por el título porque las tarjetas se pueden editar y reordenar.
+                  title={withSoon(b.title ?? "", locale, rentalsSoon && /alquil|lloguer|borrow|rental/i.test(b.title ?? ""))}
                   body={b.body ?? ""}
                   flipped={flipped === i}
                   onClick={() => toggle(i)}

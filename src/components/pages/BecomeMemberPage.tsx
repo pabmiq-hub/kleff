@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useRentalsSoon } from "@/components/site/useRentalsSoon";
+import { withSoon } from "@/i18n/rentals-soon";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, CheckCircle2, ExternalLink } from "lucide-react";
@@ -39,6 +41,8 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
   const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [resultStatus, setResultStatus] = useState<"submitted" | "already_pending" | "already_member" | null>(null);
+
+  const rentalsSoon = useRentalsSoon();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,7 +94,7 @@ export function BecomeMemberPage({ partners, localeOverride }: { partners: Partn
         </Category>
 
         <Category title={games.title} columns="md:grid-cols-3">
-          <Benefit art={rentalArt} title={games.rentalsTitle} description={games.rentalsDesc} />
+          <Benefit art={rentalArt} title={withSoon(games.rentalsTitle, locale, rentalsSoon)} description={games.rentalsDesc} />
           <Benefit art={libraryArt} title={voice.libraryTitle} description={voice.libraryDesc} />
           <Benefit art={raffleArt} title={games.rafflesTitle} description={games.rafflesDesc} />
         </Category>

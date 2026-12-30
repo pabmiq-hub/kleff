@@ -156,6 +156,12 @@ export const getRentalStatus = createServerFn({ method: "POST" })
     return { enabled: await rentalsEnabled() };
   });
 
+/** Para la web pública: solo dice si el alquiler está publicado. */
+export const getPublicRentalStatus = createServerFn({ method: "GET" }).handler(async () => {
+  const { rentalsEnabled } = await import("@/lib/rental-status.server");
+  return { enabled: await rentalsEnabled() };
+});
+
 export const setRentalStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ enabled: z.boolean() }).parse(input))

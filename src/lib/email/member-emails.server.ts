@@ -2,6 +2,7 @@
 // (es/ca/en); los avisos al equipo salen siempre en castellano.
 import { escape, layout } from "@/lib/email/templates.server";
 import { memberNumberLabel, type MemberLocale } from "@/lib/member-area";
+import { withSoon } from "@/i18n/rentals-soon";
 
 const DATE_TAG: Record<MemberLocale, string> = { es: "es-ES", ca: "ca-ES", en: "en-GB" };
 const H1 = 'style="font-family:Georgia,serif;font-size:26px;margin:0 0 12px;"';
@@ -155,11 +156,17 @@ export function memberWelcomeEmail(opts: {
   locale: MemberLocale;
   appUrl: string;
   whatsappUrl: string;
+  /** El alquiler está en standby: su paso se anuncia como próximo. */
+  rentalsSoon?: boolean;
 }): { subject: string; html: string } {
   const t = WELCOME[opts.locale];
   const number = memberNumberLabel(opts.memberNumber);
   const firstName = opts.fullName.trim().split(/\s+/)[0] ?? "";
   const steps = t.steps
+    .map(([title, text]): [string, string] => [
+      withSoon(title, opts.locale, !!opts.rentalsSoon && /alquil|lloguer|rental/i.test(title)),
+      text,
+    ])
     .map(
       ([title, text]) =>
         `<li style="margin:0 0 8px;"><strong>${escape(title)}.</strong> ${escape(text)}</li>`,

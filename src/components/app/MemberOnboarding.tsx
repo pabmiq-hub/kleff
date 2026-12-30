@@ -7,6 +7,8 @@ import { completeMemberOnboarding } from "@/lib/member-area.functions";
 import { useMemberArea } from "@/components/app/MemberAreaProvider";
 import { useAppLocale } from "@/i18n/app-i18n";
 import { memberAreaDict } from "@/i18n/app/memberArea";
+import { useRentalsEnabled } from "@/components/app/useRentalsEnabled";
+import { withSoon } from "@/i18n/rentals-soon";
 
 const ICONS = [IdCard, Dices, CalendarHeart, UserPen] as const;
 
@@ -17,6 +19,7 @@ export function MemberOnboarding() {
   const t = memberAreaDict[locale].guide;
   const doneFn = useServerFn(completeMemberOnboarding);
   const [step, setStep] = useState(0);
+  const rentalsOff = useRentalsEnabled() === false;
 
   const total = t.steps.length;
   const current = t.steps[step] ?? t.steps[0];
@@ -45,7 +48,7 @@ export function MemberOnboarding() {
           <div className="h-12 w-12 rounded-xl bg-coral text-cream flex items-center justify-center mb-3">
             <Icon className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h3 className="font-display text-xl font-bold">{current.title}</h3>
+          <h3 className="font-display text-xl font-bold">{withSoon(current.title, locale, rentalsOff && ICONS[step] === Dices)}</h3>
           <p className="mt-2 text-sm text-ink/80">{current.text}</p>
         </div>
 
