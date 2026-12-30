@@ -9,7 +9,7 @@ const RESEND_WAIT_MS = 2 * 60 * 1000;
  * no la cuenta, para no revelar quién es socio.
  */
 export const requestPasswordReset = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ email: z.string().trim().email().max(255) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ email: z.string().trim().email().max(255), locale: z.enum(["es", "ca", "en"]) }).parse(input))
   .handler(async ({ data }) => {
     const done = { ok: true as const };
     const email = data.email.toLowerCase();
@@ -31,7 +31,8 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
     const origin = process.env["SITE_URL"] || "https://kleff.es";
     // El código va tras "#": no llega a los registros del servidor ni a las analíticas.
     const { subject, html } = passwordResetEmail({
-      resetUrl: `${origin}/restablecer#token=${link.properties.hashed_token}`,
+      resetUrl: `${origin}/restablecer#token=${link.properties.hashed_token}&lang=${data.locale}`,
+      locale: data.locale,
     });
     await sendEmailSafe({ to: email, subject, html, tags: [{ name: "type", value: "password-reset" }] });
     return done;

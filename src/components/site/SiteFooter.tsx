@@ -3,11 +3,15 @@ import { Instagram, Mail, MapPin, MessageCircle } from "lucide-react";
 import logoAsset from "@/assets/kleff-logo-white.png.asset.json";
 const logo = logoAsset.url;
 import { useI18n } from "@/i18n/I18nProvider";
+import { useAuth } from "@/auth/AuthProvider";
+import { useAppLocale } from "@/i18n/app-i18n";
 import { openCookieSettings } from "@/components/site/CookieConsent";
 
 export function SiteFooter() {
   const { t, href, locale } = useI18n();
   const year = new Date().getFullYear();
+  const { session } = useAuth();
+  const { setLocale } = useAppLocale();
 
   return (
     <footer className="mt-24 bg-ink text-cream relative overflow-hidden border-t-4 border-coral">
@@ -56,7 +60,7 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link to="/app" className="hover:text-coral transition-colors font-medium">
+              <Link to="/app" onClick={() => !session && setLocale(locale)} className="hover:text-coral transition-colors font-medium">
                 {locale === "en" ? "Member area" : locale === "ca" ? "Accés socis" : "Acceso socios"}
               </Link>
             </li>

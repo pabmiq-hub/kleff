@@ -193,19 +193,48 @@ export function memberWelcomeEmail(opts: {
 
 // ---------- Cambio de contraseña ----------
 
-export function passwordResetEmail(opts: { resetUrl: string }): { subject: string; html: string } {
-  const html = layout({
+const RESET = {
+  es: {
+    subject: "Cambia tu contraseña · KLEFF",
     title: "Cambia tu contraseña",
     preview: "Enlace para crear una contraseña nueva en KLEFF.",
+    body: "Hemos recibido una petición para cambiar la contraseña de tu cuenta de KLEFF. Pulsa el botón para crear una nueva.",
+    note: "El enlace caduca al poco tiempo y solo sirve una vez. Si no lo has pedido tú, ignora este correo: tu contraseña sigue igual.",
+    cta: "Crear contraseña nueva",
+  },
+  ca: {
+    subject: "Canvia la contrasenya · KLEFF",
+    title: "Canvia la contrasenya",
+    preview: "Enllaç per crear una contrasenya nova a KLEFF.",
+    body: "Hem rebut una petició per canviar la contrasenya del teu compte de KLEFF. Prem el botó per crear-ne una de nova.",
+    note: "L'enllaç caduca al cap de poc i només serveix una vegada. Si no l'has demanat tu, ignora aquest correu: la contrasenya no canvia.",
+    cta: "Crear una contrasenya nova",
+  },
+  en: {
+    subject: "Reset your password · KLEFF",
+    title: "Reset your password",
+    preview: "Link to create a new KLEFF password.",
+    body: "We received a request to change the password of your KLEFF account. Use the button to create a new one.",
+    note: "The link expires shortly and works only once. If you didn't ask for it, ignore this email: your password stays the same.",
+    cta: "Create a new password",
+  },
+} as const;
+
+export function passwordResetEmail(opts: { resetUrl: string; locale: MemberLocale }): { subject: string; html: string } {
+  const t = RESET[opts.locale];
+  const html = layout({
+    locale: opts.locale,
+    title: t.title,
+    preview: t.preview,
     bodyHtml: `
-      <h1 ${H1}>Cambia tu contraseña</h1>
-      <p ${P}>Hemos recibido una petición para cambiar la contraseña de tu cuenta de KLEFF. Pulsa el botón para crear una nueva.</p>
-      <p ${P}>El enlace caduca al poco tiempo y solo sirve una vez. Si no lo has pedido tú, ignora este correo: tu contraseña sigue igual.</p>
+      <h1 ${H1}>${escape(t.title)}</h1>
+      <p ${P}>${escape(t.body)}</p>
+      <p ${P}>${escape(t.note)}</p>
     `,
-    ctaLabel: "Crear contraseña nueva",
+    ctaLabel: t.cta,
     ctaUrl: opts.resetUrl,
   });
-  return { subject: "Cambia tu contraseña · KLEFF", html };
+  return { subject: t.subject, html };
 }
 
 // ---------- Avisos al equipo (siempre en castellano) ----------
