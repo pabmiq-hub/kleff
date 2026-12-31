@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { DuesReminderDialog } from "@/components/admin/DuesReminderDialog";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { listUsers, getUserIdDocument, setMemberDuesPaid, deleteMember } from "@/lib/admin.functions";
@@ -189,7 +190,8 @@ function MembersPage() {
           <h1 className="font-display text-4xl font-bold">Socios</h1>
           <p className="text-ink/60 mt-1">{members.length} socios registrados.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <DuesReminderDialog />
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink/50" />
             <Input

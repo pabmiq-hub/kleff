@@ -220,6 +220,71 @@ export function memberWelcomeEmail(opts: {
   return { subject: t.subject(number), html };
 }
 
+// ---------- Recordatorio de cuota pendiente ----------
+
+const DUES = {
+  es: {
+    subject: "Tu cuota de socio de KLEFF está pendiente",
+    heading: (name: string) => `¡Hola, ${name}!`,
+    body: "Tu alta como socio o socia está activa, pero todavía no tenemos registrado el pago de tu cuota.",
+    pay: (n: number) => `Haz una transferencia de ${n} € con estos datos:`,
+    holder: "Titular",
+    concept: "Concepto",
+    note: "Si ya has pagado, responde a este correo y lo comprobamos. ¡Gracias por formar parte de KLEFF!",
+    cta: "Ir a mi zona de socios",
+  },
+  ca: {
+    subject: "Tens la quota de soci de KLEFF pendent",
+    heading: (name: string) => `Hola, ${name}!`,
+    body: "La teva alta com a soci o sòcia està activa, però encara no tenim registrat el pagament de la teva quota.",
+    pay: (n: number) => `Fes una transferència de ${n} € amb aquestes dades:`,
+    holder: "Titular",
+    concept: "Concepte",
+    note: "Si ja l'has pagada, respon aquest correu i ho comprovem. Gràcies per formar part de KLEFF!",
+    cta: "Anar a la meva zona de socis",
+  },
+  en: {
+    subject: "Your KLEFF membership fee is pending",
+    heading: (name: string) => `Hi ${name}!`,
+    body: "Your membership is active, but we haven't recorded your fee payment yet.",
+    pay: (n: number) => `Please make a bank transfer of €${n} with these details:`,
+    holder: "Account holder",
+    concept: "Payment reference",
+    note: "If you've already paid, reply to this email and we'll check. Thanks for being part of KLEFF!",
+    cta: "Go to my members' area",
+  },
+} as const;
+
+export function duesReminderEmail(opts: {
+  fullName: string;
+  locale: MemberLocale;
+  appUrl: string;
+  payment: ReturnType<typeof duesPayment>;
+}): { subject: string; html: string } {
+  const t = DUES[opts.locale];
+  const p = opts.payment;
+  const firstName = opts.fullName.trim().split(/\s+/)[0] ?? "";
+  const html = layout({
+    locale: opts.locale,
+    title: t.subject,
+    preview: t.body,
+    bodyHtml: `
+      <h1 ${H1}>${escape(t.heading(firstName))}</h1>
+      <p ${P}>${escape(t.body)}</p>
+      <p ${P}>${escape(t.pay(p.amount))}</p>
+      <div style="margin:16px 0;padding:14px 16px;background:#ffffff;border:2px solid #F37961;border-radius:12px;">
+        IBAN: <strong>${escape(p.iban)}</strong><br>
+        ${escape(t.holder)}: ${escape(p.holder)} (${escape(p.bank)})<br>
+        ${escape(t.concept)}: <strong>${escape(p.concept)}</strong>
+      </div>
+      <p ${P}>${escape(t.note)}</p>
+    `,
+    ctaLabel: t.cta,
+    ctaUrl: opts.appUrl,
+  });
+  return { subject: t.subject, html };
+}
+
 // ---------- Cambio de contraseña ----------
 
 const RESET = {
