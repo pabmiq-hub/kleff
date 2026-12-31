@@ -4699,6 +4699,7 @@ export type Database = {
         Row: {
           block_if_overdue: boolean
           cooldown_weeks: number
+          enabled: boolean
           game_night_weekday: number
           id: boolean
           monthly_quota: number
@@ -4709,6 +4710,7 @@ export type Database = {
         Insert: {
           block_if_overdue?: boolean
           cooldown_weeks?: number
+          enabled?: boolean
           game_night_weekday?: number
           id?: boolean
           monthly_quota?: number
@@ -4718,6 +4720,7 @@ export type Database = {
         Update: {
           block_if_overdue?: boolean
           cooldown_weeks?: number
+          enabled?: boolean
           game_night_weekday?: number
           id?: boolean
           monthly_quota?: number
