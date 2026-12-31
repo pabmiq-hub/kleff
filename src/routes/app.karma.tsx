@@ -1,4 +1,5 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { KarmaIcon } from "@/components/icons/KleffIcons";
 import { useKarmaEnabled } from "@/components/app/useKarmaEnabled";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -34,7 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Sparkles, Gift, Trophy, Plus, Loader2, Users, Crown } from "lucide-react";
+import { Gift, Trophy, Plus, Loader2, Users, Crown } from "lucide-react";
 import { ImagePicker } from "@/components/cms/ImagePicker";
 import { useAppLocale, pickLocalized } from "@/i18n/app-i18n";
 import { commonDict } from "@/i18n/app/common";
@@ -266,7 +267,7 @@ function KarmaContent() {
         <div className="rounded-2xl border border-ink/10 bg-white p-5">
           <p className="text-xs uppercase tracking-wide text-ink/50">{k.level}</p>
           <p className="font-display text-2xl font-bold mt-1 flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-coral" /> {pickLocalized(locale, { es: level.name, ca: level.name_ca, en: level.name_en })}
+            <KarmaIcon className="h-5 w-5 text-coral" /> {pickLocalized(locale, { es: level.name, ca: level.name_ca, en: level.name_en })}
           </p>
           <div className="mt-3 h-2 rounded-full bg-ink/10 overflow-hidden">
             <div className="h-full bg-coral" style={{ width: `${progress}%` }} />

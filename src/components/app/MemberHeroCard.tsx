@@ -1,8 +1,9 @@
 import { OptimizedImg } from "@/components/ui/optimized-img";
+import { KarmaIcon } from "@/components/icons/KleffIcons";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Sparkles, IdCard, ArrowRight, UserPen, MessageCircle, Compass } from "lucide-react";
+import { IdCard, ArrowRight, UserPen, MessageCircle, Compass } from "lucide-react";
 import { useMemberArea } from "@/components/app/MemberAreaProvider";
 import { memberAreaDict } from "@/i18n/app/memberArea";
 import { getMyProfile } from "@/lib/profile.functions";
@@ -173,7 +174,7 @@ export function MemberHeroCard() {
         <div className="rounded-2xl bg-cream/10 border border-cream/20 p-4">
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 font-semibold">
-              <Sparkles className="h-4 w-4" /> {levelName ?? "…"}
+              <KarmaIcon className="h-4 w-4" /> {levelName ?? "…"}
             </span>
             <span className="text-sm text-cream/80">
               {karma?.balance ?? 0} {t.points}

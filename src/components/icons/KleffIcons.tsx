@@ -86,3 +86,28 @@ export const DieIcon = (p: Props) => (
     <circle cx="15.200" cy="15.500" r="1.400" {...solid} />
   </Icon>
 );
+
+/** Ficha con corazón: karma y nivel de socio. */
+export const KarmaIcon = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="10" {...soft} />
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 17c-3-2-5-3.700-5-6.200a2.600 2.600 0 0 1 5-1.100 2.600 2.600 0 0 1 5 1.100c0 2.500-2 4.200-5 6.200z" {...solid} />
+  </Icon>
+);
+
+/** Papeleta entrando en la urna: enviar respuestas de una votación. */
+export const BallotIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M7 13V3h10v10M9.500 8l1.800 1.800L14.800 6" />
+    <path d="M3 13h18v7a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 20z" {...soft} />
+  </Icon>
+);
+
+/** Caja de juego con estrella: juego destacado. */
+export const FeaturedGameIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M3 8h18v12a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 20zM3 8l2-4h14l2 4" />
+    <path d="M12 10.500l1.300 2.800 3 .4-2.200 2.100.6 3-2.700-1.500-2.700 1.500.6-3-2.200-2.100 3-.4z" {...solid} />
+  </Icon>
+);

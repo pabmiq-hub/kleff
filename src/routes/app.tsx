@@ -1,7 +1,8 @@
 import { createFileRoute, Outlet, Link, useNavigate } from "@tanstack/react-router";
+import { KarmaIcon } from "@/components/icons/KleffIcons";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
-import { Home, User, IdCard, Dices, LogOut, Shield, Gamepad2, Users, Sparkles, Vote, Award } from "lucide-react";
+import { Home, User, IdCard, Dices, LogOut, Shield, Gamepad2, Users, Vote, Award } from "lucide-react";
 import { NotificationsBell } from "@/components/app/NotificationsBell";
 import { AppLanguageSwitcher } from "@/components/app/AppLanguageSwitcher";
 import { useAppLocale } from "@/i18n/app-i18n";
@@ -107,7 +108,7 @@ function AppLayout() {
 function KarmaNavLink({ label }: { label: string }) {
   const enabled = useKarmaEnabled();
   if (!enabled) return null;
-  return <NavLink to="/app/karma" icon={<Sparkles className="h-4 w-4" />} label={label} />;
+  return <NavLink to="/app/karma" icon={<KarmaIcon className="h-4 w-4" />} label={label} />;
 }
 
 function NavLink({ to, icon, label, exact }: { to: string; icon: React.ReactNode; label: string; exact?: boolean }) {

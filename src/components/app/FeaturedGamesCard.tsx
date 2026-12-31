@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { FeaturedGameIcon } from "@/components/icons/KleffIcons";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Sparkles, Users, Clock, ExternalLink } from "lucide-react";
+import { Users, Clock, ExternalLink } from "lucide-react";
 import { listCurrentFeaturedGames } from "@/lib/featured.functions";
 import { useRentalsEnabled } from "@/components/app/useRentalsEnabled";
 import { useAppLocale } from "@/i18n/app-i18n";
@@ -95,7 +96,7 @@ export function FeaturedGamesCard() {
   return (
     <section className="bg-card border-2 border-ink rounded-2xl p-5 shadow-tactile-sm">
       <header className="flex items-center gap-2 mb-4">
-        <Sparkles className="h-5 w-5 text-coral-deep" />
+        <FeaturedGameIcon className="h-5 w-5 text-coral-deep" />
         <div>
           <h2 className="font-display font-bold text-lg">
             {items.length === 1 ? t.featuredGame : t.featuredGames}

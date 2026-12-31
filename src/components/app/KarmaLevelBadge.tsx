@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
+import { KarmaIcon } from "@/components/icons/KleffIcons";
 import { useServerFn } from "@tanstack/react-start";
-import { Sparkles } from "lucide-react";
 import { getMyKarmaSummary } from "@/lib/karma.functions";
 import { levelForKarma } from "@/lib/karma-levels";
 import { useAppLocale } from "@/i18n/app-i18n";
@@ -40,7 +40,7 @@ export function KarmaLevelBadge({ variant = "light" }: { variant?: Variant }) {
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${styles}`}
       title={t.karmaBadge.tooltip(summary.lifetime)}
     >
-      <Sparkles className="h-3.5 w-3.5" />
+      <KarmaIcon className="h-3.5 w-3.5" />
       {level.name}
       <span className="opacity-70">· {summary.balance} {t.karmaBadge.points}</span>
     </span>

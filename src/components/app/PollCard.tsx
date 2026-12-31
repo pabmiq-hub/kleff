@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { BallotIcon } from "@/components/icons/KleffIcons";
 import { useServerFn } from "@tanstack/react-start";
 import { listMyPolls, submitPollVote, submitPollResponse } from "@/lib/polls.functions";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Sparkles } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppLocale, pickLocalized } from "@/i18n/app-i18n";
 import { pollsDict } from "@/i18n/app/polls";
@@ -260,7 +261,7 @@ export function PollCard({ poll, onDone }: { poll: MemberPoll; onDone: () => voi
           })}
           {poll.open && (
             <Button onClick={handleAnswers} disabled={busy}>
-              <Sparkles className="h-4 w-4 mr-2" />
+              <BallotIcon className="h-4 w-4 mr-2" />
               {busy ? t.sending : poll.myAnswers ? t.updateAnswers : t.sendAnswers}
             </Button>
           )}
