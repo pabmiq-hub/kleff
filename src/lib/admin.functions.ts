@@ -4,6 +4,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendEmailSafe } from "@/lib/email/send.server";
 import { inviteDecision, type InviteDecision } from "@/lib/member-invite";
+import { db } from "@/lib/permissions.server";
+import { cuotaYear } from "@/lib/member-dues";
+import { loadCuotasAnio, setMemberDues } from "@/lib/member-dues.server";
 import { deleteMemberRecords, type MemberDeletionClient } from "@/lib/member-deletion";
 
 
@@ -320,9 +323,18 @@ export const listUsers = createServerFn({ method: "POST" })
       if (u.email) emailMap.set(u.id, u.email);
     });
 
+    // El estado de la cuota sale de Finanzas → Cuotas (año en curso), no del interruptor antiguo.
+    const duesYear = cuotaYear();
+    const cuotas = await loadCuotasAnio(db, duesYear);
+
     return {
+      duesYear,
       users: (profiles ?? []).map((p) => ({
         ...p,
+        dues_status: cuotas.get(p.id)?.estado ?? "pendiente",
+        dues_exempt_reason: cuotas.get(p.id)?.motivo_exencion ?? null,
+        dues_amount: cuotas.get(p.id)?.importe ?? 0,
+        dues_paid_at: cuotas.get(p.id)?.fecha_pago ?? null,
         email: emailMap.get(p.id) ?? null,
         roles: roleMap.get(p.id) ?? [],
       })),
@@ -334,20 +346,33 @@ export const listUsers = createServerFn({ method: "POST" })
 export const setMemberDuesPaid = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ userId: z.string().uuid(), paid: z.boolean() }).parse(input),
+    z
+      .object({
+        userId: z.string().uuid(),
+        status: z.enum(["pendiente", "pagado", "exento"]),
+        reason: z.string().max(500).nullable().optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.userId);
-    const { error } = await supabaseAdmin
+    const cuota = await setMemberDues(db, {
+      socio_id: data.userId,
+      anio: cuotaYear(),
+      estado: data.status,
+      motivo_exencion: data.reason ?? null,
+    });
+    await supabaseAdmin
       .from("profiles")
-      .update({
-        dues_paid: data.paid,
-        dues_paid_at: data.paid ? new Date().toISOString() : null,
-        dues_paid_by: data.paid ? context.userId : null,
-      })
+      .update({ dues_paid_by: data.status === "pendiente" ? null : context.userId })
       .eq("id", data.userId);
-    if (error) throw new Error(error.message);
-    return { success: true };
+    return {
+      success: true,
+      status: cuota.estado,
+      reason: cuota.motivo_exencion,
+      amount: cuota.importe,
+      paidAt: cuota.fecha_pago,
+    };
   });
 
 // ---------------- Admin: get DNI of a user ----------------

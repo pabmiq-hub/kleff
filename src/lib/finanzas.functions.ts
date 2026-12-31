@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertFinanzasRead, assertFinanzasWrite, db } from "@/lib/permissions.server";
 import { gastoRecibida, ingresoEmitida, ivaTrimestre, quarterOf, r2, saldoDisponible } from "@/lib/finanzas";
+import { loadCuotasAnio, setMemberDues } from "@/lib/member-dues.server";
 import { normalizePartnerDiscount, normalizeWebUrl } from "@/lib/membership";
 
 // ---------------------------------------------------------------- tipos
@@ -32,6 +33,7 @@ export type Aportacion = {
   categoria_id: string | null;
   concepto: string | null;
   socio_id: string | null;
+  cuota_id?: string | null;
 };
 
 export type Factura = {
@@ -171,43 +173,20 @@ export const finListCuotas = createServerFn({ method: "POST" })
       .order("member_number", { ascending: true, nullsFirst: false });
     if (error) throw new Error(error.message);
 
-    const { data: cuotas } = await db.from("cuotas_socios").select("*").eq("anio", data.anio);
-    const { data: previas } = await db
-      .from("cuotas_socios")
-      .select("socio_id, estado, motivo_exencion, importe")
-      .eq("anio", data.anio - 1)
-      .eq("estado", "exento");
-
-    const byId = new Map<string, Record<string, unknown>>();
-    for (const c of cuotas ?? []) byId.set((c as { socio_id: string }).socio_id, c);
-
-    // Exentos automáticos: si el año anterior estaba exento, se arrastra.
-    const nuevos = (previas ?? [])
-      .filter((p: { socio_id: string }) => !byId.has(p.socio_id))
-      .map((p: { socio_id: string; motivo_exencion: string | null; importe: number }) => ({
-        socio_id: p.socio_id,
-        anio: data.anio,
-        importe: num(p.importe),
-        estado: "exento",
-        motivo_exencion: p.motivo_exencion,
-      }));
-    if (nuevos.length) {
-      const { data: insertados } = await db.from("cuotas_socios").insert(nuevos).select("*");
-      for (const c of insertados ?? []) byId.set((c as { socio_id: string }).socio_id, c);
-    }
+    const byId = await loadCuotasAnio(db, data.anio);
 
     return (socios ?? []).map((s: { id: string; full_name: string | null; username: string | null; member_number: number | null }) => {
-      const c = byId.get(s.id) as Partial<CuotaSocio> | undefined;
+      const c = byId.get(s.id);
       return {
-        id: (c?.id as string) ?? null,
+        id: c?.id ?? null,
         socio_id: s.id,
         socio_nombre: s.full_name || s.username || "(sin nombre)",
         member_number: s.member_number,
         anio: data.anio,
         importe: num(c?.importe),
-        estado: (c?.estado as CuotaSocio["estado"]) ?? "pendiente",
-        motivo_exencion: (c?.motivo_exencion as string) ?? null,
-        fecha_pago: (c?.fecha_pago as string) ?? null,
+        estado: c?.estado ?? "pendiente",
+        motivo_exencion: c?.motivo_exencion ?? null,
+        fecha_pago: c?.fecha_pago ?? null,
       };
     });
   });
@@ -228,19 +207,8 @@ export const finSetCuota = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertFinanzasWrite(context.userId);
-    const row = {
-      socio_id: data.socio_id,
-      anio: data.anio,
-      estado: data.estado,
-      importe: data.importe ?? 0,
-      motivo_exencion: data.estado === "exento" ? (data.motivo_exencion ?? null) : null,
-      fecha_pago:
-        data.estado === "pagado"
-          ? (data.fecha_pago ?? new Date().toISOString().slice(0, 10))
-          : null,
-    };
-    const { error } = await db.from("cuotas_socios").upsert(row, { onConflict: "socio_id,anio" });
-    if (error) throw new Error(error.message);
+    // Pagada crea su aportación en «Cuotas de socios»; pendiente o exenta la retira.
+    await setMemberDues(db, data);
     return { ok: true };
   });
 

@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { MemberBadgesAdmin } from "@/components/admin/MemberBadgesAdmin";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { toast } from "sonner";
-import { LayoutGrid, List, Search, Eye, CheckCircle2, XCircle, Mail, Calendar, User as UserIcon, IdCard, Shield, Sparkles, Trash2 } from "lucide-react";
+import { LayoutGrid, List, Search, Eye, CheckCircle2, XCircle, BadgeCheck, Mail, Calendar, User as UserIcon, IdCard, Shield, Sparkles, Trash2 } from "lucide-react";
 import { adminGetMemberKarma } from "@/lib/karma-admin.functions";
+import { CUOTA_ANUAL, CUOTA_LABELS, type CuotaEstado } from "@/lib/member-dues";
 import { levelForKarma, KARMA_ENTRY_STATUS_LABELS } from "@/lib/karma-levels";
 
 export const Route = createFileRoute("/admin/members")({
@@ -27,9 +28,34 @@ interface MemberRow {
   roles: string[];
   created_at: string;
   ludoya_username: string | null;
-  dues_paid: boolean;
+  dues_status: CuotaEstado;
+  dues_exempt_reason: string | null;
+  dues_amount: number;
   dues_paid_at: string | null;
-  dues_paid_by: string | null;
+}
+
+const DUES_STYLE: Record<CuotaEstado, { badge: string; box: string; text: string }> = {
+  pagado: { badge: "bg-emerald-100 text-emerald-800", box: "bg-emerald-50 border-emerald-300", text: "text-emerald-800" },
+  exento: { badge: "bg-sky-100 text-sky-800", box: "bg-sky-50 border-sky-300", text: "text-sky-800" },
+  pendiente: { badge: "bg-ink/10 text-ink/70", box: "bg-ink/5 border-ink/20", text: "text-ink/70" },
+};
+
+function DuesIcon({ status, className }: { status: CuotaEstado; className?: string }) {
+  const Icon = status === "pagado" ? CheckCircle2 : status === "exento" ? BadgeCheck : XCircle;
+  return <Icon className={className} />;
+}
+
+function DuesBadge({ status, reason, compact }: { status: CuotaEstado; reason: string | null; compact?: boolean }) {
+  return (
+    <span
+      title={status === "exento" && reason ? reason : undefined}
+      className={`inline-flex items-center gap-1 rounded ${DUES_STYLE[status].badge} ${
+        compact ? "text-[10px] px-1.5 py-0.5 font-bold uppercase" : "text-xs px-2 py-1 font-semibold"
+      }`}
+    >
+      <DuesIcon status={status} className="h-3 w-3" /> {CUOTA_LABELS[status]}
+    </span>
+  );
 }
 
 function formatMemberNumber(n: number) {
@@ -65,6 +91,8 @@ function MembersPage() {
   const [dni, setDni] = useState<string | null>(null);
   const [dniLoading, setDniLoading] = useState(false);
   const [savingDues, setSavingDues] = useState(false);
+  const [duesYear, setDuesYear] = useState<number | null>(null);
+  const [exemptReason, setExemptReason] = useState<string | null>(null);
   const [karma, setKarma] = useState<MemberKarma | null>(null);
   const [karmaLoading, setKarmaLoading] = useState(false);
   const [showKarmaHistory, setShowKarmaHistory] = useState(false);
@@ -72,7 +100,10 @@ function MembersPage() {
   const load = () => {
     setLoading(true);
     void listFn({ data: undefined as never })
-      .then((r) => setMembers(r.users as MemberRow[]))
+      .then((r) => {
+        setMembers(r.users as MemberRow[]);
+        setDuesYear(r.duesYear);
+      })
       .finally(() => setLoading(false));
   };
 
@@ -101,6 +132,7 @@ function MembersPage() {
   const openMember = (m: MemberRow) => {
     setSelectedId(m.id);
     setDni(null);
+    setExemptReason(null);
     setKarma(null);
     setShowKarmaHistory(false);
     setKarmaLoading(true);
@@ -123,20 +155,26 @@ function MembersPage() {
     }
   };
 
-  const handleToggleDues = async () => {
+  const handleSetDues = async (status: CuotaEstado, reason?: string) => {
     if (!selected) return;
     setSavingDues(true);
     try {
-      const next = !selected.dues_paid;
-      await setDuesFn({ data: { userId: selected.id, paid: next } });
+      const r = await setDuesFn({ data: { userId: selected.id, status, reason: reason ?? null } });
       setMembers((prev) =>
         prev.map((m) =>
           m.id === selected.id
-            ? { ...m, dues_paid: next, dues_paid_at: next ? new Date().toISOString() : null }
+            ? { ...m, dues_status: r.status, dues_exempt_reason: r.reason, dues_amount: r.amount, dues_paid_at: r.paidAt }
             : m,
         ),
       );
-      toast.success(next ? "Cuota marcada como pagada" : "Cuota marcada como pendiente");
+      setExemptReason(null);
+      toast.success(
+        status === "pagado"
+          ? "Cuota pagada y aportación registrada en Finanzas"
+          : status === "exento"
+            ? "Cuota marcada como exenta"
+            : "Cuota marcada como pendiente",
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Error");
     } finally {
@@ -224,15 +262,7 @@ function MembersPage() {
                   <td className="px-4 py-3 hidden lg:table-cell text-ink/70">{m.date_of_birth}</td>
                   <td className="px-4 py-3 hidden lg:table-cell text-ink/70">{new Date(m.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3">
-                    {m.dues_paid ? (
-                      <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-semibold">
-                        <CheckCircle2 className="h-3 w-3" /> Pagada
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-xs bg-ink/10 text-ink/70 px-2 py-1 rounded font-semibold">
-                        <XCircle className="h-3 w-3" /> Pendiente
-                      </span>
-                    )}
+                    <DuesBadge status={m.dues_status} reason={m.dues_exempt_reason} />
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Button size="sm" variant="ghost" className="text-ink/70 hover:text-ink hover:bg-ink/10" onClick={() => openMember(m)}>
@@ -275,15 +305,7 @@ function MembersPage() {
                 <p className="truncate">{m.email}</p>
                 <p>Alta: {new Date(m.created_at).toLocaleDateString()}</p>
                 <div className="flex items-center gap-2 mt-2">
-                  {m.dues_paid ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">
-                      <CheckCircle2 className="h-3 w-3" /> CUOTA OK
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[10px] bg-ink/10 text-ink/70 px-1.5 py-0.5 rounded font-bold">
-                      <XCircle className="h-3 w-3" /> PENDIENTE
-                    </span>
-                  )}
+                  <DuesBadge status={m.dues_status} reason={m.dues_exempt_reason} compact />
                   {m.roles.includes("super_admin") && (
                     <span className="text-[10px] bg-coral text-ink px-1.5 py-0.5 rounded font-bold">ADMIN</span>
                   )}
@@ -328,37 +350,74 @@ function MembersPage() {
                   </div>
                 </div>
 
-                <div className={`rounded-2xl border-2 p-4 ${selected.dues_paid ? "bg-emerald-50 border-emerald-300" : "bg-ink/5 border-ink/20"}`}>
+                <div className={`rounded-2xl border-2 p-4 ${DUES_STYLE[selected.dues_status].box}`}>
                   <div className="flex items-start justify-between gap-3 mb-3">
-                    <div>
-                      <p className="text-xs uppercase tracking-wide text-ink/60 font-semibold">Cuota de socio</p>
-                      <p className={`font-bold text-lg ${selected.dues_paid ? "text-emerald-800" : "text-ink/70"}`}>
-                        {selected.dues_paid ? "Pagada" : "Pendiente"}
+                    <div className="min-w-0">
+                      <p className="text-xs uppercase tracking-wide text-ink/60 font-semibold">
+                        Cuota de socio{duesYear ? ` ${duesYear}` : ""}
                       </p>
-                      {selected.dues_paid && selected.dues_paid_at && (
+                      <p className={`font-bold text-lg ${DUES_STYLE[selected.dues_status].text}`}>
+                        {CUOTA_LABELS[selected.dues_status]}
+                      </p>
+                      {selected.dues_status === "pagado" && (
                         <p className="text-xs text-ink/50 mt-0.5">
-                          Actualizada el {new Date(selected.dues_paid_at).toLocaleDateString()}
+                          {selected.dues_amount.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
+                          {selected.dues_paid_at ? ` · ${new Date(selected.dues_paid_at).toLocaleDateString()}` : ""} ·
+                          registrada en Finanzas
+                        </p>
+                      )}
+                      {selected.dues_status === "exento" && selected.dues_exempt_reason && (
+                        <p className="text-xs text-ink/60 mt-0.5">Motivo: {selected.dues_exempt_reason}</p>
+                      )}
+                    </div>
+                    <DuesIcon status={selected.dues_status} className={`h-8 w-8 shrink-0 ${DUES_STYLE[selected.dues_status].text}`} />
+                  </div>
+                  {exemptReason === null ? (
+                    <div className="grid gap-2">
+                      {selected.dues_status !== "pagado" && (
+                        <Button onClick={() => handleSetDues("pagado")} disabled={savingDues} className="w-full">
+                          {savingDues ? "Guardando…" : `Marcar como pagada (${CUOTA_ANUAL} €)`}
+                        </Button>
+                      )}
+                      <div className="grid grid-cols-2 gap-2">
+                        {selected.dues_status !== "pendiente" && (
+                          <Button onClick={() => handleSetDues("pendiente")} disabled={savingDues} variant="outline">
+                            Pendiente
+                          </Button>
+                        )}
+                        {selected.dues_status !== "exento" && (
+                          <Button onClick={() => setExemptReason("")} disabled={savingDues} variant="outline">
+                            Exenta
+                          </Button>
+                        )}
+                      </div>
+                      {selected.dues_status === "pagado" && (
+                        <p className="text-xs text-ink/50">
+                          Al cambiarla se elimina su aportación de Finanzas.
                         </p>
                       )}
                     </div>
-                    {selected.dues_paid ? (
-                      <CheckCircle2 className="h-8 w-8 text-emerald-600 shrink-0" />
-                    ) : (
-                      <XCircle className="h-8 w-8 text-ink/40 shrink-0" />
-                    )}
-                  </div>
-                  <Button
-                    onClick={handleToggleDues}
-                    disabled={savingDues}
-                    variant={selected.dues_paid ? "outline" : "default"}
-                    className="w-full"
-                  >
-                    {savingDues
-                      ? "Guardando…"
-                      : selected.dues_paid
-                        ? "Marcar como pendiente"
-                        : "Marcar cuota como pagada"}
-                  </Button>
+                  ) : (
+                    <div className="space-y-2">
+                      <label htmlFor="dues-exempt-reason" className="text-xs font-semibold text-ink/70">
+                        Motivo de la exención
+                      </label>
+                      <Input
+                        id="dues-exempt-reason"
+                        value={exemptReason}
+                        onChange={(e) => setExemptReason(e.target.value)}
+                        placeholder="Voluntariado, equipo…"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button variant="ghost" onClick={() => setExemptReason(null)} disabled={savingDues}>
+                          Cancelar
+                        </Button>
+                        <Button onClick={() => handleSetDues("exento", exemptReason)} disabled={savingDues}>
+                          {savingDues ? "Guardando…" : "Guardar exenta"}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-2xl border-2 border-ink/20 bg-ink/5 p-4">
