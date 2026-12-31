@@ -26,6 +26,7 @@ describe("correos del alta de socios", () => {
 
   it("la bienvenida lleva el número de socio y el grupo de WhatsApp en su idioma", () => {
     const mail = memberWelcomeEmail({
+      payment: { iban: "ES00 TEST", holder: "KLEFF", bank: "Banco", amount: 25, concept: "KLEFF prueba" },
       fullName: "Marta <b>Soler</b>",
       memberNumber: 12,
       locale: "en",

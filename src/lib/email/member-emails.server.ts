@@ -2,6 +2,7 @@
 // (es/ca/en); los avisos al equipo salen siempre en castellano.
 import { escape, layout } from "@/lib/email/templates.server";
 import { memberNumberLabel, type MemberLocale } from "@/lib/member-area";
+import type { duesPayment } from "@/lib/member-payment.server";
 import { withSoon } from "@/i18n/rentals-soon";
 
 const DATE_TAG: Record<MemberLocale, string> = { es: "es-ES", ca: "ca-ES", en: "en-GB" };
@@ -97,6 +98,10 @@ const WELCOME = {
     heading: (name: string) => `¡Hola, ${name}! Ya eres kleffer 🎲`,
     active: "Tu alta en KLEFF ya está activa.",
     number: "Tu número de socio",
+    payTitle: "Completa tu alta: paga la cuota",
+    payBody: (n: number) => `Haz una transferencia de ${n} € con estos datos.`,
+    payHolder: "Titular",
+    payConcept: "Concepto",
     stepsTitle: "Tus primeros pasos",
     steps: [
       ["Tu carnet digital", "Lo tienes en la zona de socios para enseñarlo en las noches de juegos y eventos."],
@@ -116,6 +121,10 @@ const WELCOME = {
     heading: (name: string) => `Hola, ${name}! Ja ets kleffer 🎲`,
     active: "La teva alta a KLEFF ja està activa.",
     number: "El teu número de soci",
+    payTitle: "Completa l'alta: paga la quota",
+    payBody: (n: number) => `Fes una transferència de ${n} € amb aquestes dades.`,
+    payHolder: "Titular",
+    payConcept: "Concepte",
     stepsTitle: "Els teus primers passos",
     steps: [
       ["El teu carnet digital", "El tens a la zona de socis per ensenyar-lo a les nits de jocs i als esdeveniments."],
@@ -135,6 +144,10 @@ const WELCOME = {
     heading: (name: string) => `Hi ${name}! You're a kleffer now 🎲`,
     active: "Your KLEFF membership is now active.",
     number: "Your member number",
+    payTitle: "Complete your membership: pay the fee",
+    payBody: (n: number) => `Please make a bank transfer of €${n} with these details.`,
+    payHolder: "Account holder",
+    payConcept: "Payment reference",
     stepsTitle: "Your first steps",
     steps: [
       ["Your digital card", "It's in the members' area, ready to show at game nights and events."],
@@ -158,6 +171,8 @@ export function memberWelcomeEmail(opts: {
   whatsappUrl: string;
   /** El alquiler está en standby: su paso se anuncia como próximo. */
   rentalsSoon?: boolean;
+  /** Datos para pagar la cuota por transferencia. */
+  payment: ReturnType<typeof duesPayment>;
 }): { subject: string; html: string } {
   const t = WELCOME[opts.locale];
   const number = memberNumberLabel(opts.memberNumber);
@@ -182,6 +197,13 @@ export function memberWelcomeEmail(opts: {
       <div style="margin:16px 0;padding:14px 16px;background:#ffffff;border:2px solid #1a1a1a;border-radius:12px;">
         <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#6b6b6b;">${escape(t.number)}</div>
         <div style="font-family:Georgia,serif;font-size:28px;font-weight:700;">${escape(number)}</div>
+      </div>
+      <div style="margin:16px 0;padding:14px 16px;background:#ffffff;border:2px solid #F37961;border-radius:12px;">
+        <strong>${escape(t.payTitle)}</strong><br>
+        ${escape(t.payBody(opts.payment.amount))}<br><br>
+        IBAN: <strong>${escape(opts.payment.iban)}</strong><br>
+        ${escape(t.payHolder)}: ${escape(opts.payment.holder)} (${escape(opts.payment.bank)})<br>
+        ${escape(t.payConcept)}: <strong>${escape(opts.payment.concept)}</strong>
       </div>
       <h2 style="font-family:Georgia,serif;font-size:19px;margin:20px 0 8px;">${escape(t.stepsTitle)}</h2>
       <ol style="margin:0 0 12px;padding-left:20px;">${steps}</ol>

@@ -228,7 +228,9 @@ export const acceptInvitation = createServerFn({ method: "POST" })
     const { MEMBERS_WHATSAPP_URL } = await import("@/lib/member-area.server");
     const origin = process.env["SITE_URL"] || "https://kleff.es";
     const { rentalsEnabled } = await import("@/lib/rental-status.server");
+    const { duesPayment } = await import("@/lib/member-payment.server");
     const welcome = memberWelcomeEmail({
+      payment: duesPayment(data.username),
       rentalsSoon: !(await rentalsEnabled()),
       fullName: data.fullName,
       memberNumber,

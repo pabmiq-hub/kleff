@@ -3,6 +3,7 @@ import { FeaturedGamesCard } from "@/components/app/FeaturedGamesCard";
 import { EventsCalendarCard } from "@/components/app/EventsCalendarCard";
 import { ActivePollsCard } from "@/components/app/ActivePollsCard";
 import { VolunteerCard } from "@/components/app/VolunteerCard";
+import { DuesNoticeCard } from "@/components/app/DuesNoticeCard";
 import { MemberHeroCard } from "@/components/app/MemberHeroCard";
 import { BadgesStripCard } from "@/components/app/BadgesStripCard";
 
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/app/")({
 function AppHome() {
   return (
     <div className="space-y-6">
+      <DuesNoticeCard />
       <MemberHeroCard />
       <BadgesStripCard />
 
